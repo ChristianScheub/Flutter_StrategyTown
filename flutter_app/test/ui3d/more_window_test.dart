@@ -3,6 +3,7 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_city_frontend/services/developer_mode.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui_scene/quality/device_hints.dart';
 import 'package:flutter_city_frontend/ui_scene/quality/map_quality.dart';
@@ -23,10 +24,13 @@ void main() {
   setUp(() {
     calls.clear();
     SharedPreferences.setMockInitialValues({});
+    // Everything More can show; without the mode: see the last tests.
+    DeveloperMode.instance = DeveloperMode(true);
   });
+  tearDown(() => DeveloperMode.instance = DeveloperMode());
 
   Future<void> open(WidgetTester tester,
-      {Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false}) async {
+      {bool canLeave = true, Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false, VoidCallback? onSwitchPlayer}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -47,18 +51,16 @@ void main() {
               onJumpToFirstCity: () => calls.add('city'),
               onJumpToSettler: () => calls.add('settler'),
               onResearch: () => calls.add('research'),
-              onSwitchPlayer: () {},
+              onSwitchPlayer: onSwitchPlayer ?? () {},
               onClearSelection: () {},
               onDiplomacy: () => calls.add('diplomacy'),
               onStats: () => calls.add('stats'),
               onDefenseView: () => calls.add('defence'),
               moreMenu: MoreMenuData(
                 onAction: calls.add,
-                canLeaveToMenu: true,
+                canLeaveToMenu: canLeave,
                 hasCity: hasCity,
                 limited: limited,
-                  defenseView: false,
-                onDefenseView: () => calls.add('defence-tile'),
                 onWorldMap: () => calls.add('world'),
                 onJumpToFirstCity: () => calls.add('city'),
                 onJumpToSettler: () => calls.add('settler'),
@@ -114,7 +116,7 @@ void main() {
     await open(tester);
     await openMore(tester);
     expect(find.byKey(const ValueKey('moreSearch')), findsOneWidget);
-    for (final k in ['autopilot', 'defence', 'army', 'eras', 'world', 'report', 'saveload', 'players', 'settings', 'help']) {
+    for (final k in ['autopilot', 'army', 'eras', 'world', 'report', 'saveload', 'players', 'settings', 'help']) {
       final f = find.byKey(ValueKey('more-$k'));
       await tester.ensureVisible(f);
       expect(f, findsOneWidget, reason: k);
@@ -122,14 +124,14 @@ void main() {
     expect(find.text('Manual'), findsOneWidget);
   });
 
-  testWidgets('the tiles run their action: autopilot, defence, army, world map, report', (tester) async {
+  testWidgets('the tiles run their action: autopilot, army, world map, report', (tester) async {
     await open(tester);
-    for (final k in ['autopilot', 'defence', 'army', 'world', 'report']) {
+    for (final k in ['autopilot', 'army', 'world', 'report']) {
       await openMore(tester);
       await tapKey(tester, 'more-$k');
       expectAllClosed(k);
     }
-    expect(calls, ['autopilot', 'defence-tile', 'needs', 'world', 'report']);
+    expect(calls, ['autopilot', 'needs', 'world', 'report']);
   });
 
   testWidgets('the quick actions: quick save, go to city, find settler, rival capital, last autosave', (tester) async {
@@ -148,23 +150,53 @@ void main() {
     expect(find.byKey(const ValueKey('quick-rival')), findsNothing);
   });
 
-  testWidgets('Game: quick save, last autosave, new game and main menu (set apart)', (tester) async {
+  testWidgets('Game: quick save, last autosave and main menu (set apart); a new game begins from the main menu', (tester) async {
     await open(tester);
-    for (final k in ['autosave', 'load_autosave', 'new_game', 'main_menu']) {
+    for (final k in ['autosave', 'load_autosave', 'main_menu']) {
       await openMore(tester);
       await tapKey(tester, 'more-saveload');
+      expect(find.byKey(const ValueKey('more-new_game')), findsNothing);
       await tapKey(tester, 'more-$k');
       expectAllClosed(k);
     }
-    expect(calls, ['autosave', 'load_autosave', 'new_game', 'main_menu']);
+    expect(calls, ['autosave', 'load_autosave', 'main_menu']);
+    // Who looks for a new game finds the way there.
+    for (final word in ['new', 'New game']) {
+      await openMore(tester);
+      await tester.enterText(find.byKey(const ValueKey('moreSearch')), word);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('found-more-main_menu')), findsOneWidget, reason: word);
+      await tester.tap(find.byKey(const ValueKey('hudWindowClose')));
+      await tester.pumpAndSettle();
+    }
   });
 
-  testWidgets('Players, Settings and Help hold the rest of the old menu', (tester) async {
+  testWidgets('without a main menu to go to, a new game is offered here', (tester) async {
+    await open(tester, canLeave: false);
+    await openMore(tester);
+    await tapKey(tester, 'more-saveload');
+    expect(find.byKey(const ValueKey('more-main_menu')), findsNothing);
+    await tapKey(tester, 'more-new_game');
+    expect(calls, ['new_game']);
+  });
+
+  testWidgets('Help opens the guide over More, which stays with its search', (tester) async {
+    await open(tester);
+    await openMore(tester);
+    await tester.enterText(find.byKey(const ValueKey('moreSearch')), 'help');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'more-help');
+    expect(calls, ['how_to_play']);
+    expect(find.byType(MoreWindow), findsOneWidget);
+    expect(find.byKey(const ValueKey('morePageBack')), findsNothing, reason: 'no page between');
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('moreSearch'))).controller!.text, 'help');
+  });
+
+  testWidgets('Players and Settings hold the rest of the old menu', (tester) async {
     await open(tester);
     final groups = {
       'players': ['switch_player'],
       'settings': ['map_style'],
-      'help': ['how_to_play'],
     };
     final expected = <String>[];
     for (final g in groups.entries) {
@@ -346,6 +378,61 @@ void main() {
     expect(find.text('Defence'), findsOneWidget);
   });
 
+  testWidgets('the defence view is no tile and no search result of More, the tool on the map stays', (tester) async {
+    for (final developer in [false, true]) {
+      DeveloperMode.instance.value = developer;
+      for (final size in const [Size(390, 844), Size(844, 390), Size(360, 640), Size(1280, 800)]) {
+        await open(tester, size: size);
+        expect(find.byKey(const ValueKey('defenseView')), findsOneWidget, reason: '$size');
+        await openMore(tester);
+        expect(find.byKey(const ValueKey('more-defence')), findsNothing);
+        await tester.enterText(find.byKey(const ValueKey('moreSearch')), 'defence');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('more-defence')), findsNothing);
+        expect(find.byKey(const ValueKey('found-more-defence')), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
+  testWidgets('players and recording are there in the developer mode only', (tester) async {
+    for (final developer in [false, true]) {
+      DeveloperMode.instance.value = developer;
+      final shown = developer ? findsOneWidget : findsNothing;
+      await open(tester);
+      await openMore(tester);
+      expect(find.byKey(const ValueKey('more-players')), shown);
+      for (final (query, key) in [('record', 'recording'), ('switch player', 'switch_player'), ('manage', 'player_management')]) {
+        await tester.enterText(find.byKey(const ValueKey('moreSearch')), query);
+        await tester.pumpAndSettle();
+        expect(find.byKey(ValueKey('found-more-$key')), shown, reason: query);
+      }
+      await tester.enterText(find.byKey(const ValueKey('moreSearch')), '');
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'more-saveload');
+      expect(find.byKey(const ValueKey('more-recording')), shown);
+      expect(find.byKey(const ValueKey('more-save')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('the player chip switches in the developer mode only, else it shows who plays', (tester) async {
+    for (final developer in [false, true]) {
+      DeveloperMode.instance.value = developer;
+      var switched = 0;
+      await open(tester, size: const Size(1280, 800), onSwitchPlayer: () => switched++);
+      final chip = find.byWidgetPredicate((w) => w is Tooltip && (w.message?.startsWith('Playing: ') ?? false));
+      expect(chip, findsOneWidget);
+      expect(tester.widget<Tooltip>(chip).message!.contains('tap to switch'), developer);
+      final ink = tester.widget<InkWell>(find.descendant(of: chip, matching: find.byType(InkWell)));
+      expect(ink.onTap != null, developer);
+      await tester.tap(chip);
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      expect(switched, developer ? 1 : 0);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('without a city there is no "Go to city" quick action', (tester) async {
     await open(tester, hasCity: false);
     await openMore(tester);
@@ -392,10 +479,9 @@ void main() {
     await open(tester, realistic: true);
     final reached = <String>{};
     final pages = {
-      'saveload': ['autosave', 'load_autosave', 'new_game', 'main_menu'],
+      'saveload': ['autosave', 'load_autosave', 'main_menu'],
       'players': ['switch_player'],
       'settings': ['map_style'],
-      'help': ['how_to_play'],
     };
     for (final p in pages.entries) {
       await openMore(tester);
@@ -410,6 +496,16 @@ void main() {
     }
     await openMore(tester);
     if (find.byKey(const ValueKey('more-autopilot')).evaluate().isNotEmpty) reached.add('autopilot');
+    // (the Help tile opens the guide itself)
+    if (find.byKey(const ValueKey('more-help')).evaluate().isNotEmpty) reached.add('how_to_play');
+    await tester.tap(find.byKey(const ValueKey('hudWindowClose')));
+    await tester.pumpAndSettle();
+    // A new game has its place where there is no main menu.
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, realistic: true, canLeave: false);
+    await openMore(tester);
+    await tapKey(tester, 'more-saveload');
+    if (find.byKey(const ValueKey('more-new_game')).evaluate().isNotEmpty) reached.add('new_game');
     expect(reached, keys, reason: 'a menu key without a place in More (or a place without a key)');
   });
 }

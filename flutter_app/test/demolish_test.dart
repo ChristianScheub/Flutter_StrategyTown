@@ -4,6 +4,7 @@ import 'package:flutter_city_frontend/widgets/demolish_confirm.dart';
 import 'package:flutter_city_frontend/widgets/unified_action_panel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 const at = Position(x: 1, y: 1);
 
@@ -123,6 +124,14 @@ void main() {
 
       final two = stateWith([a], [building(BuildingType.library), building(BuildingType.library, p: const Position(x: 3, y: 3))]);
       expect(DemolishConfirm.warning(two, two.buildings.first), isNull);
+    });
+
+    test('a mission keeps what was researched, so its last library goes without that warning', () {
+      Campaign.install();
+      final mission = ScenarioStart.build(Campaign.byId('foundations_05')!.resolve(const GameSetup()), worldSeed: 1).state;
+      final own = building(BuildingType.library);
+      final s = mission.copyWith(buildings: [own]);
+      expect(DemolishConfirm.warning(s, own), isNull);
     });
   });
 

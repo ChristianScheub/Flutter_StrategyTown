@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
+import 'package:flutter_city_frontend/services/developer_mode.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -67,7 +69,7 @@ void main() {
           final about = tester.getRect(find.byKey(const ValueKey('about')));
           expect(about.shortestSide, greaterThanOrEqualTo(48));
           for (final other in [
-            find.text('STRATEGY\nTOWN'),
+            find.text('RIVALBURG'),
             find.text('Found cities. Shape a world.'),
             for (final key in ['continue', 'new-here', 'campaign', 'new-game', 'scenario-game', 'load-game', 'how-to-play'])
               find.byKey(ValueKey(key)),
@@ -106,9 +108,50 @@ void main() {
     }
   }
 
+  for (final (size, safe) in [...landscape, ...portrait, (const Size(1280, 800), EdgeInsets.zero)]) {
+    for (final textScale in [1.0, 2.0]) {
+      testWidgets('${size.width.toInt()}x${size.height.toInt()}, text $textScale: "Dev Mode" shows and moves nothing', (tester) async {
+        addTearDown(() => DeveloperMode.instance = DeveloperMode());
+        await show(tester, size, safe, saved: true, textScale: textScale);
+        expect(find.byKey(const ValueKey('dev-mode')), findsNothing);
+        const keys = ['music', 'about', 'continue', 'new-game', 'how-to-play'];
+        final title = find.text('RIVALBURG');
+        List<Rect> places() => [for (final key in keys) tester.getRect(find.byKey(ValueKey(key))), tester.getRect(title)];
+        final before = places();
+
+        DeveloperMode.instance.value = true;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(places(), before);
+        expect(find.text('Dev Mode'), findsOneWidget);
+        expectVisible(tester, 'dev-mode', size, safe);
+        final label = tester.getRect(find.byKey(const ValueKey('dev-mode')));
+        for (final (i, other) in before.indexed) {
+          expect(label.overlaps(other), isFalse, reason: i < keys.length ? keys[i] : 'the title');
+        }
+      });
+    }
+  }
+
+  // The name is one word: where it does not fit it gets smaller, it is never broken or cut.
+  for (final size in const [Size(320, 640), Size(360, 640), Size(800, 330)]) {
+    for (final textScale in [1.3, 2.0]) {
+      testWidgets('${size.width.toInt()}x${size.height.toInt()}, text $textScale: the name is whole and on one line', (tester) async {
+        await show(tester, size, EdgeInsets.zero, saved: false, textScale: textScale);
+        expect(tester.takeException(), isNull);
+        final name = tester.renderObject<RenderParagraph>(find.text('RIVALBURG'));
+        expect(name.size.width, greaterThanOrEqualTo(name.getMaxIntrinsicWidth(double.infinity)));
+        expect(name.size.height, lessThan(name.getMinIntrinsicHeight(double.infinity) * 1.5));
+        final shown = tester.getRect(find.text('RIVALBURG'));
+        expect(shown.left, greaterThanOrEqualTo(0));
+        expect(shown.right, lessThanOrEqualTo(size.width));
+      });
+    }
+  }
+
   testWidgets('a large window stays one column', (tester) async {
     await show(tester, const Size(1280, 800), EdgeInsets.zero, saved: true, textScale: 1);
-    final title = tester.getRect(find.text('STRATEGY\nTOWN'));
+    final title = tester.getRect(find.text('RIVALBURG'));
     final menu = tester.getRect(find.byKey(const ValueKey('continue')));
     expect(menu.left, title.left);
     expect(menu.top, greaterThan(title.bottom));
@@ -116,7 +159,7 @@ void main() {
 
   testWidgets('a phone on its side: the title left of the menu', (tester) async {
     await show(tester, const Size(844, 390), EdgeInsets.zero, saved: false, textScale: 1);
-    final title = tester.getRect(find.text('STRATEGY\nTOWN'));
+    final title = tester.getRect(find.text('RIVALBURG'));
     final menu = tester.getRect(find.byKey(const ValueKey('campaign')));
     expect(title.right, lessThan(menu.left));
     expect(find.byKey(const ValueKey('scrollHint')), findsNothing);

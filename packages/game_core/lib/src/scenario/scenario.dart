@@ -98,7 +98,7 @@ final class Scenario {
   final StartKind start;
 
   /// How the factions start where a faction's own profile says nothing (era, how the cities are built, the start resources);
-  /// unset fields are today's start of Europe 2020 (`StartProfile.standard`).
+  /// unset fields are the standard (`StartProfile.standard`).
   final StartProfile profile;
 
   /// Alliances and wars that exist from the first round, by faction id (any number of members each).
@@ -218,7 +218,7 @@ final class CirclePlan extends StartPlan {
   /// With [drawn] the game is played on that map and the seats start on its places, in order (see `MapCheck`); the distance
   /// of the set-up means nothing there.
   factory CirclePlan.free(GameSetup setup,
-          {String humanName = 'Player',
+          {String humanName = PlayerNames.player,
           String? aiName,
           String Function(Leader)? leaderName,
           required AiProfile defaultProfile,

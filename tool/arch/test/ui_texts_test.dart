@@ -86,10 +86,12 @@ const _matched = {
 
 /// Written into saved games or compared as data, so it stays English (docs/i18n.md).
 const _saved = {
-  'screens/game_screen.dart': ['Mixed', 'Quick Save', 'Quick Save'],
+  'screens/game_screen.dart': ['Mixed', 'Quick Save'],
   'screens/start/load_game_screen.dart': ['Mixed', 'Quick Save'],
   'services/autopilot/architect_runner.dart': ['Research buildings'],
   'services/save_game_service.dart': ['Autosave', 'Quick Save', 'Quick Save', 'Save'],
+  // The name the free small world is saved under; the load screen translates it.
+  'services/store/access.dart': ['Small world'],
   'ui3d/hud/more_pages.dart': ['Quick Save'],
   'ui3d/hud/save_load_3d.dart': ['Quick Save'],
 };
@@ -107,12 +109,14 @@ const _internal = {
   ],
 };
 
-/// Shown as written in every language: the key Esc and the names of the app.
+/// Shown as written in every language: the key Esc, the names of the app and of the systems it runs on.
 const _sameEverywhere = {
-  'main.dart': ['Flutter Sim City'],
-  'main_3d.dart': ['Strategy Town 3D'],
+  'services/problem_report.dart': ['Android', 'Fuchsia', 'Linux', 'Web ({})', 'Windows'],
+  'main.dart': ['Rivalburg'],
+  'main_3d.dart': ['Rivalburg 3D'],
   'ui3d/hud/action_panel_3d.dart': ['Esc'],
   'ui3d/hud/difficulty_3d.dart': ['Esc'],
+  'ui3d/hud/gather_panel_3d.dart': ['Esc'],
   'ui3d/hud/keys_window.dart': ['Esc'],
   'ui3d/hud/save_load_3d.dart': ['Esc'],
   'ui3d/hud/selection_bar.dart': ['Esc'],

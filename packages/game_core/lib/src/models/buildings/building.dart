@@ -300,10 +300,11 @@ abstract class Building extends Equatable {
   final String ownerID; // Owner of the building (player or AI identifier)
 
   /// Keys of [toJson] the round checksum does not see: they say how the
-  /// building was made (a mine on iron), which follows from the game so far,
-  /// and leaving them out keeps the checksum of every game, and of every
-  /// recording made before the key existed, as it was.
-  static const saveOnlyKeys = ['ironMine'];
+  /// building was made (a mine on iron) or what it is called, which follows
+  /// from the game so far and changes no rule, and leaving them out keeps
+  /// the checksum of every game, and of every recording made before the
+  /// key existed, as it was.
+  static const saveOnlyKeys = ['ironMine', 'cityName'];
 
   /// What the round checksum hashes for this building: its JSON text without
   /// [saveOnlyKeys], as bytes; the [String] itself when it has a character

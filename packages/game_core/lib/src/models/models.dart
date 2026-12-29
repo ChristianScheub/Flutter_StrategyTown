@@ -12,6 +12,8 @@ export 'buildings/mine.dart';
 export 'buildings/building_spec.dart';
 export 'buildings/dam.dart';
 export 'units/unit_spec.dart';
+export 'units/air_order.dart';
+export 'game/air_state.dart';
 export 'units/stealth.dart';
 export 'units/detectors.dart';
 export 'buildings/fortress.dart';

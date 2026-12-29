@@ -25,11 +25,12 @@ class UnitPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = UnitProfile.of(type);
+    final radius = UnitSpecs.of(type).radius;
     final s = codex.strings;
     final unlocked = entry.unlocked;
     final pills = [
       for (final note in p.notes) _note(context, note),
-      if (p.fuel > 0) CodexPill(context.t('codexUnits:ability.fuelLimit', args: {'value': p.fuel})),
+      if (radius > 0) CodexPill(context.t('codexUnits:ability.airBase', args: {'value': radius})),
       for (final g in p.gathers.entries)
         CodexPill(context
             .t('codexUnits:ability.gathers', args: {'amount': g.value, 'resource': g.key.wordIn(context)})),
@@ -82,7 +83,8 @@ class UnitPage extends StatelessWidget {
         (Icons.directions_walk, '${p.actions}', context.t('codexUnits:stat.actions')),
         (Icons.restaurant, '${p.upkeep}', context.t('codexUnits:stat.upkeep')),
         if (p.sight != null) (Icons.visibility_outlined, '${p.sight}', context.t('codexUnits:stat.sight')),
-        if (p.fuel > 0) (Icons.local_gas_station_outlined, '${p.fuel}', context.t('codexUnits:stat.fuel')),
+        if (UnitSpecs.of(type).radius case final radius when radius > 0)
+          (Icons.radar_outlined, '$radius', context.t('codexUnits:stat.radius')),
       ];
 
   Widget _note(BuildContext context, UnitNote note) {
@@ -122,6 +124,7 @@ class UnitPage extends StatelessWidget {
       UnitAbility.ballisticMissile => (context.t('codexUnits:ability.ballisticMissile'), Icons.north_east, null),
       UnitAbility.hidden => (context.t('codexUnits:ability.hidden'), Icons.visibility_off_outlined, null),
       UnitAbility.crossesBorders => (context.t('codexUnits:ability.crossesBorders'), Icons.fence, null),
+      UnitAbility.findsStealth => (context.t('codexUnits:ability.findsStealth', count: note.value, args: args), Icons.radar, null),
       UnitAbility.detectsSubmarines => (context.t('codexUnits:ability.detectsSubmarines', args: args), Icons.radar, null),
       UnitAbility.detectsStealthAircraft => (
           context.t('codexUnits:ability.detectsStealthAircraft', args: args),
@@ -136,6 +139,7 @@ class UnitPage extends StatelessWidget {
       UnitAbility.carries => (context.t('codexUnits:ability.carries', args: args), Icons.inventory_2_outlined, null),
       UnitAbility.dropsFar => (context.t('codexUnits:ability.dropsFar', args: args), Icons.paragliding, null),
       UnitAbility.landsReady => (context.t('codexUnits:ability.landsReady'), Icons.sailing_outlined, null),
+      UnitAbility.swims => (context.t('codexUnits:ability.swims'), Icons.pool_outlined, null),
       UnitAbility.needsRunway => (context.t('codexUnits:ability.needsRunway'), Icons.flight_land, null),
       UnitAbility.airbase => (context.t('codexUnits:ability.airbase', args: args), Icons.flight_land, null),
     };

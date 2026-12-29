@@ -24,6 +24,10 @@ final acrossTheWater = mission(
   wars: warWith(['islanders']),
   ruins: [(26, 6)],
   objectives: const Objectives(
+    places: [
+      NamedPlace('ruin', 26, 6, stages: {'search'}),
+      NamedPlace('far_island', 23, 8, stages: {'search', 'settle'}),
+    ],
     stages: [
       Stage('search', [Goal('ruin', RuinFound(26, 6))]),
       Stage('settle', [Goal('colony', Buildings(BuildingType.cityCenter, area: Area(19, 1, 28, 14)))]),

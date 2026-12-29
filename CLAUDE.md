@@ -11,6 +11,7 @@
   rejected.
 - No answer is not agreement, and an agreement covers only what was described. The owner has the last word.
 - If you cannot reach that session, ask the owner before you change anything.
+- The design rules to build by (check sizes, texts, the owner's decisions) are in `docs/design/UX_GUIDE.md`.
 
 ## CI
 
@@ -23,6 +24,8 @@
 - The determinism check fails when a pull request changes how the AI games run. Set the label `game-change` only when
   the task itself is meant to change the game, and say in the pull request what changes. Never set it just to turn the
   check green.
+- The label `mission-change` waives the set of campaign missions only. Set it only when the task itself changes
+  missions, and name in the pull request exactly the missions the check lists.
 
 ## Texts
 

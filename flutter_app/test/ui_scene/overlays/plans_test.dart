@@ -155,7 +155,7 @@ void main() {
     test('the reach of a tower is its diamond; danger tiles are drawn on their own', () {
       final view = DefenseView(rings: [TowerReach(p(5, 5), 2, 'me')], danger: {p(9, 9): 12});
       final plan = DefensePlan.of(view)!;
-      expect(plan.reach.length, 13);
+      expect(plan.areas.single.tiles.length, 13);
       expect(plan.danger, {p(9, 9): 12});
       final tiles = tilesUnder(draw(plan));
       expect(tiles, contains((5, 5)));

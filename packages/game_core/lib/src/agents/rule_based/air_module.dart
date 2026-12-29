@@ -6,12 +6,21 @@ import '../../models/combat/combat_system.dart';
 import '../../models/combat/combat_role.dart';
 import '../../models/combat/counter_table.dart';
 import '../../commands/game_command.dart';
+import '../../rules/action_result.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../models/map/tile.dart';
+import '../../models/units/air_order.dart';
+import '../../rules/air/air_approach.dart';
+import '../../rules/air/air_bases.dart';
+import '../../rules/air/air_flight.dart';
+import '../../rules/air/air_missions.dart';
+import '../../rules/air/air_orders.dart';
+import '../../rules/combat_rules.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
+import '../../models/units/stealth.dart';
 import '../../rules/naval_rules.dart';
-import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/unit_upgrade_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -22,15 +31,14 @@ import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'covert_module.dart';
 import 'counter_picker.dart';
+import 'carrier_module.dart';
 import 'map_scan.dart';
 import 'ai_profile.dart';
 import 'unit_places.dart';
 import '../../models/same_sort.dart';
 
-/// The AI's air force: trains fighters and bombers at its airfields and flies
-/// them. Aircraft only operate within fuel range of an airfield: they strike
-/// from tiles inside that range, otherwise they wait at the edge of it (or go
-/// home to repair), so none of them is ever lost to fuel.
+/// The AI's air force: trains aircraft at its airfields and gives each one order a round from its base: it guards,
+/// strikes, scouts, drops paratroopers or relocates toward the war, and rests to repair when damaged.
 class AirModule {
   final AgentSession s;
   final AiPlan plan;
@@ -57,8 +65,13 @@ class AirModule {
     // Before the gate below: whoever is aboard comes out, however small the empire.
     if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
+    // The carriers first: their aircraft fly from where they end up.
+    CarrierModule(s, plan).run();
+    // Before the strikes: what the patrol finds can be attacked in the same turn.
+    huntSubmarines();
     RuleBasedAgent.timed('air.fly.units', () {
-      for (final id in AiView(s.state, s.playerId).airForce.map((u) => u.id).toList()) {
+      // Every aircraft on a base, the unarmed ones too: each may have to leave a threatened airfield.
+      for (final id in [for (final u in AiView(s.state, s.playerId).myUnits) if (AirBases.isBased(u)) u.id]) {
         flyUnit(id);
       }
     });
@@ -120,7 +133,7 @@ class AirModule {
       if (have < want) ...[
         // Against enemy aircraft the first fighters come first; otherwise bombers
         // (the ones that break towers) keep pace with the fighters that guard them.
-        if (!needDroneCounter && v.enemyAirSeen && fighters < 2 && fighter != null) fighter,
+        if (!needDroneCounter && mem.air.airSeen(v) && fighters < 2 && fighter != null) fighter,
         if (needsBombers && bomber != null && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) bomber,
         if (v.visibleEnemyShips.isNotEmpty && seaHunters < 2 && seaHunter != null) seaHunter,
         if (helicopter != null && wantsHelicopter(v, plan.profile)) helicopter,
@@ -236,70 +249,94 @@ class AirModule {
     return _airfieldsMap = _airfieldsOf[buildings] ??= {};
   }
 
-  /// Where aircraft other than [unit] stand.
-  Set<Position> _otherAircraft(Unit unit) => {
-        for (final u in s.state.units)
-          if (u.isAir && u.id != unit.id) u.position,
-      };
+  /// The landing places of a drop that are previewed at most.
+  static const int _jumpSpots = 12;
 
-  /// Whether an enemy flak tower could shoot at [p].
-  bool _underFlak(AiView v, Position p) => v.knownEnemyFlak
-      .any((f) => f.position.manhattanDistance(p) <= 6 + ResearchRules.towerRangeBonus(s.state, f.ownerID));
+  /// An enemy ground fighter this close to an airfield is a reason to leave it.
+  static const int _threatReach = 3;
 
-  /// Flies one aircraft: strike a target in fuel range, or wait or go home.
+  /// The targets one aircraft previews at most before it gives up.
+  static const int _previews = 8;
+
+  /// The share of its health below which an aircraft rests to be repaired: higher while nothing threatens.
+  static const double restBelow = 0.5, restBelowQuiet = 0.75;
+
+  /// Flies one aircraft: off a threatened airfield, rest when damaged, guard a city or base, strike, or move closer to the war.
   void flyUnit(String id) {
-    var unit = _unit(id);
-    if (unit == null || !unit.canAct) return;
+    final unit = _unit(id);
+    if (unit == null || !unit.canAct || !AirBases.isBased(unit)) return;
+    if (!AirBases.hasBaseAt(s.state, s.playerId, unit.position)) return;
     final v = AiView(s.state, s.playerId);
-    final fuel = unit.spec.fuel;
-    final hurt = unit.currentHealth < unit.maxHealth * 0.5;
-    if (hurt) {
-      _goHome(unit);
-      return;
-    }
-    // The best target whose firing position is within fuel range.
-    Position? bestStand;
-    Position? bestTarget;
-    var bestScore = -1e9;
-    final reach = unit.actionsLeft - 1;
-    Set<Position>? aircraft;
+    mem.air.note(v);
+    if (_threatened(v, unit.position) && _relocate(unit, (base) => !_threatened(v, base))) return;
+    // Scouts and transports get their orders from [scout] and [airlift].
+    if (!unit.isCombatUnit) return;
+    // Only an aircraft that does not fly is repaired.
+    final quiet = !mem.air.any && v.homeThreats(7).isEmpty;
+    if (unit.currentHealth < unit.maxHealth * (quiet ? restBelowQuiet : restBelow)) return;
+    if (_guard(unit, v)) return;
+    if (_strike(unit, v)) return;
+    _moveUp(unit, v);
+  }
 
-    Position? standFor0(Position target) {
-      if (unit.position.manhattanDistance(target) <= 1) {
-        final here = unit.position;
-        return _homeDistance(here) <= fuel && !_underFlak(v, here) ? here : null;
-      }
-      Position? best;
-      var bestD = 1 << 30;
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final p = Position(x: target.x + d.$1, y: target.y + d.$2);
-        final cost = unit.position.manhattanDistance(p);
-        if (cost > reach || _homeDistance(p) > fuel || _underFlak(v, p)) continue;
-        if ((aircraft ??= _otherAircraft(unit)).contains(p)) continue;
-        if (cost < bestD) {
-          bestD = cost;
-          best = p;
-        }
-      }
-      return best;
-    }
+  bool _threatened(AiView v, Position at) =>
+      AirBases.airfieldAt(s.state, s.playerId, at) != null &&
+      v.visibleEnemyUnits
+          .any((e) => e.isCombatUnit && !e.isAir && !e.isNaval && e.position.manhattanDistance(at) <= _threatReach);
 
-    // The answer depends on the target's tile only (enemies stand in stacks).
-    final standAt = <int, Position?>{};
-    Position? standFor(Position target) {
-      final key = (target.x + 16384) * 32768 + (target.y + 16384);
-      if (standAt.containsKey(key)) return standAt[key];
-      return standAt[key] = standFor0(target);
+  /// Relocates [unit] to an own base that passes [fits], the one nearest to [near] (to where it is when null).
+  bool _relocate(Unit unit, bool Function(Position base) fits, {Position? near}) {
+    final from = near ?? unit.position;
+    final bases = [
+      for (final base in AirBases.positionsOf(s.state, s.playerId))
+        if (AirBases.freeSeatsAt(s.state, s.playerId, base) > 0 &&
+            fits(base) &&
+            AirOrders.cannotRelocate(s.state, unit, base) == null)
+          base,
+    ];
+    if (bases.isEmpty) return false;
+    bases.sortSame((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
+    return s.issue(AirRelocate(s.playerId, [unit.id], bases.first)).ok;
+  }
+
+  /// A fighter patrols over the own city, airfield or carrier that enemy aircraft threaten most (see
+  /// [AirIntel.threatTo]); of equals a city first.
+  bool _guard(Unit unit, AiView v) {
+    if (!AirApproach.intercepts(unit) || !unit.spec.airOrders.contains(AirOrder.patrol)) return false;
+    final radius = AirFlight.radiusOf(s.state, unit);
+    final places = <(int, Position)>[];
+    for (final place in {
+      for (final c in v.myCities) c.position,
+      ...AirBases.positionsOf(s.state, s.playerId),
+    }) {
+      if (unit.position.manhattanDistance(place) > radius) continue;
+      if (s.state.patrols.any((p) => p.ownerId == s.playerId && p.centre.manhattanDistance(place) <= 3)) continue;
+      final threat = mem.air.threatTo(v, place);
+      if (threat != null) places.add((threat, place));
     }
+    places.sortSame((a, b) => a.$1.compareTo(b.$1));
+    for (final (_, place) in places) {
+      // Not where it would be shot down on the way.
+      final (result, report) = AirMissions.patrol(v.state, s.playerId, [unit.id], place);
+      if (!result.ok || report!.shotDown.contains(unit.id)) continue;
+      if (s.issue(AirPatrol(s.playerId, [unit.id], place)).ok) return true;
+    }
+    return false;
+  }
+
+  /// Strikes the best target in the radius that the aircraft gets to, asking the rules what the flight would do (the same
+  /// preview the player sees).
+  bool _strike(Unit unit, AiView v) {
+    if (!unit.spec.airOrders.contains(AirOrder.attack)) return false;
+    final radius = AirFlight.radiusOf(s.state, unit);
+    final targets = <(double, Position)>[];
 
     // "AI defends": aircraft reach far, so they only go for enemies near my cities and workers.
     for (final e in plan.defendOnly ? v.homeThreats(7) : v.enemyUnits) {
-      if (!CombatSystem.canHit(unit, e) || e.position.manhattanDistance(unit.position) > reach + 1) continue;
-      if (s.state.isEmbarked(e.id)) continue;
-      final stand = standFor(e.position);
-      if (stand == null) continue;
+      if (e.position.manhattanDistance(unit.position) > radius) continue;
+      if (s.state.isEmbarked(e.id) || !CombatSystem.canHitIn(v.state, unit, e)) continue;
       var score = 8.0 - (e.combatCapability?.currentHealth ?? 30) / 12;
-      if (e.isAir) score += unit.spec.hitsAir ? 6 : -4; // fighters hunt aircraft
+      if (e.isAir) score += unit.spec.hitsAir ? 6 : 2; // aircraft on the ground are the easiest prey
       score += CounterTable.matchup(unit.spec, e.spec) * 2;
       if (e.type == UnitType.commander) score += 2;
       if (unit.spec.splash > 0) {
@@ -307,102 +344,103 @@ class AirModule {
           score += hit.damage / 12;
         }
       }
-      if (score > bestScore) {
-        bestScore = score;
-        bestStand = stand;
-        bestTarget = e.position;
+      targets.add((score, e.position));
+    }
+    for (final b in v.enemyBuildings) {
+      if (plan.defendOnly || b.position.manhattanDistance(unit.position) > radius) continue;
+      if (!(unit.isSiege || CombatRules.fallsByDamage(b)) || !plan.mayTarget(s.state, s.playerId, b.position)) continue;
+      // A remembered building that turned out to be gone is left alone until it is seen again.
+      // Seen again, the tile is judged afresh.
+      if (v.visible(b.position)) {
+        mem.airGhosts.remove(_tileKey(b.position));
+      } else if (mem.airGhosts.contains(_tileKey(b.position))) {
+        continue;
+      }
+      // A tower the air group cannot wear down against its repair (a tenth a round) is left alone.
+      if (_airPower &&
+          (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress) &&
+          (v.roundsToDemolish(b, radius: 30) ?? 99) > AiView.maxBreakRounds + 3) {
+        continue;
+      }
+      var score = switch (b.type) {
+        BuildingType.defensiveTower || BuildingType.fortress => 9.0,
+        BuildingType.flakTower => 8.0,
+        BuildingType.airfield => 7.5,
+        BuildingType.barracks => 7.0,
+        BuildingType.cityCenter => 5.0,
+        BuildingType.wall => 2.0,
+        _ => 4.0,
+      };
+      score += (1 - b.currentHealth / b.maxHealth) * 2;
+      targets.add((score, b.position));
+    }
+    if (targets.isEmpty) return false;
+    targets.sortSame((a, b) => b.$1.compareTo(a.$1));
+
+    final escorts = _escortFor(unit, v);
+    final tried = <Position>{};
+    var previews = 0;
+    for (final (_, target) in targets) {
+      if (!tried.add(target)) continue;
+      if (previews >= _previews) break;
+      var gone = false;
+      for (final with_ in [escorts, if (escorts.isNotEmpty) const <String>[]]) {
+        final (result, report) = AirMissions.attack(v.state, s.playerId, [unit.id], target, escortIds: with_);
+        // No escort is sent to its death, and no aircraft either.
+        if (!result.ok || report!.shotDown.contains(unit.id) || with_.any(report.shotDown.contains)) continue;
+        final order = s.issue(AirAttack(s.playerId, [unit.id], target, escortIds: with_));
+        if (order.ok) return true;
+        if (order.error == ActionError.nothingToAttack) {
+          gone = true;
+          break;
+        }
+      }
+      if (gone) {
+        mem.airGhosts.add(_tileKey(target));
+      } else {
+        previews++;
       }
     }
-    if (unit.isSiege) {
-      for (final b in v.enemyBuildings) {
-        if (b.position.manhattanDistance(unit.position) > reach + 1) continue;
-        if (!plan.mayTarget(s.state, s.playerId, b.position)) continue;
-        // Towers do not shoot at aircraft, but a tower the air group cannot
-        // wear down against its repair (a tenth a round) is left alone.
-        if (_airPower &&
-            (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress) &&
-            (v.roundsToDemolish(b, radius: 30) ?? 99) > AiView.maxBreakRounds + 3) {
-          continue;
-        }
-        final stand = standFor(b.position);
-        if (stand == null) continue;
-        var score = switch (b.type) {
-          BuildingType.defensiveTower || BuildingType.fortress => 9.0,
-          BuildingType.flakTower => 8.0,
-          BuildingType.barracks => 7.0,
-          BuildingType.cityCenter => 5.0,
-          BuildingType.wall => 2.0,
-          _ => 4.0,
-        };
-        score += (1 - b.currentHealth / b.maxHealth) * 2;
-        if (score > bestScore) {
-          bestScore = score;
-          bestStand = stand;
-          bestTarget = b.position;
-        }
-      }
-    }
-    if (bestTarget != null && bestStand != null) {
-      if (bestStand != unit.position && !s.move(unit.id, bestStand)) return;
-      s.attack(unit.id, bestTarget);
-      return;
-    }
-    _stage(unit, v);
+    return false;
   }
 
-  /// Back to the nearest airfield (repairs there at the end of the round).
-  void _goHome(Unit unit) {
-    Position? home;
-    var bestD = 1 << 30;
-    for (final b in s.state.buildings) {
-      if (b.type != BuildingType.airfield || b.ownerID != s.playerId) continue;
-      final d = b.position.manhattanDistance(unit.position);
-      if (d < bestD) {
-        bestD = d;
-        home = b.position;
+  /// A fighter of the same base that goes with a bomber when enemy aircraft patrol: against fire from the ground it
+  /// would only take the shots.
+  List<String> _escortFor(Unit unit, AiView v) {
+    if (unit.spec.role != CombatRole.bomber ||
+        !v.state.patrols.any((p) => DiplomacyRules.atWar(v.state, s.playerId, p.ownerId))) {
+      return const [];
+    }
+    for (final f in v.airForce) {
+      if (f.id != unit.id &&
+          f.position == unit.position &&
+          f.canAct &&
+          AirApproach.intercepts(f) &&
+          f.spec.airOrders.contains(AirOrder.attack) &&
+          f.currentHealth >= f.maxHealth * 0.5) {
+        return [f.id];
       }
     }
-    if (home == null || unit.position == home) return;
-    if (bestD <= unit.actionsLeft) {
-      s.move(unit.id, home);
-    } else {
-      final reach = PathFinder.reachable(s.state, unit, unit.actionsLeft);
-      Position? best;
-      var d0 = bestD;
-      reach.forEach((p, _) {
-        final d = p.manhattanDistance(home!);
-        if (d < d0) {
-          d0 = d;
-          best = p;
-        }
-      });
-      if (best != null) s.move(unit.id, best!);
-    }
+    return const [];
   }
 
-  /// With nothing to strike: wait as far toward the enemy as the fuel allows.
-  void _stage(Unit unit, AiView v) {
-    final fuel = unit.spec.fuel;
+  /// With nothing to strike: relocate to the own base nearest to the war.
+  void _moveUp(Unit unit, AiView v) {
     final owner = plan.targetOwner;
     final goal = owner == null ? null : v.attackTargetOf(owner, unit.position);
-    if (goal == null) {
-      if (_homeDistance(unit.position) > fuel) _goHome(unit);
-      return;
-    }
-    // The reachable tile nearest the goal that keeps a tile of fuel margin.
-    Position? best;
-    var bestD = 1 << 30;
-    final aircraft = _otherAircraft(unit);
-    PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, _) {
-      if (_homeDistance(p) > fuel - 1 || _underFlak(v, p)) return;
-      if (aircraft.contains(p)) return;
-      final d = p.manhattanDistance(goal);
-      if (d < bestD) {
-        bestD = d;
-        best = p;
-      }
-    });
-    if (best != null && best != unit.position) s.move(unit.id, best!);
+    if (goal == null) return;
+    final away = unit.position.manhattanDistance(goal);
+    if (away <= AirFlight.radiusOf(s.state, unit)) return;
+    _relocate(unit, (base) => base.manhattanDistance(goal) <= away - 4 && !_threatened(v, base), near: goal);
+  }
+
+  /// The tile within [radius] of [from] on the way to [goal].
+  static Position _toward(Position from, Position goal, int radius) {
+    final dx = goal.x - from.x, dy = goal.y - from.y;
+    final away = dx.abs() + dy.abs();
+    if (away <= radius) return goal;
+    final x = dx * radius ~/ away, y = dy * radius ~/ away;
+    return Position(x: from.x + x, y: from.y + y);
   }
 
   // ---- airlift: paratroopers over the walls ------------------------------------
@@ -457,8 +495,9 @@ class AirModule {
     }
   }
 
-  /// The scout plane flies as far toward the enemy as its fuel allows and
-  /// shows the AI what is there (towers, flak, armies).
+  /// The scout plane flies as far toward the enemy as its radius allows and
+  /// shows the AI what is there (towers, flak, armies); an AWACS patrols over the own city nearest the enemy, where its
+  /// radar covers what has to be guarded.
   void scout() {
     final v = AiView(s.state, s.playerId);
     for (final plane in [
@@ -466,8 +505,50 @@ class AirModule {
       if (plan.profile.arsenal.wantsDetectors) ...v.unitsOf(UnitType.awacs),
     ]) {
       final p = _unit(plane.id);
-      if (p == null || !p.canAct) continue;
-      _stage(p, AiView(s.state, s.playerId));
+      if (p == null || !p.canAct || !AirBases.hasBaseAt(s.state, s.playerId, p.position)) continue;
+      if (p.currentHealth < p.maxHealth * 0.5) continue;
+      final owner = plan.targetOwner;
+      final goal = owner == null ? null : v.attackTargetOf(owner, p.position);
+      if (goal == null) continue;
+      final radius = AirFlight.radiusOf(s.state, p);
+      final patrols = p.spec.airOrders.contains(AirOrder.patrol);
+      var at = _toward(p.position, goal, radius);
+      if (patrols) {
+        final cities = [for (final c in v.myCities) if (c.position.manhattanDistance(p.position) <= radius) c.position]
+          ..sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+        if (cities.isNotEmpty) at = cities.first;
+      }
+      final (result, report) = patrols
+          ? AirMissions.patrol(v.state, s.playerId, [p.id], at)
+          : AirMissions.scout(v.state, s.playerId, [p.id], at);
+      // Not where it would be shot down.
+      if (!result.ok || report!.shotDown.contains(p.id)) continue;
+      s.issue(patrols ? AirPatrol(s.playerId, [p.id], at) : AirScout(s.playerId, [p.id], at));
+    }
+  }
+
+  /// One maritime patrol aircraft patrols where an enemy submarine was last seen: a parked one detects nothing. A
+  /// submarine in sight is left to the strikes; where the patrol finds nothing, the place is forgotten.
+  void huntSubmarines() {
+    if (!plan.profile.arsenal.wantsDetectors) return;
+    final seen = mem.submarineSeen;
+    final v = AiView(s.state, s.playerId);
+    if (seen == null || s.state.turn - seen.$2 >= CovertModule.memoryRounds) return;
+    if (v.visibleEnemyUnits.any((e) => e.spec.stealth?.medium == StealthMedium.submerged)) return;
+    for (final plane in [...v.unitsOf(UnitType.patrolBomber), ...v.unitsOf(UnitType.aswHelicopter)]) {
+      final p = _unit(plane.id);
+      if (p == null || !p.canAct || !AirBases.hasBaseAt(s.state, s.playerId, p.position)) continue;
+      if (p.currentHealth < p.maxHealth * 0.5) continue;
+      final at = seen.$1;
+      // "AI defends": only near home, the reach of [AiView.homeThreats].
+      if (plan.defendOnly && !v.myBuildings.any((b) => b.position.manhattanDistance(at) <= 7)) continue;
+      if (p.position.manhattanDistance(at) > AirFlight.radiusOf(s.state, p)) continue;
+      final (result, report) = AirMissions.patrol(v.state, s.playerId, [p.id], at);
+      if (!result.ok || report!.shotDown.contains(p.id)) continue;
+      if (!s.issue(AirPatrol(s.playerId, [p.id], at)).ok) continue;
+      mem.submarineSeen = null;
+      CovertModule(s, plan, mem).note();
+      return;
     }
   }
 
@@ -489,58 +570,53 @@ class AirModule {
   void airlift() {
     final v = AiView(s.state, s.playerId);
     _judgeDrop(v);
+    if (plan.defendOnly) return; // see [_bringTroopsHome]
     final planes = v.unitsOf(UnitType.transportPlane).toList();
     // Only a loaded plane asks where to drop: with none the search for a city is not made.
     final aim = planes.any((p) => NavalRules.cargoOf(s.state, p.id).isNotEmpty) ? _airTarget(v) : null;
+    final owner = plan.targetOwner;
+    final blocked = owner != null && _blocked(v);
+    // Off only with a city to take and the whole force aboard; without one the plane waits at home.
+    if (aim == null || !(plan.landShut || blocked)) return;
     for (final plane in planes) {
-      var p = _unit(plane.id);
+      final p = _unit(plane.id);
       if (p == null || !p.canAct) continue;
       final cargo = NavalRules.cargoOf(s.state, p.id);
-      if (cargo.isEmpty) {
-        if (_homeDistance(p.position) > p.spec.fuel) _goHome(p);
-        continue;
-      }
-      if (plan.defendOnly) continue; // see [_bringTroopsHome]
-      final owner = plan.targetOwner;
-      final blocked = owner != null && _blocked(v);
-      // Off only with a city to take and the whole force aboard; without one
-      // the plane waits at home.
-      final atHome = _homeDistance(p.position) == 0;
-      if (aim == null || !(plan.landShut || blocked)) {
-        if (!atHome) _goHome(p);
-        continue;
-      }
-      if (atHome && cargo.length < aim.$2) continue;
+      if (cargo.length < aim.$2) continue;
       final target = aim.$1;
-      final jump = cargo.map((u) => u.spec.dropRange).reduce((a, b) => a < b ? a : b);
-      final drop = _bestDrop(v, p, target, jump);
-      if (drop == null) {
-        _stage(p, v); // fly on toward the target, always within fuel range
-        continue;
+      final radius = AirFlight.radiusOf(s.state, p);
+      var jumped = false;
+      for (final spot in _safeSpots(v, target).where((l) => p.position.manhattanDistance(l) <= radius).take(_jumpSpots)) {
+        // Nobody of the drop comes down under tower fire.
+        if (AirMissions.landing(v.state, s.playerId, spot, cargo.length).any(v.inTowerRange)) continue;
+        final (result, report) = AirMissions.jump(v.state, s.playerId, p.id, spot);
+        if (!result.ok || report!.shotDown.contains(p.id)) continue;
+        if (!s.issue(AirJump(s.playerId, p.id, spot)).ok) continue;
+        mem.airDrop = (v.turn, target, [for (final u in cargo) u.id]);
+        jumped = true;
+        break;
       }
-      if (drop.$1 != p.position && !s.move(p.id, drop.$1)) continue;
-      final jumped = <String>[];
-      for (final passenger in cargo) {
-        final spot = _landingSpots(drop.$1, passenger.spec.dropRange, target).firstOrNull;
-        if (spot == null) break;
-        if (s.issue(Disembark(s.playerId, passenger.id, spot)).ok) jumped.add(passenger.id);
+      // A landing place may be in reach although the city is not; only without one the plane waits on the wrong airfield.
+      if (!jumped && p.position.manhattanDistance(target) > radius) {
+        _relocate(p, (base) => base.manhattanDistance(target) <= radius && !_threatened(v, base), near: target);
       }
-      if (jumped.isNotEmpty) mem.airDrop = (v.turn, target, jumped);
-      final after = _unit(plane.id);
-      if (after != null && after.canAct) _goHome(after);
     }
   }
 
-  /// "AI defends": loaded planes fly home and let their troops out on my land.
+  /// "AI defends": loaded planes let their troops out on my land.
   void _bringTroopsHome() {
     for (final plane in AiView(s.state, s.playerId).unitsOf(UnitType.transportPlane)) {
       final cargo = NavalRules.cargoOf(s.state, plane.id);
       if (cargo.isEmpty || !plane.canAct) continue;
-      if (!plan.mayTarget(s.state, s.playerId, plane.position)) _goHome(plane);
+      // Passengers leave on an airfield only: a plane on a carrier moves to one.
+      bool fits(Position base) =>
+          plan.mayTarget(s.state, s.playerId, base) && !NavalRules.runwayMissing(s.state, plane.copyWith(position: base));
+      if (!fits(plane.position)) _relocate(plane, fits);
       final at = _unit(plane.id);
       if (at == null || !plan.mayTarget(s.state, s.playerId, at.position)) continue;
       for (final passenger in cargo) {
-        final spot = _landingSpots(at.position, passenger.spec.dropRange, at.position)
+        // Off the plane onto the tiles beside its airfield.
+        final spot = _landingSpots(at.position, 1, at.position)
             .where((p) => plan.mayTarget(s.state, s.playerId, p))
             .firstOrNull;
         if (spot == null) break;
@@ -559,34 +635,13 @@ class AirModule {
         if (d < 1 || d > range) continue;
         final l = Position(x: from.x + dx, y: from.y + dy);
         if (s.state.map.getTile(l).type == TileType.water && !s.state.hasDamAt(l)) continue;
-        if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
+        if (NavalRules.canLandAlone(s.state, s.playerId, l)) spots.add(l);
       }
     }
     final v = AiView(s.state, s.playerId);
     spots.removeWhere(v.inTowerRange);
     spots.sortSame((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
     return spots;
-  }
-
-  /// The tile to fly to and the tile to drop on, when a drop within 3 tiles of
-  /// the target and out of tower reach is possible this turn from within fuel
-  /// range; else null. Looks at the few free tiles near the target first and
-  /// then for a tile to fly to, instead of trying every tile in reach for
-  /// every landing place.
-  (Position, Position)? _bestDrop(AiView v, Unit plane, Position target, int jump) {
-    final spots = _safeSpots(v, target);
-    if (spots.isEmpty) return null;
-    final fuel = plane.spec.fuel;
-    final reach = PathFinder.reachable(s.state, plane, plane.actionsLeft).keys.where((p) =>
-        _homeDistance(p) <= fuel && !_underFlak(v, p)).toList();
-    for (final l in spots.take(12)) {
-      final from = reach.where((p) => p.manhattanDistance(l) <= jump && p.manhattanDistance(l) >= 1).toList();
-      if (from.isEmpty) continue;
-      // The tile that keeps the plane closest to its airfield.
-      from.sortSame((a, b) => _homeDistance(a).compareTo(_homeDistance(b)));
-      return (from.first, l);
-    }
-    return null;
   }
 
   // ---- airlift: a drop masses its paratroopers, goes for the city it can take,
@@ -611,7 +666,7 @@ class AirModule {
       for (final l in scan.ring(target, d)) {
         if (s.state.map.getTile(l).type == TileType.water && !s.state.hasDamAt(l)) continue;
         if (v.inTowerRange(l)) continue;
-        if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
+        if (NavalRules.canLandAlone(s.state, s.playerId, l)) spots.add(l);
       }
     }
     return spots;
@@ -625,7 +680,7 @@ class AirModule {
   (Position, int)? _airTarget(AiView v) {
     final owner = plan.targetOwner;
     if (owner == null || _airfields(s.state.buildings, s.playerId).isEmpty) return null;
-    final reach = UnitSpecs.of(UnitType.transportPlane).fuel + UnitSpecs.of(UnitType.paratrooper).dropRange + 3;
+    final reach = UnitSpecs.of(UnitType.transportPlane).radius + 3;
     (Position, int)? best;
     var bestScore = 1 << 30;
     for (final c in v.citiesOf(owner)) {

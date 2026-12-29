@@ -8,15 +8,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../services/developer_mode.dart';
+import '../../services/store/full_version.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/hud_window.dart';
+import '../../ui3d/hud/report_page.dart';
+import '../../ui3d/hud/version_line.dart';
 
-/// The version shown; test/about/about_window_test.dart holds it to the one in pubspec.yaml.
-const appVersion = '1.0.0';
+export '../../services/app_info.dart' show appVersion;
 
 /// The parts of the privacy policy and of the legal notice, in the order shown.
 const privacyParts = ['intro', 'controller', 'device', 'store', 'web', 'contact', 'rights', 'objection', 'changes'];
 const imprintParts = ['provider', 'contact'];
+
+/// The parts of the privacy policy that read otherwise in a build that sells the full version (section "privacyStore").
+/// The public page carries these, as the stores link to it.
+const storePrivacyParts = ['intro', 'store', 'changes'];
 const _creditParts = ['earth', 'terrain', 'art', 'fonts'];
 
 /// The smallest size of what one taps here.
@@ -36,7 +43,7 @@ Stream<LicenseEntry> appLicences() async* {
   }
 }
 
-enum _Page { start, privacy, imprint, credits, licences }
+enum _Page { start, report, privacy, imprint, credits, licences }
 
 class AboutWindow extends StatefulWidget {
   /// Where the licences come from (null: [appLicences]).
@@ -59,6 +66,10 @@ class _AboutWindowState extends State<AboutWindow> {
 
   /// The language of the legal texts, kept from page to page: the device's if it is German, else English.
   late String _language = WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'de' ? 'de' : 'en';
+
+  /// Taps on "English" in the legal notice; [_developerTaps] in a row switch the developer mode.
+  int _englishTaps = 0;
+  static const _developerTaps = 10;
 
   /// Each package with the texts of its licences.
   late final Future<Map<String, List<LicenseEntry>>> _licences = _collect();
@@ -83,6 +94,7 @@ class _AboutWindowState extends State<AboutWindow> {
     setState(() {
       _page = page;
       _package = package;
+      _englishTaps = 0;
     });
     _focus.requestFocus();
   }
@@ -91,6 +103,7 @@ class _AboutWindowState extends State<AboutWindow> {
 
   String get _title => switch (_page) {
         _Page.start => context.t('about:title'),
+        _Page.report => context.t('report:title'),
         _Page.privacy => context.t('privacy:$_language.title'),
         _Page.imprint => context.t('imprint:$_language.title'),
         _Page.credits => context.t('about:credits'),
@@ -111,6 +124,7 @@ class _AboutWindowState extends State<AboutWindow> {
           onBack: _page == _Page.start ? null : _back,
           child: switch (_page) {
             _Page.start => _start(),
+            _Page.report => const ReportProblemPage(),
             _Page.privacy => _legal('privacy', privacyParts),
             _Page.imprint => _legal('imprint', imprintParts),
             _Page.credits => _text([for (final id in _creditParts) ('credits:$id.title', 'credits:$id.text')]),
@@ -126,17 +140,27 @@ class _AboutWindowState extends State<AboutWindow> {
             // The name of the game, as on the start screen.
             Text(context.t('start:title').replaceAll('\n', ' '),
                 style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
-            Text(context.t('about:version', args: {'version': appVersion}),
+            Text(versionLine(context),
                 style: const TextStyle(color: HudStyle.muted, fontSize: 14)),
           ]),
         ),
+        _Row(key: const ValueKey('about-report'), title: context.t('report:title'), onTap: () => _show(_Page.report)),
         for (final page in const [_Page.privacy, _Page.imprint, _Page.credits, _Page.licences])
           _Row(key: ValueKey('about-${page.name}'), title: context.t('about:${page.name}'), onTap: () => _show(page)),
       ]);
 
+  static String _sectionOf(String section, String id) =>
+      section == 'privacy' && FullVersion.instance.value.sells && storePrivacyParts.contains(id) ? 'privacyStore' : section;
+
   /// A legal text with the choice of its language over it.
   Widget _legal(String section, List<String> parts) => _text(
-        [for (final id in parts) ('$section:$_language.$id.title', '$section:$_language.$id.text')],
+        [
+          for (final id in parts)
+            (
+              '${_sectionOf(section, id)}:$_language.$id.title',
+              '${_sectionOf(section, id)}:$_language.$id.text'
+            )
+        ],
         key: ValueKey('about-$section-$_language'),
         top: Padding(
           padding: const EdgeInsets.only(bottom: 4),
@@ -145,10 +169,24 @@ class _AboutWindowState extends State<AboutWindow> {
             selected: _language,
             label: (v) => context.t(v == 'de' ? 'about:german' : 'about:english'),
             keyOf: (v) => ValueKey('about-language-$v'),
-            onChanged: (v) => setState(() => _language = v),
+            onChanged: (v) {
+              setState(() => _language = v);
+              if (section == 'imprint') _countTap(v);
+            },
           ),
         ),
       );
+
+  void _countTap(String language) {
+    _englishTaps = language == 'en' ? _englishTaps + 1 : 0;
+    if (_englishTaps < _developerTaps) return;
+    _englishTaps = 0;
+    DeveloperMode.instance.toggle();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: Text(context.t(DeveloperMode.instance.value ? 'about:developerOn' : 'about:developerOff'))));
+  }
 
   Widget _text(List<(String, String)> parts, {Key? key, Widget? top}) => SingleChildScrollView(
         key: key,

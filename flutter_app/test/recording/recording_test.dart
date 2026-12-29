@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter_city_frontend/services/app_info.dart';
 import 'package:flutter_city_frontend/services/recording/auto_saver.dart';
 import 'package:flutter_city_frontend/services/recording/recording_codec.dart';
 import 'package:flutter_city_frontend/services/recording/recording_save.dart';
@@ -249,6 +250,15 @@ void main() {
     });
   });
 
+  test('every part of a recording names the app version and build', () {
+    debugBuildNumber = '512';
+    addTearDown(() => debugBuildNumber = null);
+    RecordingSession.start(game);
+    final notes = (jsonDecode(RecordingSession.text.split('\n').first) as Map)['notes'] as Map;
+    expect(notes['appVersion'], appVersion);
+    expect(notes['build'], '512');
+  });
+
   group('saving with the game', () {
     test('the recording is saved with the game and comes back when it is loaded', () async {
       RecordingSession.start(game);
@@ -321,7 +331,7 @@ void main() {
   });
 
   group('autosave', () {
-    test('only the latest three autosaves are kept, with their recordings; other saves stay', () async {
+    test('three autosaves are kept, with their recordings; other saves stay', () async {
       RecordingSession.start(game);
       await SaveGameService.saveGame(game, name: 'my save');
       for (var i = 0; i < 5; i++) {
@@ -334,6 +344,28 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final recordings = prefs.getKeys().where((k) => k.startsWith(RecordingSave.keyPrefix)).length;
       expect(recordings, 4, reason: 'three autosaves and the one save, nothing left over');
+    });
+
+    /// Plays one autosave after the other (at these minutes, of one game unless [games] says) and keeps three.
+    List<int> kept(List<int> minutes, {List<String>? games}) {
+      final list = <Map<String, dynamic>>[];
+      for (final (i, m) in minutes.indexed) {
+        list.add({'timestamp': DateTime(2026, 1, 1, 0, m).toIso8601String(), 'game': games?[i] ?? 'a'});
+        while (list.length > SaveGameService.autoSavesKept) {
+          list.removeAt(SaveGameService.autoSaveToDrop(list));
+        }
+      }
+      return [for (final s in list) DateTime.parse(s['timestamp'] as String).difference(DateTime(2026)).inMinutes];
+    }
+
+    test('the newest is kept, and two older ones some 15 minutes apart', () {
+      expect(kept([0, 1, 2, 3, 4, 5]), [0, 4, 5]);
+      expect(kept([for (var m = 0; m <= 50; m++) m]), [30, 45, 50]);
+    });
+
+    test('the last autosave of a game stays when the next game saves', () {
+      final games = ['a', 'a', 'a', 'b', 'b'];
+      expect(kept([0, 20, 21, 22, 23], games: games), [20, 21, 23]);
     });
 
     test('the newest autosave or quick save is found for "Load Last Autosave"', () async {
@@ -354,7 +386,6 @@ void main() {
 
   group('AutoSaver', () {
     late GameState state;
-    late DateTime now;
     late List<int> savedRounds;
 
     var over = false;
@@ -362,7 +393,6 @@ void main() {
     AutoSaver make({bool works = true}) {
       state = game;
       over = false;
-      now = DateTime(2026, 12, 11, 10);
       savedRounds = [];
       return AutoSaver(
         read: () => state,
@@ -370,28 +400,27 @@ void main() {
           savedRounds.add(s.turn);
           return works;
         },
-        clock: () => now,
         isOver: (_) => over,
       );
     }
 
-    test('saves a running game, and not again while the round is the same', () async {
+    test('saves a running game, and not again while nothing happened', () async {
       final saver = make();
       expect(await saver.tick(), isTrue);
       expect(await saver.tick(), isFalse);
       expect(savedRounds.length, 1);
-      expect(saver.savedRound, state.turn);
+      expect(await saver.tick(force: true), isTrue);
     });
 
-    test('saves again when the round has moved on and enough time has passed', () async {
+    test('saves every round, and again inside a round once the game has changed', () async {
       final saver = make();
       await saver.tick();
-      state = state.copyWith(turn: state.turn + 3);
-      now = now.add(const Duration(minutes: 1));
-      expect(await saver.tick(), isFalse, reason: 'a trip to the background and back is too soon');
-      now = now.add(const Duration(minutes: 15));
+      state = state.copyWith(turn: state.turn + 1);
       expect(await saver.tick(), isTrue);
-      expect(savedRounds.length, 2);
+      // A move in the same round, then the app goes to the background.
+      state = state.copyWith();
+      expect(await saver.tick(), isTrue);
+      expect(savedRounds.length, 3);
     });
 
     test('a game that is over or not started is not saved', () async {
@@ -410,17 +439,17 @@ void main() {
       expect(await saver.tick(), isFalse);
       expect(await saver.tick(), isFalse);
       expect(savedRounds.length, 2, reason: 'nothing was saved, so it tries again');
-      expect(saver.savedRound, isNull);
     });
 
-    test('ticks while a save is being written make no second one; a forced one waits for it', () async {
+    test('a tick while a save is written waits for it and saves the game of then; several make one save', () async {
       state = game;
-      var running = 0, most = 0, saves = 0;
+      var running = 0, most = 0;
+      final saved = <GameState>[];
       final gates = <Completer<bool>>[];
       final saver = AutoSaver(
         read: () => state,
         save: (s) async {
-          saves++;
+          saved.add(s);
           most = max(most, ++running);
           final gate = Completer<bool>();
           gates.add(gate);
@@ -430,19 +459,36 @@ void main() {
         },
         isOver: (_) => false,
       );
-      // `hidden` and then `paused`.
       final first = saver.tick();
-      expect(await saver.tick(), isFalse);
-      // Leaving to the menu meanwhile.
-      final forced = saver.tick(force: true);
-      expect(saves, 1);
+      // Two rounds end while the first one is written.
+      final later = state = state.copyWith(turn: state.turn + 1);
+      final second = saver.tick(), third = saver.tick();
+      expect(saved.length, 1);
       gates[0].complete(true);
       expect(await first, isTrue);
       await Future<void>.delayed(Duration.zero);
-      expect(saves, 2);
+      expect(saved.length, 2);
+      expect(saved.last, same(later));
       gates[1].complete(true);
-      expect(await forced, isTrue);
+      expect(await second, isTrue);
+      expect(await third, isFalse);
+      expect(saved.length, 2);
       expect(most, 1, reason: 'never two at once');
+    });
+
+    test('who waits for a save when the screen is gone saves nothing', () async {
+      state = game;
+      var saves = 0;
+      final gate = Completer<bool>();
+      final saver = AutoSaver(
+          read: () => state, save: (s) => ++saves > 0 ? gate.future : gate.future, isOver: (_) => false);
+      final first = saver.tick();
+      final waiting = saver.tick(force: true);
+      saver.close();
+      gate.complete(true);
+      expect(await first, isTrue);
+      expect(await waiting, isFalse);
+      expect(saves, 1);
     });
 
     test('a save that throws does not block the next one', () async {

@@ -19,6 +19,16 @@ import 'blueprint_card.dart' show confirmBlueprint;
 import 'blueprint_ui.dart';
 import 'step_strip.dart';
 
+/// Out of the blueprint mode without building (the "X", and Back): asks first if something was changed.
+Future<void> leaveBlueprint(BuildContext context, BlueprintUi ui) async {
+  if (!ui.changed ||
+      await confirmBlueprint(context, context.t('blueprint:discardChangesTitle'),
+          context.t('blueprint:discardChangesText'), context.t('blueprint:discardChanges'),
+          no: context.t('blueprint:keepEditing'))) {
+    ui.abort();
+  }
+}
+
 /// The panel of the blueprint mode, in place of the action panel: the steps,
 /// what can be done with the chosen one or with the brush, the brushes, and
 /// Undo and Done within the thumb's reach. The map stays free above it.
@@ -178,6 +188,9 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
     final List<Widget> content;
     // A row's tools, on a line of their own under it.
     final rowTools = <Widget>[];
+    // Why the chosen step waits, on a line of its own: a reason is never cut.
+    String? why;
+    Color? whyColor;
     if (job != null) {
       content = [
         text(context.t('blueprint:cityJob', args: {'name': job.type.nameIn(context)})),
@@ -188,12 +201,13 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
     } else if (chosen >= 0) {
       final step = steps[chosen];
       final waits = stepWaits(context, state, me, unit, step, noWay: runner.noWayOf(unit.id).contains(step.id));
+      if (ui.movingStep != step.id) {
+        why = waits?.$1;
+        whyColor = waits?.$3;
+      }
       content = [
         icon('step-back', Icons.chevron_left, context.t('blueprint:back'), () => ui.select(null)),
-        text(
-            ui.movingStep == step.id
-                ? context.t('blueprint:tapNewTile')
-                : '${chosen + 1} · ${stepName(context, state, me, step)}${waits == null ? '' : ' · ${waits.$1}'}',
+        text(ui.movingStep == step.id ? context.t('blueprint:tapNewTile') : '${chosen + 1} · ${stepName(context, state, me, step)}',
             color: waits?.$3 ?? HudStyle.text),
         icon('stepEarlier', Icons.arrow_back, context.t('blueprint:earlier'), chosen == 0 ? null : () => ui.moveStep(step.id, -1)),
         icon('stepLater', Icons.arrow_forward, context.t('blueprint:later'),
@@ -261,7 +275,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
     }
     return LayoutBuilder(builder: (context, box) {
       // Left under the first line: half a target of the tools, so that there is something to scroll to.
-      final line = rowTools.isEmpty ? double.infinity : math.max(HudStyle.touch, box.maxHeight - 8 - HudStyle.touch / 2);
+      final line = rowTools.isEmpty && why == null ? double.infinity : math.max(HudStyle.touch, box.maxHeight - 8 - HudStyle.touch / 2);
       return Container(
       key: const ValueKey('blueprintDock'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -293,6 +307,18 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
             child: Text(context.t(_doneKey(unit, short: true)), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
+        if (why != null)
+          Flexible(
+            child: ScrollHint(
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(why,
+                    key: const ValueKey('blueprintStepStatus'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: whyColor, height: 1.15)),
+              ),
+            ),
+          ),
         if (rowTools.isNotEmpty)
           Flexible(
             child: ScrollHint(
@@ -399,14 +425,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
         constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
         padding: EdgeInsets.zero,
         icon: const Icon(Icons.close, size: 20),
-        onPressed: () async {
-          if (!ui.changed ||
-              await confirmBlueprint(context, context.t('blueprint:discardChangesTitle'),
-                  context.t('blueprint:discardChangesText'), context.t('blueprint:discardChanges'),
-                  no: context.t('blueprint:keepEditing'))) {
-            ui.abort();
-          }
-        },
+        onPressed: () => leaveBlueprint(context, ui),
       );
 
   /// Says that building starts with this button (a held blueprint does not).

@@ -1,15 +1,12 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-// The AI's own map helper: how its units find their way to a far goal.
-// ignore: implementation_imports
-import 'package:game_core/src/agents/rule_based/map_scan.dart';
-
 import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'auto_travel_service.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// Whether a unit is offered "Auto-explore".
 enum ExploreOffer {
@@ -100,10 +97,14 @@ class AutoExploreService {
 
   /// Whether [unit] gets the button (see [ExploreOffer]).
   static ExploreOffer offerFor(Unit unit) {
+    // Aircraft explore by scouting flights (concept air force, D-24): the armed ones are asked about first.
+    if (unit.isAir) {
+      if (!unit.spec.airOrders.contains(AirOrder.scout)) return ExploreOffer.no;
+      return unit.spec.attack == 0 && unit.spec.capacity == 0 ? ExploreOffer.yes : ExploreOffer.ask;
+    }
     switch (unit.type) {
       case UnitType.rider:
       case UnitType.scoutBoat:
-      case UnitType.scoutPlane:
         return ExploreOffer.yes;
       case UnitType.dragoon:
       case UnitType.tank:
@@ -117,7 +118,9 @@ class AutoExploreService {
 
   /// The ways [unit] can explore: boats also follow the coast.
   static List<ExploreMode> modesFor(Unit unit) =>
-      unit.isNaval ? ExploreMode.values : const [ExploreMode.outward, ExploreMode.rivals];
+      unit.isNaval
+          ? ExploreMode.values
+          : (unit.isAir ? const [ExploreMode.outward] : const [ExploreMode.outward, ExploreMode.rivals]);
 
   /// Whether [unit] can be given an exploring order now.
   static bool canExplore(GameState state, Unit unit) =>
@@ -125,7 +128,8 @@ class AutoExploreService {
       state.isHumanPlayer(unit.ownerID) &&
       offerFor(unit) != ExploreOffer.no &&
       !state.isEmbarked(unit.id) &&
-      (!unit.isAir || unit.spec.fuel == 0 || _hasBase(state, unit.ownerID));
+      ObjectiveLibrary.namedTagOf(state, unit.id) == null &&
+      (!unit.isAir || AirBases.hasBaseAt(state, unit.ownerID, unit.position));
 
   // ---- the plan ------------------------------------------------------------------
 
@@ -154,6 +158,7 @@ class AutoExploreService {
     if (!state.isHumanPlayer(playerId)) return UnitPlan(steps, notices, const {}, state);
     final name = unit.type.nameIn(null);
     _reportCities(state, playerId, unit, memory, notices);
+    if (unit.isAir) return _fly(state, playerId, unit, seen ?? ((_) => true), steps, notices, claimed);
     if (!unit.canAct || state.isEmbarked(unitId)) return UnitPlan(steps, notices, const {}, state);
 
     final enemies = AutoHarvestService.enemiesOf(state, playerId);
@@ -161,12 +166,6 @@ class AutoExploreService {
       notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsEnemyNear', args: {'name': name})));
       return UnitPlan(steps, notices, const {}, state);
     }
-    if (unit.isAir && unit.spec.fuel > 0 && !_hasBase(state, playerId)) {
-      memory.forget(unitId);
-      notices.add(AutoNotice(unitId, AutoNoticeKind.removed, tr('autoExplore:needsBase', args: {'name': name})));
-      return UnitPlan(steps, notices, {unitId}, state);
-    }
-
     final known = seen ?? ((Position _) => true);
     var now = state;
     // A goal reached with actions left is followed by the next one at once.
@@ -186,19 +185,6 @@ class AutoExploreService {
           return UnitPlan(steps, notices, {unitId}, now);
         }
         memory.targets[unitId] = target;
-      }
-
-      if (here.isAir) {
-        final moved = _flyToward(now, playerId, here, target);
-        if (moved == null) {
-          // Out of fuel range for that goal: another one next turn.
-          (memory.unreachable[unitId] ??= {}).add(target);
-          memory.targets.remove(unitId);
-          break;
-        }
-        steps.add(AutoStep(unitId, MoveUnit(playerId, unitId, moved.$1)));
-        now = moved.$2;
-        continue;
       }
 
       final plan = AutoTravelService.planUnit(now, playerId, unitId, AutoOrder.travel(target), routes: routes);
@@ -236,7 +222,7 @@ class AutoExploreService {
     for (final b in state.buildings) {
       if (b.type != BuildingType.cityCenter || side.contains(b.ownerID)) continue;
       if (!memory.reported.add(b.id)) continue;
-      final owner = state.playerManager.getPlayer(b.ownerID)?.name ?? b.ownerID;
+      final owner = playerNameIn(state, b.ownerID);
       notices.add(AutoNotice(
           unit.id,
           AutoNoticeKind.found,
@@ -246,23 +232,68 @@ class AutoExploreService {
   }
 
   static bool _usable(GameState state, Unit unit, Position target) =>
-      unit.isAir ? true : AutoTravelService.canStandOn(state, unit, target);
+      // (nobody explores by drifting out to sea: goals are on land)
+      !SwimRules.swimsOnto(state, unit, target) && AutoTravelService.canStandOn(state, unit, target);
 
-  static bool _hasBase(GameState state, String playerId) =>
-      state.buildings.any((b) => b.type == BuildingType.airfield && b.ownerID == playerId) ||
-      AirRules.carriersOf(state, playerId).isNotEmpty;
+  // ---- aircraft -------------------------------------------------------------------
 
-  /// The tile an aircraft can reach this turn on its way to [target] while it
-  /// still ends the round within reach of an airfield, and the state after
-  /// the move. Null: no such tile.
-  static (Position, GameState)? _flyToward(GameState state, String playerId, Unit unit, Position target) {
-    final step = MapScan(state).stepToward(unit, target);
-    if (step == null || step == unit.position) return null;
-    final r = MovementRules.moveUnit(state, playerId, unit.id, step);
-    if (!r.ok) return null;
-    final moved = GameState.unitById(r.state.units, unit.id);
-    if (moved == null || !AirRules.inFuelRange(r.state, moved)) return null;
-    return (step, r.state);
+  /// How far apart the flight targets that are tried.
+  static const int flightStep = 3;
+
+  /// The scouting flight of [unit] this turn: to the tile in its radius that uncovers the most, never one whose way has
+  /// known air defence. A damaged one rests until it is repaired; with nothing safe and new left the order ends.
+  static UnitPlan _fly(GameState state, String playerId, Unit unit, bool Function(Position) seen, List<AutoStep> steps,
+      List<AutoNotice> notices, Set<Position> claimed) {
+    final name = unit.type.nameIn(null);
+    UnitPlan stop(String key, AutoNoticeKind kind) {
+      notices.add(AutoNotice(unit.id, kind, tr(key, args: {'name': name})));
+      return UnitPlan(steps, notices, {unit.id}, state);
+    }
+
+    if (!AirBases.hasBaseAt(state, playerId, unit.position)) return stop('autoExplore:needsBase', AutoNoticeKind.removed);
+    if (unit.currentHealth < unit.maxHealth || AirOrders.cannotOrder(state, unit, AirOrder.scout) != null) {
+      return UnitPlan(steps, notices, const {}, state);
+    }
+    final known = Perception.of(state, playerId);
+    final radius = AirFlight.radiusOf(state, unit);
+    final look = unit.spec.vision > 0 ? unit.spec.vision : AirMissions.leastReveal;
+    final goals = <(int, Position)>[];
+    for (var dx = -radius; dx <= radius; dx += flightStep) {
+      final rest = radius - dx.abs();
+      for (var dy = -rest; dy <= rest; dy += flightStep) {
+        final at = Position(x: unit.position.x + dx, y: unit.position.y + dy);
+        var gain = _unseen(at, look, seen);
+        if (claimed.any((c) => c.manhattanDistance(at) <= claimedRadius)) gain ~/= 4;
+        if (gain > 0) goals.add((gain, at));
+      }
+    }
+    // The most first; of equals the nearer one, then by place: the same state gives the same flight.
+    goals.sort((a, b) {
+      if (a.$1 != b.$1) return b.$1 - a.$1;
+      final d = a.$2.manhattanDistance(unit.position) - b.$2.manhattanDistance(unit.position);
+      return d != 0 ? d : (a.$2.x != b.$2.x ? a.$2.x - b.$2.x : a.$2.y - b.$2.y);
+    });
+    for (final (_, at) in goals) {
+      final (result, report) = AirMissions.scout(known, playerId, [unit.id], at);
+      if (!result.ok || report == null || report.hits.isNotEmpty) continue;
+      final flown = AirMissions.scout(state, playerId, [unit.id], at).$1;
+      if (!flown.ok) continue;
+      steps.add(AutoStep(unit.id, AirScout(playerId, [unit.id], at)));
+      return UnitPlan(steps, notices, const {}, flown.state);
+    }
+    return stop('autoExplore:finishedAir', AutoNoticeKind.finished);
+  }
+
+  /// How many tiles within [radius] of [centre] were never seen (every other one is looked at).
+  static int _unseen(Position centre, int radius, bool Function(Position) seen) {
+    var out = 0;
+    for (var dx = -radius; dx <= radius; dx += 2) {
+      final rest = radius - dx.abs();
+      for (var dy = -rest; dy <= rest; dy += 2) {
+        if (!seen(Position(x: centre.x + dx, y: centre.y + dy))) out++;
+      }
+    }
+    return out;
   }
 
   // ---- choosing a goal -----------------------------------------------------------
@@ -304,7 +335,6 @@ class AutoExploreService {
     final mode = order.explore ?? ExploreMode.outward;
     final bad = memory.unreachable[unit.id] ?? const <Position>{};
     final home = _homeOf(state, unit);
-    final checkFuel = unit.isAir && unit.spec.fuel > 0 && _hasBase(state, unit.ownerID);
     final towers = [
       for (final b in state.buildings)
         if (b.ownerID != unit.ownerID && DiplomacyRules.atWar(state, unit.ownerID, b.ownerID) && b.type == BuildingType.defensiveTower)
@@ -335,9 +365,6 @@ class AutoExploreService {
           final gain = gainAt(p, seen);
           if (gain == 0) continue;
           if (!_usable(state, unit, p)) continue;
-          if (checkFuel && (AirRules.fuelSlack(state, unit, p) ?? -1) < 0) {
-            continue;
-          }
           var score = gain * 10.0 - d;
           if (scary.any((s) => s.manhattanDistance(p) <= shyRadius)) score -= 60;
           if (claimed.any((c) => c.manhattanDistance(p) <= claimedRadius)) score -= 40;

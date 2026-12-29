@@ -1,3 +1,5 @@
+import '../../rules/air/air_patrols.dart';
+import '../../rules/air/air_bases.dart';
 import '../../models/same_entry.dart';
 import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
@@ -725,7 +727,14 @@ class AiView {
     final mine = myUnits;
     for (var i = 0, n = mine.length; i < n; i++) {
       final u = mine[i];
-      if (u.spec.vision > 0) out.add((u.position, u.spec.vision));
+      if (u.spec.vision > 0) {
+        // A parked aircraft sees only as far as its base; a patrolling one from the centre of its patrol.
+        if (!AirBases.isBased(u)) {
+          out.add((u.position, u.spec.vision));
+        } else if (AirPatrols.of(state, u) case final patrol?) {
+          out.add((patrol.centre, u.spec.vision));
+        }
+      }
     }
     return out;
   }
@@ -1284,10 +1293,6 @@ class AiView {
   /// Armed aircraft.
   List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir && !u.spec.expendable).toList();
 
-  /// Whether the AI has seen enemy aircraft or an enemy airfield.
-  late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||
-      anyVisibleEnemyBuilding((b) => b.type == BuildingType.airfield);
-
   /// Armed aerial drones in sight.
   late final bool enemyDronesSeen = visibleEnemyUnits.any((u) => u.spec.role == CombatRole.drone);
 
@@ -1540,22 +1545,27 @@ class AiView {
   late final List<Building> knownEnemyTowers = _knownEnemyTowers();
 
   List<Building> _knownEnemyTowers() {
-    final cities = _enemyCityList;
     final towers = _enemyTowerList, out = <Building>[];
     for (var i = 0; i < towers.length; i++) {
       final t = towers[i];
-      // Near a city, or in sight (the same as being in [visibleEnemyTowers],
-      // without filtering every enemy building for it).
-      var near = false;
-      for (var j = 0; j < cities.length; j++) {
-        if (cities[j].position.manhattanDistance(t.position) <= 14) {
-          near = true;
-          break;
-        }
-      }
-      if (near || visible(t.position)) out.add(t);
+      if (knowsTower(t)) out.add(t);
     }
     return out;
+  }
+
+  /// The towers of all opponents, seen or not, in the order of the buildings (read only): [knownEnemyTowers] are those
+  /// of them that pass [knowsTower]. A question about the few towers near one unit looks here and asks only about
+  /// those, instead of having the whole list made for one view.
+  List<Building> get enemyTowers => _enemyTowerList;
+
+  /// Whether the tower [t] of an opponent is known: near one of its cities, or in sight (the same as being in
+  /// [visibleEnemyTowers], without filtering every enemy building for it).
+  bool knowsTower(Building t) {
+    final cities = _enemyCityList;
+    for (var j = 0; j < cities.length; j++) {
+      if (cities[j].position.manhattanDistance(t.position) <= 14) return true;
+    }
+    return visible(t.position);
   }
 
   static bool _isTower(Building b) => b.type == BuildingType.defensiveTower;

@@ -155,6 +155,7 @@ class RuleBasedAgent implements PlayerAgent {
 
     final view = AiView(session.state, session.playerId);
     _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
+    _memory.air.note(view);
 
     // Who is a friend and who an enemy is settled before the rest is planned.
     if (combat == null) timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());

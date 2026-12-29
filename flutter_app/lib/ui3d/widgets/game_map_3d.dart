@@ -13,6 +13,10 @@ import 'package:game_core/game_core.dart';
 
 import 'free_view.dart';
 import 'reveal_queue.dart';
+import 'waiting_mark.dart';
+import '../render/place_signs.dart';
+import '../hud/waiting_units.dart';
+import '../hud/arrival_news.dart';
 import '../../widgets/map_controller.dart';
 import '../../widgets/map_description.dart';
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
@@ -28,7 +32,9 @@ import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/air_bases_view.dart';
 import '../render/building_eras.dart';
+import '../render/gather_marks.dart';
 import '../render/by_identity.dart';
 import '../render/land_signs.dart';
 import '../render/live_layer.dart';
@@ -72,6 +78,9 @@ class GameMap3D extends StatefulWidget {
   final String? selectedBuildingId;
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
+
+  /// The marks of a group being gathered (see [MapDescription.gather]).
+  final Map<Position, bool> gather;
   final List<Position> mines;
   final Function(Position) onTileTap;
   final Function(String) onUnitTap;
@@ -81,10 +90,19 @@ class GameMap3D extends StatefulWidget {
   /// tile with several of my units asks for one of them.
   final void Function(Position at, UnitType type)? onTroopTap;
 
+  /// "Send to…" waits for its destination (see [TapResolver.picksTile]).
+  final bool picksTile;
+  final bool Function(Position at)? boards;
+
+  /// Whether a tap on the own things there adds them to a group (see [TapResolver.gathers]).
+  final bool Function(Position at)? gathers;
+  final void Function(Position at)? onTapAt;
+
   /// My and others' units on board a ship: the ship stands for them on the
   /// map, and they are no troop (each is chosen on its own to go ashore).
   final Set<String> concealed;
   final Set<String> passengers;
+  final List<AirBaseBadge> airBases;
   final GameMapController? controller;
   final List<Unit>? enemyUnits;
   final List<Building>? enemyBuildings;
@@ -97,6 +115,15 @@ class GameMap3D extends StatefulWidget {
   /// Destinations of own travelling units (a flag on each).
   final List<Position> travelDestinations;
 
+  /// See [MapDescription.flight].
+  final (Position, int)? flight;
+
+  /// See [MapDescription.patrolAreas].
+  final List<(Position, bool, int)> patrolAreas;
+
+  /// See [MapDescription.airAim].
+  final Position? airAim;
+
   /// Planned ways of own travelling units (a line with the turn stops).
   final List<TravelRoute> travelRoutes;
 
@@ -106,6 +133,23 @@ class GameMap3D extends StatefulWidget {
   /// The sites of the autopilot's settlers.
   final List<SettlerSite> settlerSites;
   final List<RallyFlag> rallyFlags;
+  final List<Coming> arrivals;
+
+  /// The ground the current goals of a mission are about, outlined on the map.
+  final List<Area> goalAreas;
+
+  /// What the units of a kind are called where they stand together, for the chooser of a tile (null: by their kind).
+  final String Function(UnitType type, List<Unit> units)? unitName;
+
+  /// The player's own units a mission names, with the sign each group of them carries.
+  final List<WaitingUnit> named;
+
+  /// The names on the map: the cities and the places a mission names.
+  final List<PlaceSign> signs;
+  final List<WaitingUnit> waiting;
+
+  /// Before [onTileTap]: the waiting unit the tap was near (null: none).
+  final void Function(Position?)? onNearWaiting;
   final List<Position> rallyPath;
 
   /// While a settler is selected in a game with a city gap: the zones round
@@ -197,23 +241,39 @@ class GameMap3D extends StatefulWidget {
     this.selectedUnitId,
     this.selectedBuildingId,
     this.selectedTilePosition,
+    this.gather = const {},
     this.validMovePositions = const [],
     this.mines = const [],
     required this.onTileTap,
     required this.onUnitTap,
     required this.onBuildingTap,
     this.onTroopTap,
+    this.picksTile = false,
+    this.boards,
+    this.gathers,
+    this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
+    this.airBases = const [],
     this.enemyUnits,
     this.enemyBuildings,
     this.explored,
     this.inSight,
     this.travelDestinations = const [],
+    this.flight,
+    this.patrolAreas = const [],
+    this.airAim,
     this.travelRoutes = const [],
     this.exploreMarks = const [],
     this.settlerSites = const [],
     this.rallyFlags = const [],
+    this.arrivals = const [],
+    this.goalAreas = const [],
+    this.named = const [],
+    this.signs = const [],
+    this.unitName,
+    this.waiting = const [],
+    this.onNearWaiting,
     this.rallyPath = const [],
     this.founding,
     this.onOverview,
@@ -280,9 +340,14 @@ class GameMap3D extends StatefulWidget {
         buildings: map.buildings,
         cameraPosition: map.cameraPosition,
         selectedUnitId: map.selectedUnitId,
+        picksTile: map.picksTile,
+        boards: map.boards,
+        gathers: map.gathers,
+        onTapAt: map.onTapAt,
         selectedBuildingId: map.selectedBuildingId,
         selectedTilePosition: map.selectedTilePosition,
         validMovePositions: map.validMovePositions,
+        gather: map.gather,
         mines: map.mines,
         onTileTap: map.onTileTap,
         onUnitTap: map.onUnitTap,
@@ -290,15 +355,26 @@ class GameMap3D extends StatefulWidget {
         onTroopTap: onTroopTap,
         concealed: concealed,
         passengers: passengers,
+        airBases: map.airBases,
         enemyUnits: map.enemyUnits,
         enemyBuildings: map.enemyBuildings,
         explored: map.explored,
         inSight: map.inSight,
         travelDestinations: map.travelDestinations,
+        flight: map.flight,
+        patrolAreas: map.patrolAreas,
+        airAim: map.airAim,
         travelRoutes: map.travelRoutes,
         exploreMarks: map.exploreMarks,
         settlerSites: map.settlerSites,
         rallyFlags: map.rallyFlags,
+        arrivals: map.arrivals,
+        goalAreas: map.goalAreas,
+        named: map.named,
+        signs: map.signs,
+        unitName: map.unitName,
+        waiting: map.waiting,
+        onNearWaiting: map.onNearWaiting,
         rallyPath: map.rallyPath,
         founding: map.founding,
         onOverview: map.onOverview,
@@ -630,7 +706,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         ..centerY = at.y + 0.5;
     }
     if (jump == null && unit != null && unit.id == unitId && covered.isNotEmpty) {
-      final shift = keepClearShift([for (final p in {...widget.validMovePositions, ..._targets()}) screenOf(p)],
+      final shift = keepClearShift(
+          [for (final p in {...widget.validMovePositions, ..._targets(), ...widget.gather.keys}) screenOf(p)],
           covered, screenOf(unit.position), box.size);
       cam.panBy(-shift);
     }
@@ -638,9 +715,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final k = (cam.zoom / IsoCamera.fromControllerZoomFactor).clamp(0.5, 1.6);
     // (a unit in a city stands beside the city's houses, not in the middle of the tile: the city's box holds both)
     final isCity = widget.buildings.any((b) => b.position == at && b.type == BuildingType.cityCenter);
+    // (the "+" or tick of a tile stands above its figure)
+    final mark = widget.gather.containsKey(at) ? 2 * GatherMarks.radius : 0.0;
     final figure = isCity
-        ? Rect.fromLTRB(stands.dx - 36 * k, stands.dy - 52 * k, stands.dx + 36 * k, stands.dy + 18 * k)
-        : Rect.fromLTRB(stands.dx - 20 * k, stands.dy - 38 * k, stands.dx + 20 * k, stands.dy + 10 * k);
+        ? Rect.fromLTRB(stands.dx - 36 * k, stands.dy - 52 * k - mark, stands.dx + 36 * k, stands.dy + 18 * k)
+        : Rect.fromLTRB(stands.dx - 20 * k, stands.dy - 38 * k - mark, stands.dx + 20 * k, stands.dy + 10 * k);
     // The top bar begins at the top; the panel at the bottom is the wide one of [covered].
     final head = blocked
         .where((r) => r.top <= 1 && r.width > box.size.width / 2)
@@ -753,6 +832,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     c.reveal = _revealAt;
     c.flyToView = _flyToView;
     c.screenOf = _screenOfTile;
+    c.pointOf = _screenOfTile;
     c.keepClear = _keepClear;
     c.panBy = _panByKeys;
     c.zoomBy = _zoomByKeys;
@@ -797,6 +877,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     // The controller must not keep a closure over this camera (tear-offs of the same method compare equal).
     if (widget.controller?.screenOf == _screenOfTile) widget.controller!.screenOf = null;
+    if (widget.controller?.pointOf == _screenOfTile) widget.controller!.pointOf = null;
     _handOver();
     widget.frame?.removeListener(_onFrame);
     _coarse.clear();
@@ -804,6 +885,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flight.dispose();
     _motionTicker.dispose();
     _paceTimer?.cancel();
+    _lookTimer?.cancel();
     _settleTimer?.cancel();
     if (_paceFrame != null) SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
     _glide.dispose();
@@ -982,14 +1064,54 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// A tap far out (where there is nothing to select): zooms in on the place.
   void _zoomInOn(Offset screen) {
+    // In a world seen very wide a finger near one of the player's own goes exactly there.
+    final own = widget.explored?.limit == null
+        ? null
+        : nearestMark([
+            for (final b in widget.buildings)
+              if (b.type == BuildingType.cityCenter) b.position,
+            for (final u in widget.units) u.position,
+          ], screen, (p) => _camera.worldToScreen(p.x + 0.5, p.y + 0.5), 24);
+    if (own != null) return _flyToWorld(own.x + 0.5, own.y + 0.5, zoom: _tapZoom);
     final (x, y) = _camera.screenToGround(screen);
     _flyToWorld(x, y, zoom: _tapZoom);
   }
 
   /// Zoomed far out the world is on the screen as a whole: a drag or a flight must not lose it.
   void _keepInView() {
-    final r = _frameRect;
+    // Looking around in an endless world ends at its limit: the middle of the screen does not leave it.
+    final limit = widget.explored?.limit;
+    if (limit != null) {
+      _camera.centerX = _camera.centerX.clamp(limit.minX.toDouble(), limit.maxX + 1.0);
+      _camera.centerY = _camera.centerY.clamp(limit.minY.toDouble(), limit.maxY + 1.0);
+    }
+    final r = limit == null ? _frameRect : _limitRect(limit);
     if (r != null && _camera.zoom < IsoCamera.detailStart) _camera.keepWorldInView(r);
+  }
+
+  static Rect _limitRect(({int minX, int minY, int maxX, int maxY}) l) =>
+      Rect.fromLTRB(l.minX.toDouble(), l.minY.toDouble(), l.maxX + 1.0, l.maxY + 1.0);
+
+  Timer? _lookTimer;
+
+  void _lookSoon() {
+    _lookTimer?.cancel();
+    _lookTimer = Timer(_settle, () {
+      if (mounted) _lookAround();
+    });
+  }
+
+  /// What is on the screen, once the camera rests, belongs to the shown world (an endless one without fog of war).
+  void _lookAround() {
+    final explored = widget.explored;
+    if (_gesturing || explored?.limit == null) return;
+    final corners = MiniMapView.iso(_camera).corners;
+    if (corners.isEmpty) return;
+    explored!.view = [for (final c in corners) (c.dx, c.dy)];
+    final xs = [for (final c in corners) c.dx], ys = [for (final c in corners) c.dy];
+    if (explored.lookAt(xs.reduce(math.min).floor(), ys.reduce(math.min).floor(), xs.reduce(math.max).ceil(), ys.reduce(math.max).ceil())) {
+      setState(() {});
+    }
   }
 
 
@@ -1126,6 +1248,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _onScaleEnd(ScaleEndDetails d) {
     _gesturing = false;
+    // Held still before lifting: nothing is built any more that would ask.
+    _lookSoon();
     if (_drawing) {
       _drawing = false;
       widget.planInput?.onDragEnd?.call();
@@ -1247,6 +1371,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         enemyBuildings: widget.enemyBuildings ?? const [],
         selectedUnitId: widget.selectedUnitId,
         validMoves: widget.validMovePositions,
+        picksTile: widget.picksTile,
+        boards: widget.boards,
+        gathers: widget.gathers,
       );
 
   /// What a tap at [screen] (local pixels) asks for.
@@ -1359,6 +1486,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final view = (_camera.centerX, _camera.centerY, _camera.zoom, size);
     final rested = view == _builtView;
     _builtView = view;
+    // Its own timer: a build that sees the same view must not call off looking around.
+    if (!rested) _lookSoon();
     _settleTimer?.cancel();
     _settleTimer = rested
         ? null
@@ -1451,7 +1580,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
     final MapTap tap;
     try {
-      tap = tapAt(d.localPosition);
+      final under = _airBaseTap(d.localPosition) ?? tapAt(d.localPosition);
+      tap = _gatherTap(d.localPosition, under) ?? under;
     } catch (e, s) {
       _report(e, s);
       return;
@@ -1462,9 +1592,17 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _motion.tap(position, _now);
       _syncMotion(TickerMode.valuesOf(context).enabled);
     }
+    final at = switch (tap) {
+      TapTile(:final position) || ChooseAt(:final position) => position,
+      TapUnit(:final id) => widget.units.where((u) => u.id == id).firstOrNull?.position,
+      TapBuilding() => null,
+    };
+    if (at != null) widget.onTapAt?.call(at);
     switch (tap) {
       case TapTile(:final position):
         _foundingNoteFor(position);
+        // (the tile tapped stays what it is: who asks for a command gets this one)
+        widget.onNearWaiting?.call(_waitingAt(d.localPosition, position));
         widget.onTileTap(position);
       case TapUnit(:final id):
         widget.onUnitTap(id);
@@ -1473,6 +1611,98 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       case ChooseAt(:final position):
         _choose(position);
     }
+  }
+
+  /// A tap on a "+" or tick of a group: the tile it belongs to. Null: it is not on one, and means what it would reach
+  /// without the marks ([under], see [GatherMarks.within]).
+  MapTap? _gatherTap(Offset screen, MapTap under) {
+    if (widget.gather.isEmpty) return null;
+    final within = GatherMarks.within(under,
+        marked: widget.gather.keys,
+        targets: _targets(),
+        units: widget.units,
+        buildings: widget.buildings,
+        ground: (p) => _tileAt(p.x, p.y).type,
+        enemyUnits: widget.enemyUnits,
+        enemyBuildings: widget.enemyBuildings);
+    if (within == 0) return null;
+    final base = _camera.screenToBase(screen);
+    final field = TerrainField(_tileAt);
+    final hit = GatherMarks.hit([
+      for (final p in widget.gather.keys)
+        (
+          (GatherMarks.centre(IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y)), _camera.zoom) - base) *
+              _camera.zoom,
+          p,
+        ),
+    ], within: within);
+    return hit == null ? null : TapTile(hit);
+  }
+
+  /// A tap on the number of aircraft of a base (48 dp), see [AirBaseView.tap]. Null: it is not on one.
+  MapTap? _airBaseTap(Offset screen) {
+    final anchors = SceneLayout.airBadgeAnchors(_scene, widget.airBases);
+    if (anchors.isEmpty) return null;
+    final base = _camera.screenToBase(screen);
+    final hit = AirBaseView.hit([for (final (badge, o, home) in anchors) ((home - base) * _camera.zoom, (badge, o))]);
+    if (hit == null) return null;
+    final (badge, o) = hit;
+    return AirBaseView.tap(badge,
+        under: TilePicker.pick(base, TerrainField(_tileAt)),
+        picksTile: widget.picksTile,
+        moves: widget.validMovePositions,
+        targets: _targets().toSet(),
+        buildingId: o.building?.id,
+        carrierId: o.unit?.id);
+  }
+
+  /// A waiting unit is small on a map seen from far: a tap within 48 dp of its figure, or on its name, is near it. Null
+  /// where something stands on the tile tapped or on the waiting one.
+  Position? _waitingAt(Offset at, Position tile) {
+    bool taken(Position p) =>
+        widget.units.any((u) => u.position == p) ||
+        widget.buildings.any((b) => b.position == p) ||
+        (widget.enemyUnits?.any((u) => u.position == p) ?? false) ||
+        (widget.enemyBuildings?.any((b) => b.position == p) ?? false);
+    if (taken(tile)) return null;
+    Offset ground(Position p) => _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
+    // A name sign stands for its group: any of its free tiles opens the same card.
+    final signs = _camera.zoom >= .6
+        ? waitingSigns(WaitingUnit.groups(widget.waiting), ground, waitingSignWidth, _camera.zoom)
+        : const <(List<WaitingUnit>, Rect)>[];
+    Position? signed(bool Function(List<WaitingUnit>) which) {
+      for (final (group, rect) in signs) {
+        final free = group.map((u) => u.place).where((p) => !taken(p)).firstOrNull;
+        // (several: only what is drawn; one alone, which comes last, a little more)
+        if (which(group) && free != null && rect.inflate(group.length > 1 ? 0 : 2.4).contains(at)) return free;
+      }
+      return null;
+    }
+
+    // The sign of several lies on top of the map and has room of its own, so it comes before the tile under it.
+    final shared = signed((group) => group.length > 1);
+    if (shared != null) return shared;
+    // A tap on a waiting unit's own tile means that one, whatever figure of a neighbour reaches over it.
+    if (widget.waiting.any((u) => u.place == tile)) return null;
+    Position? nearest;
+    var best = double.infinity;
+    void offer(Position p, Offset middle) {
+      final distance = (at - middle).distanceSquared;
+      if (!taken(p) && distance < best) (nearest, best) = (p, distance);
+    }
+
+    for (final unit in widget.waiting) {
+      final figure = Rect.fromCenter(center: ground(unit.place).translate(0, -10), width: 48, height: 48);
+      if (figure.contains(at)) offer(unit.place, figure.center);
+    }
+    return nearest ?? signed((group) => group.length == 1);
+  }
+
+  /// "Aircraft (6)" under an airfield with aircraft.
+  String? _aircraftNote(BuildContext context, Building b) {
+    if (b.type != BuildingType.airfield) return null;
+    final base = widget.airBases.where((a) => a.at == b.position && a.lead.ownerID == b.ownerID).firstOrNull;
+    return base == null ? null : context.t('air:inHangar', args: {'count': base.count});
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a
@@ -1550,21 +1780,22 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.type.nameIn(context), context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.type.nameIn(context), context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id),
+                    note: _aircraftNote(context, b)),
               // The largest troops first.
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
                   for (final u in list)
-                    row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(u.id))
+                    row(context, ModelIcon.unit(u.type), widget.unitName?.call(u.type, [u]) ?? u.type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(u.id))
                 else if (list.length == 1)
-                  row(context, ModelIcon.unit(type), type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(list.single.id))
+                  row(context, ModelIcon.unit(type), widget.unitName?.call(type, list) ?? type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(list.single.id))
                 else
-                  row(context, ModelIcon.unit(type), '${list.length} ${type.nameIn(context, count: list.length)}', context.t('tapDispatcher:troop'),
+                  row(context, ModelIcon.unit(type), '${list.length} ${widget.unitName?.call(type, list) ?? type.nameIn(context, count: list.length)}', context.t('tapDispatcher:troop'),
                       () => onTroop(position, type),
                       note: context.t('tapDispatcher:ready', args: {'ready': list.where((u) => u.canAct).length, 'total': list.length})),
               for (final u in aboard)
-                row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:onBoard'), () => widget.onUnitTap(u.id)),
+                row(context, ModelIcon.unit(u.type), widget.unitName?.call(u.type, [u]) ?? u.type.nameIn(context), context.t('tapDispatcher:onBoard'), () => widget.onUnitTap(u.id)),
             ],
           ),
         ),
@@ -1680,7 +1911,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       // The map zooms out until the whole shown world is on the screen (and no less far than it
       // always did); where the world is small that is the old limit.
       _frameRect = _worldFrame(explored);
-      _camera.zoomFloor = _frameRect == null ? IsoCamera.minZoom : _camera.fitZoom(_frameRect!);
+      // In an endless world without fog of war it zooms out further, to as far as looking around may take it.
+      final reach = explored?.limit == null ? _frameRect : _limitRect(explored!.limit!);
+      _camera.zoomFloor = reach == null ? IsoCamera.minZoom : _camera.fitZoom(reach);
       if (_camera.zoom < _camera.zoomFloor) {
         _camera.zoom = _camera.zoomFloor;
         _keepInView();
@@ -1782,10 +2015,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final scenePainter = ScenePainter(
         camera: _camera.copy(),
         scene: _scene,
+        airBases: widget.airBases,
         field: field,
         terrain: (_sceneCache, farStamp),
         overlay: SceneOverlay(
           selectedTile: widget.selectedTilePosition,
+          gather: widget.gather,
           moves: widget.validMovePositions,
           selectedUnitId: widget.selectedUnitId,
           selectedBuildingId: widget.selectedBuildingId,
@@ -1798,10 +2033,22 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               for (final i in r.turnEnds) r.tiles[i],
           ],
           goals: widget.travelDestinations,
+          flight: widget.flight,
+          patrolAreas: widget.patrolAreas,
+          airAim: widget.airAim,
           exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
           founding: widget.founding,
           settlerSites: widget.settlerSites,
           rallyFlags: widget.rallyFlags,
+          arrivals: widget.arrivals,
+          goalAreas: widget.goalAreas,
+          named: widget.named,
+          signs: widget.signs,
+          textScaler: MediaQuery.textScalerOf(context),
+          occupied: widget.named.isEmpty
+              ? const []
+              : [for (final u in widget.units) u.position, for (final u in widget.enemyUnits ?? const <Unit>[]) u.position],
+          waiting: widget.waiting,
           rallyPath: widget.rallyPath,
           zones: widget.cityZones,
           // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
@@ -1865,7 +2112,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                             painter: TerrainCoarsePainter(
                               coarse: _coarse,
                               camera: _camera.copy(),
-                              typeAt: widget.map.terrainAt,
+                              // An endless world is made as it is looked at: nothing past its end, and spread over frames.
+                              typeAt: explored?.limit == null ? widget.map.terrainAt : TerrainCoarse.within(widget.map.terrainAt, ExploredArea.worldEdge),
+                              waits: explored?.limit != null,
                               seen: seen,
                               mapStamp: farStamp,
                               seenStamp: _seenVersion,
@@ -1963,6 +2212,21 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               // Nothing known yet (before the first game starts): no mini map,
               // else only its view frame would stand there, like a broken sign.
               // While a plan is drawn on the map, the mini map and its buttons give it their room.
+              // Far out in an endless world the player's own are too small to see: marks of a fixed size show them.
+              if (explored?.limit != null && coarseAmount > 0)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      key: const ValueKey('own-marks'),
+                      painter: OwnMarksPainter(
+                        camera: _camera.copy(),
+                        cities: [for (final b in widget.buildings) if (b.type == BuildingType.cityCenter) b.position],
+                        troops: [for (final u in widget.units) u.position],
+                        strength: coarseAmount,
+                      ),
+                    ),
+                  ),
+                ),
               if (explored != null && explored.count > 0 && !widget.ending && widget.planInput == null) _miniMap(explored),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
             ],
@@ -2003,7 +2267,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   Widget _miniMap(ExploredArea explored) {
-    final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
+    final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < MiniMap3D.largeFrom;
     final size = phone ? const Size(118, 72) : const Size(184, 112);
     return Positioned(
       left: 8 + widget.controlsInsets.left,
@@ -2015,11 +2279,25 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           myBuildings: widget.buildings,
           myUnits: widget.units,
           enemyBuildings: widget.enemyBuildings ?? const [],
-          view: MiniMapView.iso(_camera),
+          view: MiniMapView.iso(_camera, held: explored.limit != null),
+          arrivals: widget.arrivals,
+          waiting: widget.waiting,
           size: size,
           onJump: (p) {
             _queue.playerMoved();
-            flyTo(p);
+            // With the whole of an endless world on the screen it stands in the middle: a jump has to come nearer.
+            if (explored.limit != null && _camera.zoom < IsoCamera.detailStart) {
+              // At once: a flight begun anew with every step of a drag would not get anywhere.
+              _flight.stop();
+              setState(() {
+                _camera.zoom = _tapZoom;
+                _camera.centerX = p.x + 0.5;
+                _camera.centerY = p.y + 0.5;
+                _keepInView();
+              });
+            } else {
+              flyTo(p);
+            }
           },
           land: _worldLand(_ownerColorsNow),
         ),

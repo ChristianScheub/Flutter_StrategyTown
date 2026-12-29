@@ -119,6 +119,31 @@ class AutoHarvestSave {
     await store.write(keyFor(saveKey), jsonEncode(AutoOrder.encodeAll(orders)));
   }
 
+  /// What [saveFor] would write now, as one text: blueprints, orders and autopilots are not part of the game state, so
+  /// this is how a change of theirs is told.
+  static String fingerprint() {
+    final orders = ordersToSave?.call() ?? const <String, AutoOrder>{};
+    final upgrade = upgradeToSave?.call() ?? AutoUpgradeSettings.off;
+    final hub = hubToSave?.call() ?? HubSettings.standard;
+    return jsonEncode([
+      if (upgrade.isOn) upgrade.toJson() else null,
+      workersToSave?.call(),
+      if (!hub.isDefault) hub.toJson() else null,
+      for (final name in areaNames) areaToSave[name]?.call(),
+      AutoOrder.encodeAll(orders),
+    ]);
+  }
+
+  /// Forgets what a load laid aside: the game it was read for does not enter.
+  static void dropPending() {
+    pendingOrders = null;
+    pendingUpgrade = null;
+    pendingWorkers = null;
+    pendingHub = null;
+    pendingAreas = null;
+    takeBlueprint();
+  }
+
   /// Reads the orders saved for [saveKey] into [pendingOrders].
   static Future<void> loadFor(SaveStore store, String saveKey) async {
     final text = await store.read(keyFor(saveKey));

@@ -155,6 +155,22 @@ void main() {
       });
     }
 
+    for (final status in [DiplomaticStatus.peace, DiplomaticStatus.pact]) {
+      testWidgets('a wall on the edge of the land at $status: the card is an ordinary march, as what follows is', (tester) async {
+        const wall = Position(x: 7, y: 6);
+        final soldiers = [for (var i = 0; i < 3; i++) unitAt(UnitType.soldierTroop, 1, 6, id: 'sol$i')];
+        final base = field(status: status, units: soldiers);
+        final state = base.copyWith(buildings: [...base.buildings, Building.create(BuildingType.wall, wall, ownerID: rival)]);
+        final (c, map) = await open(tester, state);
+        map.onTroopTap!(const Position(x: 1, y: 6), UnitType.soldierTroop);
+        await tester.pump(const Duration(milliseconds: 300));
+        map.onTileTap(wall);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('marchCard')), findsOneWidget);
+        expect(find.textContaining('Attack'), findsNothing);
+      });
+    }
+
     testWidgets('a march over the land of a player at peace: the card says so, the march asks; no keeps the card, yes: war and the march',
         (tester) async {
       final soldiers = [for (var i = 0; i < 3; i++) unitAt(UnitType.soldierTroop, 4, 6, id: 'sol$i')];

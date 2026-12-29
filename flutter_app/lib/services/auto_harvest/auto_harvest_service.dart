@@ -16,6 +16,9 @@ enum AutoNoticeKind {
   /// An enemy is close: the order is paused for this turn.
   enemyNear,
 
+  /// An attack order waits: the enemy's towers would destroy the unit.
+  tooRisky,
+
   /// The unit could not take a step toward the resource this turn.
   blocked,
 
@@ -236,7 +239,8 @@ class AutoHarvestService {
     }
     final resource = order.resource;
     if (resource == null) return UnitPlan(steps, notices, const {}, state);
-    if (!resourcesOf(start).contains(resource)) {
+    // (an older save may hold an order of a unit the mission needs: it works for nobody)
+    if (!resourcesOf(start).contains(resource) || ObjectiveLibrary.namedTagOf(state, unitId) != null) {
       return UnitPlan(steps, notices, {unitId}, state);
     }
     final name = start.type.nameIn(null);
@@ -420,16 +424,16 @@ class AutoHarvestService {
 
   /// Whether one of [enemies] could reach and attack [p] in its next turn, or
   /// stands within [dangerRadius] of it.
-  static bool inEnemyReach(Position p, List<Unit> enemies, {GameState? state, String? viewer}) {
-    final visible = state == null || viewer == null || enemies.isEmpty ? null : EraRules.visibleRivals(state, viewer);
+  static bool inEnemyReach(Position p, List<Unit> enemies, {GameState? state, String? viewer, Set<String>? visibleRivals}) {
+    final visible = visibleRivals ??
+        (state == null || viewer == null || enemies.isEmpty ? null : EraRules.visibleRivals(state, viewer));
     for (final e in enemies) {
       final range = e.combatCapability?.attackRange ?? 1;
       final stride = state == null || viewer == null
           ? 1
           : MovementRules.observedStride(state, viewer, e, visibleRivals: visible);
-      final reach = e.maxActions * stride * (state == null ? 1 : MarchService.landFactor(state, e)) + range;
-      final d = e.position.manhattanDistance(p);
-      if (d <= dangerRadius || d <= reach) return true;
+      if (e.position.manhattanDistance(p) <= dangerRadius) return true;
+      if (MarchService.canCover(state, e, p, tiles: e.maxActions * stride, range: range)) return true;
     }
     return false;
   }

@@ -6,11 +6,13 @@ import '../../l10n/app_texts.dart';
 import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
+import 'air_flights_overlay.dart';
 import 'building_fall.dart';
 import 'cyber_panel.dart' show CyberView;
 import 'hud_style.dart';
 import 'rank_widgets.dart' show rankColor;
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// The sections of the round report, in the order shown.
 enum ReportSection { underAttack, needsYou, done }
@@ -77,7 +79,10 @@ class RoundReport {
   /// The report of [me] for the round [after] begins, compared with
   /// [before] (the game at the end of [me]'s last turn). [visible] says which
   /// tiles [me] sees (enemy losses are told only there).
-  static RoundReport between(GameState before, GameState after, String me, {bool Function(Position)? visible}) {
+  static RoundReport between(GameState before, GameState after, String me,
+      {bool Function(Position)? visible, List<AirFlightRecord>? flights}) {
+    // (which flights are new: told by the caller, who knows what was really flown)
+    final flown = flights ?? AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn);
     final out = <ReportEntry>[];
     final area = CityArea.of(after);
     String placeOf(Position p) {
@@ -112,31 +117,60 @@ class RoundReport {
     // Only my own are looked up: a late game has many thousand units and buildings of others.
     final mine = {for (final u in before.units) if (u.ownerID == me) u.id};
     final nowById = {for (final u in after.units) if (mine.contains(u.id)) u.id: u};
-    final hurt = <(Position, UnitType), (int, int)>{};
-    final gone = <(Position, UnitType), int>{};
+    // (those a mission names are told apart from others of their kind)
+    final hurt = <(Position, UnitType, String?), (List<Unit>, int)>{};
+    final gone = <(Position, UnitType, String?), List<Unit>>{};
+    // (those hit in the air have their line of the air war)
+    final air = airNews(flown, me, placeOf);
+    final inAir = {
+      for (final flight in flown)
+        if (flight.owner == me)
+          for (final hit in flight.hits)
+            if (hit.targetOwner == me) hit.targetId,
+    };
     for (final u in before.units) {
-      if (u.ownerID != me) continue;
+      if (u.ownerID != me || inAir.contains(u.id)) continue;
       final now = nowById[u.id];
+      final tag = ObjectiveLibrary.namedTagOf(before, u.id);
       if (now == null || now.ownerID != me) {
-        gone[(u.position, u.type)] = (gone[(u.position, u.type)] ?? 0) + 1;
+        (gone[(u.position, u.type, tag)] ??= []).add(u);
       } else if (now.currentHealth < u.currentHealth) {
-        final k = (now.position, now.type);
-        final (n, d) = hurt[k] ?? (0, 0);
-        hurt[k] = (n + 1, d + u.currentHealth - now.currentHealth);
+        final k = (now.position, now.type, tag);
+        final (units, d) = hurt[k] ?? (<Unit>[], 0);
+        hurt[k] = (units..add(u), d + u.currentHealth - now.currentHealth);
       }
     }
+    // Where the aircraft of an enemy struck in the round: that is the cause of what happened there.
+    final struck = {
+      for (final f in flown)
+        // (a flight that was shot down on its way struck nothing)
+        if (f.order == AirOrder.attack &&
+            f.owner != me &&
+            DiplomacyRules.atWar(after, me, f.owner) &&
+            f.hits.where((h) => h.killed && h.targetOwner == f.owner).length < f.count)
+          f.to,
+    };
+    // (one unit goes by its name, several with their number)
+    String troopOf(String name, int n) => n == 1 ? name : '$n $name';
     for (final e in gone.entries) {
-      final (p, type) = e.key;
+      final (p, type, _) = e.key;
+      final n = e.value.length;
+      final troop = nameOfUnits(null, before, type, e.value, count: n);
       out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
-          tr('roundReportNews:lostUnits',
-              args: {'count': e.value, 'troop': troopName(type, e.value), 'why': why(p, past: true)}),
+          struck.contains(p)
+              ? tr('airReport:strikeLost', args: {'troop': troopOf(troop, n)})
+              : tr('roundReportNews:lostUnits', args: {'count': n, 'troop': troop, 'why': why(p, past: true)}),
           at: p, place: placeOf(p), lost: true));
     }
     for (final e in hurt.entries) {
-      final (p, type) = e.key;
-      final (n, d) = e.value;
+      final (p, type, _) = e.key;
+      final (units, d) = e.value;
+      final n = units.length;
+      final troop = nameOfUnits(null, before, type, units, count: n);
       out.add(ReportEntry(ReportSection.underAttack, Icons.sports_martial_arts, HudStyle.bad,
-          tr('roundReportNews:hurtUnits', args: {'count': n, 'troop': troopName(type, n), 'damage': d, 'why': why(p)}),
+          struck.contains(p)
+              ? tr('airReport:strikeHurt', args: {'troop': troopOf(troop, n), 'damage': d})
+              : tr('roundReportNews:hurtUnits', args: {'count': n, 'troop': troop, 'damage': d, 'why': why(p)}),
           at: p, place: placeOf(p), hit: true));
     }
 
@@ -160,18 +194,25 @@ class RoundReport {
       final now = bNow[b.id];
       if (now != null && now.ownerID != me && fallenIds.contains(area.cityAt(b.position)?.id)) continue;
       final name = b.type.nameIn(null);
+      final fromAir = struck.contains(b.position);
       if (now == null) {
-        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, tr('roundReportNews:buildingDestroyed', args: {'name': name}),
+        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
+            fromAir
+                ? tr('airReport:strikeLost', args: {'troop': name})
+                : tr('roundReportNews:buildingDestroyed', args: {'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.ownerID != me) {
-        final who = after.playerManager.getPlayer(now.ownerID)?.name ?? now.ownerID;
+        final who = playerNameIn(after, now.ownerID);
         out.add(ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad, tr('roundReportNews:buildingTaken', args: {'who': who, 'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.currentHealth < b.currentHealth) {
         final repaired = after.autoRepair.contains(b.id);
         out.add(ReportEntry(ReportSection.underAttack, Icons.shield_outlined, const Color(0xFFE8A54B),
-            tr(repaired ? 'roundReportNews:buildingHurtRepaired' : 'roundReportNews:buildingHurt',
-                args: {'name': name, 'damage': b.currentHealth - now.currentHealth}),
+            fromAir
+                ? tr(repaired ? 'airReport:strikeHurtRepaired' : 'airReport:strikeHurt',
+                    args: {'troop': name, 'damage': b.currentHealth - now.currentHealth})
+                : tr(repaired ? 'roundReportNews:buildingHurtRepaired' : 'roundReportNews:buildingHurt',
+                    args: {'name': name, 'damage': b.currentHealth - now.currentHealth}),
             at: b.position, place: placeOf(b.position), hit: true));
       }
     }
@@ -202,7 +243,57 @@ class RoundReport {
     out.addAll(borderNews(before, after, me, visible: visible));
     out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
+    out.addAll(air);
+    out.addAll(noBaseNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// Reinforcements of mine that are cancelled in the round: aircraft, and no base to take them.
+  static List<ReportEntry> noBaseNews(GameState before, GameState after, String me) {
+    final old = {...before.events.airNoBase};
+    return [
+      for (final lost in after.events.airNoBase)
+        if (lost.owner == me && lost.round >= before.turn && !old.contains(lost))
+          ReportEntry(ReportSection.needsYou, Icons.flight_land, HudStyle.bad,
+              tr('airReport:noBase', args: {'name': lost.unitType.nameIn(null, count: lost.count), 'count': lost.count}),
+              needs: true),
+    ];
+  }
+
+  /// The fire on the way of the flights of the round: on my aircraft, and by my patrols and air defence on others'.
+  /// Only a display: reads the record of the flights, which is already what the player may know.
+  static List<ReportEntry> airNews(List<AirFlightRecord> flown, String me, String Function(Position) placeOf) {
+    final out = <ReportEntry>[];
+    for (final flight in flown) {
+      for (final hit in flight.hits) {
+        final mine = hit.targetOwner == me;
+        if (!mine && hit.shooterOwner != me) continue;
+        // (an escort hitting my patrol is not told as a patrol of theirs: the lines of my units say what it cost)
+        if (mine && flight.owner != me) continue;
+        final shooter = UnitType.values.asNameMap()[hit.shooterType];
+        final patrol = shooter != null && UnitSpecs.of(shooter).role == CombatRole.fighter;
+        final key = switch ((mine, patrol, hit.killed)) {
+          (true, true, false) => 'airReport:foePatrol',
+          (true, true, true) => 'airReport:foePatrolDown',
+          (true, false, false) => 'airReport:foeFlak',
+          (true, false, true) => 'airReport:foeFlakDown',
+          (false, true, false) => 'airReport:ownPatrol',
+          (false, true, true) => 'airReport:ownPatrolDown',
+          (false, false, false) => 'airReport:ownFlak',
+          (false, false, true) => 'airReport:ownFlakDown',
+        };
+        out.add(ReportEntry(
+            mine ? ReportSection.underAttack : ReportSection.done,
+            Icons.flight,
+            mine ? HudStyle.bad : HudStyle.good,
+            tr(key, args: {'name': hit.targetType.nameIn(null), 'damage': hit.damage}),
+            at: hit.at,
+            place: placeOf(hit.at),
+            hit: mine && !hit.killed,
+            lost: mine && hit.killed));
+      }
+    }
+    return out;
   }
 
   /// The land the player won and lost in the round, from the difference between the territory of the two states (a city that
@@ -237,7 +328,7 @@ class RoundReport {
     if (!StealthRules.anyStealth(after.units)) return const [];
     final out = <ReportEntry>[];
     final was = {for (final u in before.units) u.id: u};
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     for (final u in after.units) {
       if (u.spec.stealth == null) continue;
       final old = was[u.id];
@@ -271,7 +362,7 @@ class RoundReport {
       for (final e in after.events.expulsions)
         if (!before.events.expulsions.contains(e)) e,
     ];
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     final out = <ReportEntry>[];
     for (final byLand in _groupBy(fresh.where((e) => e.owner == me && e.to != null), (e) => e.landOwner).entries) {
       out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.gold,
@@ -303,7 +394,7 @@ class RoundReport {
   /// The line for a city of mine that was taken: who took it, what it is now,
   /// how many buildings went with it and what was looted.
   static ReportEntry cityFallEntry(GameState state, CityCapture c) {
-    final who = state.playerManager.getPlayer(c.taker)?.name ?? c.taker;
+    final who = playerNameIn(state, c.taker);
     final loot = BuildingFall.lootText(c.loot);
     final parts = [
       tr('roundReportNews:nowLevel', args: {'level': c.newLevel}),
@@ -321,7 +412,7 @@ class RoundReport {
   /// realm passed on.
   static List<ReportEntry> capitalNews(GameState before, GameState after, String me) {
     final out = <ReportEntry>[];
-    String nameOf(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String nameOf(String id) => playerNameIn(after, id);
     for (final n in after.events.capitalNews) {
       if (before.events.capitalNews.contains(n)) continue;
       final mine = n.loser == me, held = n.holder == me;
@@ -401,7 +492,7 @@ class RoundReport {
   /// deal. Only a display: compares the two states.
   static List<ReportEntry> researchNews(GameState before, GameState after, String me) {
     final out = <ReportEntry>[];
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     final era = EraRules.eraOf(after, me);
     if (era > EraRules.eraOf(before, me)) {
       out.add(ReportEntry(ReportSection.done, Icons.flag, HudStyle.gold,
@@ -454,7 +545,7 @@ class RoundReport {
     for (final other in after.playerManager.playerIds) {
       if (other == me) continue;
       final was = before.diplomacy.status(me, other), now = after.diplomacy.status(me, other);
-      final name = after.playerManager.getPlayer(other)?.name ?? other;
+      final name = playerNameIn(after, other);
       if (was == DiplomaticStatus.pact && now == DiplomaticStatus.peace) {
         out.add(ReportEntry(ReportSection.needsYou, Icons.handshake_outlined, HudStyle.gold,
             tr('roundReportNews:pactEnded', args: {'player': name}), needs: true));
@@ -473,7 +564,7 @@ class RoundReport {
       if (!d.terms.passage || !d.involves(me) || left < 1 || left > DealRules.passageWarning) continue;
       // Between allies there is nothing to leave.
       if (after.diplomacy.status(me, d.otherOf(me)) == DiplomaticStatus.alliance) continue;
-      final name = after.playerManager.getPlayer(d.otherOf(me))?.name ?? d.otherOf(me);
+      final name = playerNameIn(after, d.otherOf(me));
       out.add(ReportEntry(ReportSection.needsYou, Icons.exit_to_app, HudStyle.gold,
           tr('roundReportNews:passageEnds', count: left, args: {'player': name}),
           needs: true));
@@ -555,6 +646,7 @@ class RoundReport {
         case AutoNoticeKind.cancelled:
           out.add(ReportEntry(ReportSection.needsYou, Icons.warning_amber_rounded, HudStyle.bad, n.text, at: at, needs: true));
         case AutoNoticeKind.enemyNear:
+        case AutoNoticeKind.tooRisky:
         case AutoNoticeKind.blocked:
         case AutoNoticeKind.waiting:
         case AutoNoticeKind.waitingToBuild:
@@ -574,19 +666,27 @@ class ReportChips extends StatelessWidget {
   /// Weather cards (events): coming or running; 0 without events.
   final int weather;
 
-  const ReportChips({super.key, required this.report, this.size = 12, this.weather = 0});
+  /// Icon and number only, for a narrow place; the words stay as what is read out and shown on a long press.
+  final bool short;
+
+  const ReportChips({super.key, required this.report, this.size = 12, this.weather = 0, this.short = false});
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(IconData icon, String text, Color color) => Container(
+    Widget box(IconData icon, String text, Color color) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: color)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: size + 2, color: color),
             const SizedBox(width: 4),
-            Text(text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w600)),
+            Flexible(child: Text(text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w600))),
           ]),
         );
+    Widget chip(IconData icon, String text, Color color, [int? count]) {
+      if (!short || count == null) return box(icon, text, color);
+      return Tooltip(message: text, child: Semantics(label: text, excludeSemantics: true, child: box(icon, '$count', color)));
+    }
+
     final r = report;
     if (r.hits + r.losses + r.needs == 0) {
       final quiet = chip(
@@ -596,15 +696,17 @@ class ReportChips extends StatelessWidget {
       if (weather == 0) return quiet;
       return Wrap(spacing: 6, runSpacing: 4, children: [
         quiet,
-        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
+        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold, weather),
       ]);
     }
     return Wrap(spacing: 6, runSpacing: 4, children: [
       if (weather > 0)
-        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
-      if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad),
-      if (r.losses > 0) chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad),
-      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', count: r.needs), HudStyle.gold),
+        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold, weather),
+      if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad, r.hits),
+      if (r.losses > 0)
+        chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad, r.losses),
+      if (r.needs > 0)
+        chip(Icons.pause_circle_outline, context.t('roundReport:needChip', count: r.needs), HudStyle.gold, r.needs),
     ]);
   }
 }

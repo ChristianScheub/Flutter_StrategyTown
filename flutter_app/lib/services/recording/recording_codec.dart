@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
+
+import '../storage/pack.dart';
 
 /// A stored recording as it was loaded, not yet checked to read whole. Whoever packs it checks it first (see
 /// [RecordingCodec.whole]).
@@ -58,7 +60,9 @@ class RecordingCodec {
   /// already is taken as it is: gzip reads several packed stretches (members) one after the other as one text, and
   /// packing a late game's recording again on every save took over a second and as much memory as its text. Without
   /// a packed chunk (as in a browser) the string is that of [encode].
-  static Future<String> encodeChunksInBackground(List<Object> chunks) => compute(_encodeChunks, chunks);
+  static Future<String> encodeChunksInBackground(List<Object> chunks) =>
+      // A browser packs nothing while the game runs: its chunks are texts.
+      kIsWeb && chunks.every((c) => c is String) ? packTexts(chunks.cast<String>()) : compute(_encodeChunks, chunks);
 
   static String _encodeChunks(List<Object> chunks) {
     final bytes = BytesBuilder(copy: false);

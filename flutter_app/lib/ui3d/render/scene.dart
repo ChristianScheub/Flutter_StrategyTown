@@ -8,6 +8,7 @@ import '../input/tap_resolver.dart';
 import 'list_match.dart';
 import 'scene_detail.dart';
 import 'terrain_field.dart';
+import 'air_bases_view.dart';
 import 'troop_badge.dart';
 
 enum SceneKind { building, unit, mine }
@@ -40,6 +41,9 @@ class SceneObject {
   /// Pixels it floats above [ground] (aircraft).
   final double lift;
 
+  /// A unit in the water on its own ([SwimRules]): drawn with a waterline.
+  final bool swimming;
+
   /// Area that reacts to a tap, in base pixels.
   final Rect hitBox;
 
@@ -68,6 +72,7 @@ class SceneObject {
     this.building,
     required this.ground,
     this.lift = 0,
+    this.swimming = false,
     required this.hitBox,
     required this.order,
     this.links = const [],
@@ -336,6 +341,11 @@ class SceneLayout {
       }
     }
     final buildingTiles = {for (final b in buildings) b.position, for (final b in enemyBuildings) b.position};
+    final dams = {
+      for (final list in [buildings, enemyBuildings])
+        for (final b in list)
+          if (b.type == BuildingType.dam) b.position,
+    };
     for (final MapEntry(key: at, value: troops) in tiles.entries) {
       final base = IsoProjection.toBase(at.x + 0.5, at.y + 0.5, h(at));
       final ground = [for (final t in troops) if (!t.air) t];
@@ -386,6 +396,7 @@ class SceneLayout {
             unit: u,
             ground: g,
             lift: lift,
+            swimming: u.spec.amphibious && field.tileAt(at.x, at.y).type == TileType.water && !dams.contains(at),
             // The count above the front figure can be tapped too.
             hitBox: Rect.fromLTRB(g.dx - hw, g.dy - lift - ht - (carries ? badgeHeight + 4 : 0), g.dx + hw, g.dy - lift + 6),
             // The front figure over the two behind it; aircraft over all.
@@ -395,6 +406,30 @@ class SceneLayout {
           ));
         }
       }
+    }
+    return out;
+  }
+
+  /// Where the number of aircraft of each base goes: the object of the airfield or carrier in [scene] and the point above
+  /// it, in base pixels.
+  static List<(AirBaseBadge, SceneObject, Offset)> airBadgeAnchors(List<SceneObject> scene, List<AirBaseBadge> bases) {
+    if (bases.isEmpty) return const [];
+    final at = {for (final b in bases) b.at: b};
+    final out = <(AirBaseBadge, SceneObject, Offset)>[];
+    for (final o in scene) {
+      final badge = at[o.position];
+      if (badge == null) continue;
+      final Offset? home;
+      if (o.building case final b? when b.type == BuildingType.airfield && b.ownerID == badge.lead.ownerID) {
+        home = o.ground.translate(0, -buildingHeight * 0.75);
+      } else if (o.unit case final u? when u.spec.hangar > 0 && u.ownerID == badge.lead.ownerID) {
+        home = o.anchor.translate(0, -shipHeight - badgeHeight);
+      } else {
+        home = null;
+      }
+      if (home == null) continue;
+      out.add((badge, o, home));
+      at.remove(o.position);
     }
     return out;
   }

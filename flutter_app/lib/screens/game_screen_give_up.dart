@@ -49,7 +49,7 @@ extension _GiveUpFlow on _GameScreenState {
     if (!SurrenderRules.canGiveUp(state, me)) return;
     final alone = SurrenderRules.others(state, me).isEmpty;
     final heir = SurrenderRules.heir(state, me);
-    String nameOf(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    String nameOf(String id) => playerNameIn(state, id);
     final undo = ref.read(giveUpUndoProvider.notifier);
     // Set before the command: the end screen asks for it.
     if (alone) undo.state = state;
@@ -71,7 +71,7 @@ extension _GiveUpFlow on _GameScreenState {
     Navigator.of(route).pop();
     ref.read(giveUpUndoProvider.notifier).state = null;
     GameRecorder.active?.takeBack(GiveUp(before.currentPlayerId));
-    _finishedSaved = false;
+    unawaited(SaveGameService.markRunning());
     ref.read(gameStateProvider.notifier).updateState(before);
   }
 }

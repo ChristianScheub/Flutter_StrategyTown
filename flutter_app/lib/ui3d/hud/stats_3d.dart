@@ -22,6 +22,8 @@ import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
+import '../../l10n/player_names.dart';
+import 'allies.dart';
 
 /// The statistics over the 3D map: how the game is won first (while it runs), then the ranking with the score split into its
 /// parts and a tab each for the economy, the military, the buildings,
@@ -125,7 +127,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// The history entry one round back (what "since round" compares with).
   RoundStats? _before;
 
-  String _name(String id) => _state.playerManager.getPlayer(id)?.name ?? id;
+  String _name(String id) => playerNameIn(_state, id);
   Color _color(String id) => _colors.of(id, own: id == _me);
   bool _own(String id) => id == _me;
 
@@ -475,7 +477,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       const SizedBox(width: 10),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_own(id) ? context.t('stats:you', args: {'name': _name(id)}) : _name(id),
+          Text(_own(id) ? context.t('stats:you', args: {'name': _name(id)}) : Allies.named(_state, _me, id, _name(id)),
               maxLines: nameLines,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -1327,7 +1329,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
     return [
       switcher,
-      _heading(context.t('stats:shareOf', args: {'metric': _metricLabel(shown).toLowerCase()}),
+      _heading(context.t('stats:shareOf', args: {'metric': inSentence(context, _metricLabel(shown))}),
           trailing: context.t('stats:roundsRange', args: {'from': history.first.round, 'to': last.round})),
       SizedBox(
         height: 220,
@@ -1355,7 +1357,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
               decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(HudStyle.radius)),
               child: Stack(fit: StackFit.expand, children: [
                 Semantics(
-                  label: context.t('stats:shareSemantic', args: {'metric': _metricLabel(shown).toLowerCase()}),
+                  label: context.t('stats:shareSemantic', args: {'metric': inSentence(context, _metricLabel(shown))}),
                   child: CustomPaint(
                     painter: SharePainter(
                       history: history,

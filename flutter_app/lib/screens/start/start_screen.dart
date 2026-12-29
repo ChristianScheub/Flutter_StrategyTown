@@ -5,13 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../services/developer_mode.dart';
 import '../../services/save_game_service.dart';
+import '../../services/settings_service.dart';
 import '../../ui3d/codex/codex_window.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/scroll_hint.dart';
+import '../../services/store/full_version.dart';
 import '../about/about_window.dart';
+import '../store/full_version_window.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
+import '../../widgets/music_window.dart';
 
 /// The first screen: Continue (the newest autosave or quick save, when there is one), New free game,
 /// Campaign, Scenario Game, Load game and How to play, in front of the 3D landscape. Without a saved game
@@ -28,16 +33,33 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   Map<String, dynamic>? _latest;
   bool _loaded = false;
 
+  /// Nothing was ever saved or won here: the hint for a new player shows.
+  bool _newHere = false;
+  bool _anySaves = false;
+
   @override
   void initState() {
     super.initState();
     _refresh();
+    FullVersion.instance.addListener(_bought);
   }
 
+  @override
+  void dispose() {
+    FullVersion.instance.removeListener(_bought);
+    super.dispose();
+  }
+
+  void _bought() => setState(() {});
+
   Future<void> _refresh() async {
-    final latest = await SaveGameService.latestAutoOrQuickSave();
+    final latest = await SaveGameService.latestAutoOrQuickSave(running: true);
+    final anySaves = (await SaveGameService.getSaveList()).isNotEmpty;
+    final newHere = latest == null && !anySaves && (await SettingsService.loadCampaignStars()).isEmpty;
     if (!mounted) return;
     setState(() {
+      _newHere = newHere;
+      _anySaves = anySaves;
       _latest = latest;
       _loaded = true;
     });
@@ -88,7 +110,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
             onTap: () => _go(() => StartFlow.continueGame(context, ref)),
           ),
           SizedBox(height: gap),
-        ] else ...[
+        ] else if (_newHere) ...[
           Padding(
             padding: EdgeInsets.only(bottom: gap),
             child: Container(
@@ -116,13 +138,30 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           _MenuButton(key: const ValueKey('campaign'), label: context.t('start:campaign'), onTap: () => _go(() => StartFlow.campaign(context, ref))),
         ],
         SizedBox(height: gap),
-        _MenuButton(key: const ValueKey('scenario-game'), label: context.t('start:scenarioGame'), onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
-        if (_latest != null) ...[
+        _MenuButton(
+            key: const ValueKey('scenario-game'),
+            label: context.t('start:scenarioGame'),
+            locked: !FullVersion.access.scenarios,
+            onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
+        if (_anySaves) ...[
           SizedBox(height: gap),
           _MenuButton(key: const ValueKey('load-game'), label: context.t('start:loadGame'), onTap: () => _go(() => StartFlow.loadGame(context, ref))),
         ],
         SizedBox(height: gap),
         _MenuButton(key: const ValueKey('how-to-play'), label: context.t('start:howToPlay'), onTap: _howToPlay),
+        if (!FullVersion.access.full) ...[
+          SizedBox(height: gap),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('full-version'),
+              style: TextButton.styleFrom(minimumSize: const Size(fullVersionTouch, fullVersionTouch)),
+              onPressed: () => _go(() => FullVersionWindow.show(context)),
+              icon: const FullVersionLock(),
+              label: Text(context.t('fullVersion:title')),
+            ),
+          ),
+        ],
       ]),
     );
   }
@@ -138,7 +177,18 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           final wide = sideBySide || c.maxWidth >= 700;
           // The way to "About & legal": in the line of the crest (top right), in a low window under the title, so that it
           // is never over the title or the menu and scrolls with what it stands by.
-          final about = Semantics(
+          final music = Semantics(
+            button: true,
+            label: context.t('music:title'),
+            child: HudButton(
+              key: const ValueKey('music'),
+              icon: Icons.music_note,
+              tooltip: context.t('music:title'),
+              size: 48,
+              onPressed: () => MusicWindow.show(context),
+            ),
+          );
+          final info = Semantics(
             button: true,
             label: context.t('about:tooltip'),
             child: HudButton(
@@ -149,16 +199,40 @@ class _StartScreenState extends ConsumerState<StartScreen> {
               onPressed: () => AboutWindow.open(context),
             ),
           );
+          // "Dev Mode" stands on the free side of the two buttons (right of them in a low window, else left), so that
+          // they stay where they are.
+          final devMode = ValueListenableBuilder<bool>(
+            valueListenable: DeveloperMode.instance,
+            builder: (context, on, _) => !on
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: EdgeInsets.only(left: sideBySide ? 12 : 0, right: sideBySide ? 0 : 12),
+                    // Smaller where the room beside the buttons is too narrow for very large text.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(context.t('start:devMode'),
+                          key: const ValueKey('dev-mode'),
+                          style: const TextStyle(color: HudStyle.bad, fontSize: 14, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+          );
+          final about = Row(mainAxisSize: MainAxisSize.min, children: [
+            if (!sideBySide) Flexible(child: devMode),
+            music,
+            const SizedBox(width: 8),
+            info,
+            if (sideBySide) Flexible(child: devMode),
+          ]);
           final title = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (sideBySide)
               const _Crest()
             else
               Padding(
                 padding: EdgeInsets.only(right: wide ? 24 : 0),
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const _Crest(), about]),
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const _Crest(), Flexible(child: about)]),
               ),
             const SizedBox(height: 10),
-            // The name keeps its two lines: it gets smaller where they are too wide (a narrow column, large text).
+            // The name stays one word on one line: it gets smaller where it is too wide (a narrow column, large text).
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -267,7 +341,8 @@ class _Primary extends StatelessWidget {
 class _MenuButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
-  const _MenuButton({super.key, required this.label, required this.onTap});
+  final bool locked;
+  const _MenuButton({super.key, required this.label, required this.onTap, this.locked = false});
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -275,7 +350,9 @@ class _MenuButton extends StatelessWidget {
         child: ElevatedButton(
           onPressed: onTap,
           style: ElevatedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
-          child: Text(label, style: const TextStyle(fontSize: 16)),
+          child: locked
+              ? Row(children: [Expanded(child: Text(label, style: const TextStyle(fontSize: 16))), const SizedBox(width: 8), const FullVersionLock()])
+              : Text(label, style: const TextStyle(fontSize: 16)),
         ),
       );
 }

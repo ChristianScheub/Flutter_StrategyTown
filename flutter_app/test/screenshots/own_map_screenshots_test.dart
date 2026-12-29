@@ -31,7 +31,7 @@ void main() {
   setUpAll(loadFonts);
 
   Future<void> show(WidgetTester tester, Widget home, Size size, String name,
-      {double textScale = 1, double keyboard = 0, Future<void> Function()? before}) async {
+      {double textScale = 1, double keyboard = 0, Locale? locale, Future<void> Function()? before}) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {
       useSize(tester, size);
@@ -47,6 +47,7 @@ void main() {
           theme: AppTheme.lightTheme,
           localizationsDelegates: AppTexts.delegates,
           supportedLocales: AppTexts.locales,
+          locale: locale,
           debugShowCheckedModeBanner: false,
           builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(padding: insets, viewPadding: insets, textScaler: TextScaler.linear(textScale)),
@@ -158,6 +159,26 @@ void main() {
     await show(tester, const MyMapsScreen(), _low, 'import-error-s', keyboard: 180, before: importWrong);
     await show(tester, const MyMapsScreen(), _small, 'import-error-t', textScale: 1.3, before: importWrong);
     await show(tester, const MyMapsScreen(), _small, 'share-mymaps-t', textScale: 1.3);
+
+    // Looking nearer at a large map, in German: at no zoom and zoomed onto a chosen start.
+    for (final (size, o) in [(_portrait, 'p'), (_landscape, 'l'), (_small, 't')]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        for (final near in [false, true]) {
+          final big = MapDraft.shaped(const MapRecipe(shape: MapShape.island, seed: 9, size: 96), name: 'Insel')..select(1);
+          await show(tester, StartsScreen(key: UniqueKey(), draft: big), size, 'zoom-$o-${(scale * 10).round()}-${near ? 'near' : 'whole'}',
+              textScale: scale, locale: const Locale('de'), before: () async {
+            if (!near) return;
+            for (var i = 0; i < 4; i++) {
+              final button = find.byKey(const ValueKey('zoom-in'));
+              await tester.ensureVisible(button);
+              await settle(tester, frames: 2, realMs: 10);
+              await tester.tap(button);
+              await settle(tester, frames: 3, realMs: 10);
+            }
+          });
+        }
+      }
+    }
   }, skip: !enabled);
 }
 

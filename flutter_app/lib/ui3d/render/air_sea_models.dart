@@ -18,8 +18,8 @@ extension _AirSeaModels on ModelPainter {
   // Aircraft -------------------------------------------------------------------
 
   /// Draws the plane [type] [lift] pixels above [g]; returns its height.
-  double _plane(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t) {
-    final o = _Iso(g.translate(0, -lift));
+  double _plane(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t, double heading) {
+    final o = _Iso(g.translate(0, -lift), 1, heading);
     if (lift > 0) {
       // soft and round: a sharp shape behind a plane reads as a part of it
       final (l, s) = _planeShadow(type);
@@ -77,7 +77,7 @@ extension _AirSeaModels on ModelPainter {
   /// A wing or tailplane: [half] is its outline (x, y) on one side. With
   /// [far] the side away from the viewer is drawn, else the near one.
   void _wing(Canvas canvas, _Iso o, List<(double, double)> half, double z, Color c, {required bool far}) {
-    final m = far ? -1.0 : 1.0;
+    final m = (far ? -1.0 : 1.0) * o.nearSide;
     _fill(canvas, [for (final (x, y) in half) o.p(x, m * y, z - 1)], ModelPainter._shade(c, 0.55));
     final top = [for (final (x, y) in half) o.p(x, m * y, z)];
     _fill(canvas, top, ModelPainter._shade(c, far ? 0.94 : 1.08));
@@ -211,6 +211,10 @@ extension _AirSeaModels on ModelPainter {
         ModelPainter._shade(_black, 1.25));
     _fill(canvas, [p(0.4, 0), p(0.08, 0.08), p(-0.14, 0.33), p(-0.2, 0.3), p(-0.17, 0.1), p(-0.33, 0.17), p(-0.3, 0)],
         ModelPainter._shade(_black, 1.55));
+    // (dark on a dark sea: the owner's colour along the leading edges)
+    for (final m in const [-1.0, 1.0]) {
+      _stroke(canvas, p(0.4, 0), p(-0.14, 0.33 * m), ModelPainter.edgeColor(owner), 1.5);
+    }
     _fill(canvas, [p(0.4, 0), p(0.02, -0.06, 2.5), p(-0.28, 0, 1), p(0.02, 0.06, 2.5)], ModelPainter._shade(_black, 1.9));
     _stroke(canvas, p(0.08, 0, 3), p(0.18, 0, 2), const Color(0xFF8A7A45), 2);
     _fin(canvas, o, -0.27, -0.09, 1, 6, ModelPainter._shade(_black, 1.4), owner);
@@ -288,7 +292,8 @@ extension _AirSeaModels on ModelPainter {
   /// half stands up like a fin).
   void _flyingWing(Canvas canvas, _Iso o, Color owner) {
     final centre = o.p(0, 0);
-    Offset p(double a, double b) => centre + (const Offset(0.894, 0.447) * a + const Offset(-0.447, 0.894) * b) * 0.85;
+    final ahead = o.ahead, across = o.across;
+    Offset p(double a, double b) => centre + (ahead * a + across * b) * 0.85;
     List<Offset> half(double m) => [
           p(12, 0),
           p(-4, m * 19),
@@ -300,7 +305,7 @@ extension _AirSeaModels on ModelPainter {
         ];
     for (final m in [-1.0, 1.0]) {
       _fill(canvas, half(m), ModelPainter._shade(_black, m < 0 ? 1.5 : 1.3));
-      _stroke(canvas, p(12, 0), p(-4, m * 19), ModelPainter._shade(_black, 2.1), 0.6);
+      _stroke(canvas, p(12, 0), p(-4, m * 19), ModelPainter.edgeColor(owner), 1.5);
     }
     _fill(canvas, [p(11, 0), p(1, -3.4), p(-9, 0), p(1, 3.4)], ModelPainter._shade(_black, 1.75));
     _stroke(canvas, p(6.5, -1.6), p(6.5, 1.6), _glass, 1.8);
@@ -407,13 +412,19 @@ extension _AirSeaModels on ModelPainter {
     void tail(double m, Color c) => _fill(
         canvas, [o.p(-0.2, 0, 0), o.p(-0.31, m * 0.15, 6.5), o.p(-0.36, m * 0.15, 6.5), o.p(-0.29, 0, 0)], c);
 
+    // (the owner's colour along the leading edge, as on the stealth planes)
+    void edge(double m) => _stroke(
+        canvas, o.p(half[0].$1, m * half[0].$2), o.p(half[1].$1, m * half[1].$2), ModelPainter.edgeColor(owner), 1.3);
+
     missiles(-1);
     _wing(canvas, o, half, 0, _slate, far: true);
+    edge(-1);
     tail(-1, ModelPainter._shade(_slate, 0.8));
     _fuselage(canvas, o, -0.3, 0.22, 0, 2.8, _slate);
     _dot(canvas, o.p(0.2, 0, 0.6), 2.3, ModelPainter._shade(_slate, 1.1));
     _dot(canvas, o.p(0.16, 0, -2.2), 1.2, _black);
     _wing(canvas, o, half, 0, _slate, far: false);
+    edge(1);
     missiles(1);
     tail(1, ModelPainter._shade(_slate, 1.1));
     _roundel(canvas, o, -0.02, 0.33, 0, owner);

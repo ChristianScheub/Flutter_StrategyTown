@@ -8,9 +8,8 @@
 #
 #   bash tool/determinism_head_twice.sh [head-ref]      (default: HEAD)
 #
-# The sets are the ones of `determinism_base_vs_head.sh` and must be kept in step with it (the
-# late-era set `late` was added to both scripts by PR 3.4 of the arsenal concept). The last line is `RESULT PASS` or `RESULT FAIL ...`;
-# the exit code says the same.
+# The sets are those of `determinism_sets.sh`. The last line is `RESULT PASS` or `RESULT FAIL ...`; the exit code says the
+# same.
 set -u
 HEAD_REF=${1:-HEAD}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,27 +21,24 @@ rm -rf "$WORK"; mkdir -p "$OUT"
 git -C "$REPO" worktree add -q --detach "$WORK/head" "$HEAD_REF" || { echo "RESULT FAIL cannot check out $HEAD_REF"; exit 1; }
 echo "head $HEAD_REF $(git -C "$WORK/head" rev-parse --short HEAD)"
 
-# The fixed games (the same options as in `determinism_base_vs_head.sh`).
-set_default() { ( cd "$1/packages/game_core" && dart run tool/determinism_check.dart > "$2" 2>&1 ); }
-set_options() { ( cd "$1/packages/game_core" && dart run tool/determinism_check.dart --seeds 9,33 --players 3,4 --turns 120 --distance far --fog --events normal --sky rare --levels hard,medium,easy,veryEasy > "$2" 2>&1 ); }
-set_late() { ( cd "$1/packages/game_core" && dart run tool/determinism_check.dart --start-era 5 --seeds 3,4 --players 3 --turns 120 --levels hard,medium > "$2" 2>&1 ); }
+. "$HERE/tool/determinism_sets.sh"
+compile_tool "$WORK/head" "$WORK/head.dill"
 
-( cd "$WORK/head/packages/game_core" && dart pub get > /dev/null 2>&1 )
+for set in $SETS; do
+  for run in 1 2; do start_set "$WORK/head.dill" "$set" "$OUT/run$run.$set.txt"; done
+done
+wait
 
 ok=1
-for set in default options late; do
-  for run in 1 2; do "set_$set" "$WORK/head" "$OUT/run$run.$set.txt"; done
-done
-
-# Only the result lines count (`players N seed S: ...`, without the per-game time, which is a timing).
-strip() { grep '^players' "$1" | sed -E 's/ *\([0-9]+ ms\)//'; }
 games=0
-for set in default options late; do
-  if ! grep -q '^players' "$OUT/run1.$set.txt"; then echo "no output from the run of set $set:"; tail -5 "$OUT/run1.$set.txt"; ok=0; continue; fi
+for set in $SETS; do
+  if ! finished "$OUT/run1.$set.txt" || ! finished "$OUT/run2.$set.txt" || ! grep -qE '^(players|mission) ' "$OUT/run1.$set.txt"; then
+    echo "a run of set $set did not finish:"; tail -5 "$OUT/run1.$set.txt" "$OUT/run2.$set.txt"; ok=0; continue
+  fi
   if ! diff <(strip "$OUT/run1.$set.txt") <(strip "$OUT/run2.$set.txt") > "$OUT/diff.$set.txt"; then
     echo "THE HEAD IS NOT DETERMINISTIC in set $set:"; head -12 "$OUT/diff.$set.txt"; ok=0
   fi
-  games=$(( games + $(grep -c '^players' "$OUT/run1.$set.txt") ))
+  games=$(( games + $(strip "$OUT/run1.$set.txt" | wc -l) ))
 done
 [ $ok = 1 ] && echo "determinism: the head gives identical lines twice on all sets ($games games)"
 

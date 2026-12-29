@@ -1,10 +1,12 @@
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
+import '../models/game/diplomacy.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
 import 'action_result.dart';
+import 'diplomacy_rules.dart';
 import 'rule_helpers.dart';
 import 'territory_rules.dart';
 
@@ -20,6 +22,11 @@ class NavalRules {
 
   static bool _occupied(GameState state, Position p) =>
       state.units.any((u) => u.position == p && !state.isEmbarked(u.id));
+
+  /// Whether a unit of [other] leaves room for one of [playerId] to step off beside it: own and allied units do, as
+  /// for walking; strangers, at peace or at war, do not.
+  static bool _sharesTile(GameState state, String playerId, String other) =>
+      other == playerId || DiplomacyRules.statusOf(state, playerId, other) == DiplomaticStatus.alliance;
 
   static bool runwayMissing(GameState state, Unit plane) =>
       plane.spec.runway && !state.buildings.any((b) =>
@@ -65,7 +72,8 @@ class NavalRules {
     return water;
   }
 
-  /// Whether a passenger of [playerId] could step onto [target] (free land, and not land that is closed to the player).
+  /// Whether a passenger of [playerId] could step onto [target]: land that is not closed to the player, with nobody but own
+  /// and allied units on it and no building of another player.
   static bool canLandOn(GameState state, String playerId, Position target) {
     if (TerritoryRules.isClosedAt(state, playerId, target)) return false;
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {
@@ -75,7 +83,9 @@ class NavalRules {
     final units = state.units;
     for (var i = 0; i < units.length; i++) {
       final p = units[i].position;
-      if (p.x == x && p.y == y && !state.isEmbarked(units[i].id)) return false;
+      if (p.x == x && p.y == y && !_sharesTile(state, playerId, units[i].ownerID) && !state.isEmbarked(units[i].id)) {
+        return false;
+      }
     }
     final buildings = state.buildings;
     for (var i = 0; i < buildings.length; i++) {
@@ -87,14 +97,19 @@ class NavalRules {
     return true;
   }
 
+  /// Like [canLandOn], on a tile no unit stands on: where the computer players put their troops ashore, so that a
+  /// landing spreads along the beach instead of piling up on one tile.
+  static bool canLandAlone(GameState state, String playerId, Position target) =>
+      !_occupied(state, target) && canLandOn(state, playerId, target);
+
   /// [canLandOn] for many tiles of one state: who stands where (and the
   /// dams) is collected once.
-  static bool Function(Position) landing(GameState state, String playerId) {
+  static bool Function(Position) landing(GameState state, String playerId, {bool alone = false}) {
     int key(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
     final aboard = {for (final ids in state.cargo.values) ...ids};
     final standing = {
       for (final u in state.units)
-        if (!aboard.contains(u.id)) key(u.position),
+        if ((alone || !_sharesTile(state, playerId, u.ownerID)) && !aboard.contains(u.id)) key(u.position),
     };
     final foreign = <int>{}, dams = <int>{};
     for (final b in state.buildings) {
@@ -172,7 +187,7 @@ class NavalRules {
     ));
   }
 
-  /// A passenger steps off the boat onto a free land tile right next to it.
+  /// A passenger steps off the boat onto land right next to it, where [canLandOn] lets it.
   static ActionResult disembark(
       GameState state, String playerId, String unitId, Position target) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
@@ -187,7 +202,8 @@ class NavalRules {
     final boat = state.units.where((u) => u.id == boatId).firstOrNull;
     if (boat == null) return ActionResult.fail(state, ActionError.notEmbarked);
     final reach = boat.position.manhattanDistance(target);
-    if (reach < 1 || reach > unit.spec.dropRange) {
+    // A plane is left on its runway onto the tile beside it: dropping farther is the jump order.
+    if (reach < 1 || reach > (boat.spec.runway ? 1 : unit.spec.dropRange)) {
       return ActionResult.fail(state, ActionError.notAdjacent);
     }
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {
@@ -199,7 +215,7 @@ class NavalRules {
     if (!canLandOn(state, playerId, target)) {
       return ActionResult.fail(state, ActionError.occupied);
     }
-    if (unit.spec.dropRange <= 1 && runwayMissing(state, boat)) {
+    if (runwayMissing(state, boat)) {
       return ActionResult.fail(state, ActionError.noRunway);
     }
     final remaining =

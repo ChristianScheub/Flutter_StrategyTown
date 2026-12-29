@@ -57,6 +57,10 @@ class WorldPicture extends ChangeNotifier {
   /// several tiles to a pixel (see [tilesPerPixel]), read from the map of the world alone, never tile by tile.
   static const int maxSide = 4096;
 
+  /// The same for a generated world without fog of war, which may be looked at far and wide: its picture is sampled on a
+  /// fixed grid, so that what it costs does not grow with what was seen.
+  static const int sampledSide = 512;
+
   /// The time a step of a background job may take.
   static const Duration slice = Duration(milliseconds: 6);
 
@@ -143,8 +147,18 @@ class WorldPicture extends ChangeNotifier {
     if (w <= 0 || h <= 0) return image != null;
     // A world that is wider than the picture is read at a coarser grain, from the map of the world; a generated world has no
     // such map (and no end), so a box that is too wide is left out as before.
-    final n = (math.max(w, h) + maxSide - 1) ~/ maxSide;
-    if (n > 1 && map.mapTypeAt(e.frameMinX, e.frameMinY) == null) return image != null;
+    final int n;
+    if (map.frame == null && e.showAll && e.box != null) {
+      // Powers of two, so that the grid stays where it is while the world grows.
+      var step = 1;
+      while ((math.max(w, h) + step - 1) ~/ step > sampledSide) {
+        step *= 2;
+      }
+      n = step;
+    } else {
+      n = (math.max(w, h) + maxSide - 1) ~/ maxSide;
+      if (n > 1 && map.mapTypeAt(e.frameMinX, e.frameMinY) == null) return image != null;
+    }
     _cancel();
     try {
       final job = _Job(key, map, e, land, own, borders, n);
@@ -350,14 +364,18 @@ class _Job {
   final Map<String, int> _ownerNumber = {};
 
   _Job(this.key, this.map, ExploredArea e, this.land, this.own, this.borders, this.n)
-      : x0 = e.frameMinX,
-        y0 = e.frameMinY,
+      // A sampled picture starts on its grid.
+      : x0 = map.frame == null && n > 1 ? (e.frameMinX / n).floor() * n : e.frameMinX,
+        y0 = map.frame == null && n > 1 ? (e.frameMinY / n).floor() * n : e.frameMinY,
         xMax = e.frameMaxX,
         yMax = e.frameMaxY,
-        w = (e.frameMaxX - e.frameMinX + n) ~/ n,
-        h = (e.frameMaxY - e.frameMinY + n) ~/ n,
+        w = (e.frameMaxX - (map.frame == null && n > 1 ? (e.frameMinX / n).floor() * n : e.frameMinX) + n) ~/ n,
+        h = (e.frameMaxY - (map.frame == null && n > 1 ? (e.frameMinY / n).floor() * n : e.frameMinY) + n) ~/ n,
         _list = e.showAll && e.box != null ? null : e.tiles.toList(),
-        _total = e.showAll && e.box != null ? ((e.frameMaxX - e.frameMinX + n) ~/ n) * ((e.frameMaxY - e.frameMinY + n) ~/ n) : e.count;
+        _total = e.showAll && e.box != null
+            ? ((e.frameMaxX - (map.frame == null && n > 1 ? (e.frameMinX / n).floor() * n : e.frameMinX) + n) ~/ n) *
+                ((e.frameMaxY - (map.frame == null && n > 1 ? (e.frameMinY / n).floor() * n : e.frameMinY) + n) ~/ n)
+            : e.count;
 
   int _colourOf(int k) {
     while (k >= _colours.length) {
@@ -386,7 +404,10 @@ class _Job {
     // A world that fits is read tile by tile as ever (its forests and the changes of the game); a larger one from its map.
     final at = py * w + px;
     var type = types[at];
-    if (type == 0) type = types[at] = 1 + (n == 1 ? map.getTileAt(x, y).type : map.mapTypeAt(x, y) ?? TileType.water).index;
+    if (type == 0) {
+      // A generated world is looked at without keeping its tiles.
+      type = types[at] = 1 + (map.frame == null ? map.terrainAt(x, y) : n == 1 ? map.getTileAt(x, y).type : map.mapTypeAt(x, y) ?? TileType.water).index;
+    }
     var k = (type - 1) << 1;
     final land = this.land;
     if (land != null) {
@@ -425,7 +446,9 @@ class _Job {
     while (_next < _total) {
       // (the place of the pixel is counted on: a division for each of some hundred thousand pixels shows in a browser)
       var px = _next % w, py = _next ~/ w;
-      for (var c = 0; c < 512 && _next < _total; c++, _next++) {
+      // (a sampled pixel may cost a new piece of the world: the clock is asked more often then)
+      final batch = map.frame == null && n > 1 ? 32 : 512;
+      for (var c = 0; c < batch && _next < _total; c++, _next++) {
         if (list != null) {
           final p = list[_next];
           // Of the explored tiles only those a pixel stands for are drawn (all of them when a pixel is a tile).

@@ -20,6 +20,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
+import 'carrier_module.dart';
 import 'fleet_module.dart';
 import 'cell_index.dart';
 import 'event_response.dart';
@@ -66,14 +67,18 @@ class MilitaryModule {
     _anyway.clear();
     _gathered.clear();
     _stack.clear();
+    _lookoutsStrike();
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
     final ids = [
       for (final u in view.army)
         if (u.type != UnitType.gasArtillery || (plan.profile.arsenal.usesGas && view.opponents.isNotEmpty)) u,
+      // Carriers are not sent into the fight (see [CarrierModule]).
       for (final u in view.navy)
-        if (u.type != UnitType.missileSubmarine || FleetModule.canUseMissileSubmarine(view, plan)) u,
+        if ((u.type != UnitType.missileSubmarine || FleetModule.canUseMissileSubmarine(view, plan)) &&
+            !(u.spec.hangar > 0 && CarrierModule.commands(plan)))
+          u,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
     // Paratroopers belong to the airlift (they wait at the airfield for the
@@ -105,6 +110,17 @@ class MilitaryModule {
     }
   }
 
+  /// With fog of war the army leaves the lookouts be. An enemy beside one is struck from its post, which it does not leave.
+  void _lookoutsStrike() {
+    if (!AiExperiment.onFor('lookoutStrike', s.playerId)) return;
+    for (final id in mem.pickets.values) {
+      final unit = _unit(id);
+      if (unit == null || (unit.type == UnitType.gasArtillery && !plan.profile.arsenal.usesGas)) continue;
+      final best = _bestStrike(unit);
+      if (best != null) s.attack(id, best.position);
+    }
+  }
+
   /// Improved logic: the library holds every technology (losing it loses all
   /// research), so at war a few land fighters stay on and next to it. They
   /// strike whatever comes into reach but never leave it. They are taken out
@@ -130,15 +146,14 @@ class MilitaryModule {
     for (final g in guards) {
       ids.remove(g.id);
       var unit = _unit(g.id);
-      if (unit == null || !unit.canAct) continue;
+      if (unit == null || !unit.canMove) continue;
       if (unit.position.manhattanDistance(home) > 1) {
         // Walk back; onto the library tile if free (a unit on it blocks a capture).
         final occupied = CombatRules.unitPlacesAt(s.state.units, home.x, home.y)?.isNotEmpty ?? false;
         final path = occupied ? null : PathFinder.path(s.state, unit, home);
         var moved = false;
-        if (path != null && path.isNotEmpty && unit.actionsLeft > 0) {
-          moved = s.move(unit.id, MovementRules.legEnd(s.state, unit, path)!);
-        }
+        final end = path == null ? null : MovementRules.legEnd(s.state, unit, path);
+        if (end != null) moved = s.move(unit.id, end);
         if (!moved) {
           final step = MapScan(s.state).stepToward(unit, home, reserve: 0);
           if (step != null && step != unit.position) s.move(unit.id, step);
@@ -219,9 +234,9 @@ class MilitaryModule {
           }
         }
         // None gets there this turn: the nearest sets out and is there next.
-        if (guard == null && onWay != null && onWay.actionsLeft > 0) {
-          final step = MovementRules.legEnd(s.state, onWay, onWayPath!)!;
-          if (standingOn(step) == null && s.move(onWay.id, step)) {
+        if (guard == null && onWay != null) {
+          final step = MovementRules.legEnd(s.state, onWay, onWayPath!);
+          if (step != null && standingOn(step) == null && s.move(onWay.id, step)) {
             ids.remove(onWay.id);
             moved[step] = _unit(onWay.id)!;
             _strikeFromPlace(onWay.id);
@@ -618,7 +633,11 @@ class MilitaryModule {
     for (var i = 0; i < orders.length; i++) {
       final (id, attack, goal) = orders[i];
       final unit = _unit(id);
-      if (unit == null || !unit.canAct) continue;
+      if (unit == null) continue;
+      if (!unit.canAct) {
+        if (unit.canMove) _walkOn(unit, attack ? plan.campaignTarget : goal);
+        continue;
+      }
       final key = _stackKey(unit, attack, goal);
       if (key == null) {
         attack ? _attackAlone(id) : _defendAlone(id, goal);
@@ -648,6 +667,21 @@ class MilitaryModule {
     }
   }
 
+  static const _walkOnClear = 12;
+
+  /// The last half point of [unit] takes it on towards [goal] (own land only reaches that far).
+  void _walkOn(Unit unit, Position? goal) {
+    if (goal == null || unit.isNaval || unit.isAir) return;
+    final cap = unit.combatCapability;
+    if (cap == null || cap.currentHealth <= cap.maxHealth * retreatBelow) return;
+    final v = _view();
+    // Only a march far from any fight: near the enemy where to stand is decided with whole actions.
+    bool near(Position p) => p.manhattanDistance(unit.position) <= _walkOnClear;
+    if (v.visibleEnemyUnits.any((e) => near(e.position)) || v.knownEnemyTowers.any((t) => near(t.position))) return;
+    final step = _advanceScan(v).stepToward(unit, goal);
+    if (step != null && step != unit.position) s.move(unit.id, step);
+  }
+
   /// What the decision of [unit] for an order is made of, or null when it is to decide for itself: a weak unit
   /// retreats, so it is not copied.
   (int, int, int, int, int, int, bool, Position?)? _stackKey(Unit unit, bool attack, Position? goal) {
@@ -659,7 +693,7 @@ class MilitaryModule {
       return null;
     }
     final from = unit.position;
-    return (from.x, from.y, unit.type.index, unit.actionsLeft, MovementRules.reachBudget(s.state, unit), cap.attackRange,
+    return (from.x, from.y, unit.type.index, unit.moveHalves, MovementRules.reachBudget(s.state, unit), cap.attackRange,
         attack, goal);
   }
 
@@ -681,6 +715,7 @@ class MilitaryModule {
           _engage(unit, v.enemyUnits, _strikeBuildings(v))) {
         return;
       }
+      if (_strikeBeside(unit, v)) return;
       // Standing opposite a weaker army: shoot at whatever is in reach.
       final (others, othersStrength) = _fightersInSight(v);
       if (others.isNotEmpty &&
@@ -878,6 +913,7 @@ class MilitaryModule {
     // chipping at random walls.
     final (breach, buildings) = _breachTargets(v);
     if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
+    if (_strikeBeside(unit, v)) return;
     // No city of the rival can be reached by land; walking toward
     // one only leads to the shore, back and forth, for hundreds of rounds.
     if (plan.landShut) {
@@ -1010,9 +1046,11 @@ class MilitaryModule {
   /// this turn that the army is out to break.
   bool _firesOnTower(Unit unit, AiView v) {
     if (CombatRules.isMeleeCapturer(unit)) return false;
-    final reach = MovementRules.reachBudget(s.state, unit, reserve: 1) + (unit.combatCapability?.attackRange ?? 1);
-    for (final t in v.knownEnemyTowers) {
-      if (t.position.manhattanDistance(unit.position) <= reach && !CombatRules.inBreach(t) && _canBreak(t)) return true;
+    final range = unit.combatCapability?.attackRange ?? 1;
+    for (final t in v.enemyTowers) {
+      if (_inStrikeReach(unit, t.position, range) && v.knowsTower(t) && !CombatRules.inBreach(t) && _canBreak(t)) {
+        return true;
+      }
     }
     return false;
   }
@@ -1031,9 +1069,9 @@ class MilitaryModule {
   /// about to open (the tower can be broken, and by the siege units alone):
   /// a melee unit does not walk in before it is in breach.
   bool _holdForSiege(AiView v, Position step) {
-    for (final t in v.knownEnemyTowers) {
+    for (final t in v.enemyTowers) {
       if (t.position.manhattanDistance(step) > v.towerRangeOf(t)) continue;
-      if (CombatRules.inBreach(t)) continue;
+      if (!v.knowsTower(t) || CombatRules.inBreach(t)) continue;
       if (_canBreak(t) && v.siegeOpens(t)) return true;
     }
     return false;
@@ -1047,11 +1085,12 @@ class MilitaryModule {
     final melee = CombatRules.isMeleeCapturer(unit);
     Building? best;
     var bestD = 1 << 30;
-    void look(List<Building> list) {
+    void look(List<Building> list, {bool towers = false}) {
       for (var i = 0; i < list.length; i++) {
         final t = list[i];
         final d = t.position.manhattanDistance(unit.position);
         if (d > towerGoalRadius || d >= bestD) continue;
+        if (towers && !v.knowsTower(t)) continue;
         if (CombatRules.inBreach(t)) {
           if (!melee) continue;
         } else if (melee || !_canBreak(t)) {
@@ -1062,7 +1101,7 @@ class MilitaryModule {
       }
     }
 
-    if (_breachFirst) look(v.knownEnemyTowers);
+    if (_breachFirst) look(v.enemyTowers, towers: true);
     look(v.enemyCities);
     return best;
   }
@@ -1073,7 +1112,7 @@ class MilitaryModule {
   /// The enemy towers and fortresses within [unit]'s reach that are in
   /// breach: the ones a melee unit can take over now.
   List<Building> _towersInBreach(Unit unit, AiView v) {
-    final reach = MovementRules.reachBudget(s.state, unit, reserve: 1) + (unit.combatCapability?.attackRange ?? 1);
+    final range = unit.combatCapability?.attackRange ?? 1;
     // The ones in breach are the same for every unit: listed once per list of
     // enemy buildings (a few of the many walls and houses), in its order.
     final all = v.enemyBuildings;
@@ -1088,8 +1127,23 @@ class MilitaryModule {
     if (inBreach.isEmpty) return const <Building>[];
     return [
       for (final b in inBreach)
-        if (b.position.manhattanDistance(unit.position) <= reach) b,
+        if (_inStrikeReach(unit, b.position, range)) b,
     ];
+  }
+
+  /// Whether [unit] gets at [target] with [range] this turn, one point held back to strike: the tiles of other than own land first,
+  /// farther only where the way over its own land really leads within range.
+  bool _inStrikeReach(Unit unit, Position target, int range) {
+    final d = unit.position.manhattanDistance(target);
+    if (d <= MovementRules.reachBudget(s.state, unit, reserve: 1) + range) return true;
+    return d <= MovementRules.maxReach(s.state, unit, reserve: 1) + range && _overOwnLand(unit, target, range);
+  }
+
+  bool _overOwnLand(Unit unit, Position target, int range) {
+    for (final p in PathFinder.reachable(s.state, unit, unit.actionsLeft - 1).keys) {
+      if (p.manhattanDistance(target) <= range) return true;
+    }
+    return false;
   }
 
   List<Building>? _breachFrom;
@@ -1132,8 +1186,35 @@ class MilitaryModule {
     } else if (plan.focusedFire && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) {
       return;
     }
+    if (_strikeBeside(unit, v)) return;
     _stayNearCity(unit, v);
   }
+
+  /// Basic tactics: an enemy that stands beside [unit] is struck wherever that is, not only near my buildings. First whom
+  /// it hits from its tile: a better target further back may have no free tile to strike it from. From standard tactics on
+  /// every enemy in reach is struck anyway.
+  bool _strikeBeside(Unit unit, AiView v) {
+    if (plan.focusedFire || !AiExperiment.onFor('strikeBeside', s.playerId)) return false;
+    final cap = unit.combatCapability;
+    if (cap == null) return false;
+    final beside = <Unit>[], atHand = <Unit>[];
+    for (final e in v.enemyUnits) {
+      final d = e.position.manhattanDistance(unit.position);
+      if (d > besideTiles) continue;
+      beside.add(e);
+      if (d <= cap.attackRange) atHand.add(e);
+    }
+    if (beside.isEmpty) return false;
+    final city = v.nearestCity(unit.position);
+    if (city != null && cap.currentHealth <= cap.maxHealth * retreatBelow) return false; // it goes home
+    if (atHand.isNotEmpty && _engage(unit, atHand, const [])) return true;
+    // Nobody is lured off a city, or into the reach of a tower.
+    if (city?.position == unit.position) return false;
+    return _engage(unit, beside, const [], scan: MapScan(s.state, danger: v.inDanger));
+  }
+
+  /// How near an enemy stands "beside" a unit (see [_strikeBeside]).
+  static const besideTiles = 2;
 
   /// Below this share of its health a unit goes back to a city.
   static const retreatBelow = 0.35;
@@ -1155,7 +1236,9 @@ class MilitaryModule {
     final cap = unit.combatCapability;
     if (cap == null) return false;
     scan ??= MapScan(s.state);
-    final reach = MovementRules.reachBudget(s.state, unit, reserve: 1) + cap.attackRange;
+    // [reach] is as far as it can be over own land; past [near] the way is looked at.
+    final open = MovementRules.reachBudget(s.state, unit, reserve: 1) + cap.attackRange;
+    final reach = MovementRules.maxReach(s.state, unit, reserve: 1) + cap.attackRange;
 
     Position? bestTarget;
     var bestScore = -1e9;
@@ -1170,6 +1253,7 @@ class MilitaryModule {
       final d = (ux - e.position.x).abs() + (uy - e.position.y).abs();
       if (d > reach) return;
       if (!hitsAir && e.isAir) return; // e.g. aircraft (see CombatSystem.canHit)
+      if (d > open && !_overOwnLand(unit, e.position, cap.attackRange)) return;
       var score = tac != null
           ? tac.attackValue(unit, e)
           : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
@@ -1221,7 +1305,7 @@ class MilitaryModule {
       final b = enemyBuildings[j];
       if (ranged && !unit.isSiege && b is! Wall && !CombatRules.fallsByDamage(b)) continue; // archers cannot capture
       final d = unit.position.manhattanDistance(b.position);
-      if (d > reach) continue;
+      if (d > reach || d > open && !_overOwnLand(unit, b.position, cap.attackRange)) continue;
       var score = b.type == BuildingType.cityCenter ? 8.0 : (b is Wall ? 1.0 : 4.0);
       // Towers fall by damage. A tower in breach is taken by a
       // melee unit that reaches it (it fires for me then); one that is not

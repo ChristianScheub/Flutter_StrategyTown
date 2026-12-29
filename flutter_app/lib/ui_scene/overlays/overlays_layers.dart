@@ -4,7 +4,9 @@ import '../../ui3d/render/scene_painter.dart' show OwnerColors, plannedGhosts;
 import '../scene_layer.dart';
 import 'defense_plan.dart';
 import 'event_plan.dart';
+import 'flight_plan.dart';
 import 'fog_layer.dart';
+import 'goal_area_plan.dart';
 import 'ghost_plan.dart';
 import 'plan_layer.dart';
 import 'territory_plan.dart';
@@ -26,6 +28,7 @@ List<SceneLayer> overlayLayers() {
           f.input.territory,
           f.input.map.enemyBuildings,
           f.input.map.enemyUnits,
+          OwnerColors.assigned,
           far = TerritoryPlan.farAt(f.zoom, was: far),
         ],
         planOf: (f) => TerritoryPlan.of(
@@ -48,6 +51,18 @@ List<SceneLayer> overlayLayers() {
         watch: (f) => [f.input.defense],
         planOf: (f) => DefensePlan.of(f.input.defense),
       ),
+      PlanLayer<GoalAreaPlan>(
+        name: 'goal-areas',
+        renderOrder: 1.3,
+        watch: (f) => [f.input.map.goalAreas],
+        planOf: (f) => GoalAreaPlan.of(f.input.map.goalAreas),
+      ),
+      PlanLayer<FlightPlan>(
+        name: 'flight-reach',
+        renderOrder: 1.35,
+        watch: (f) => [f.input.map.flight, f.input.map.patrolAreas, f.input.map.airAim],
+        planOf: (f) => FlightPlan.of(f.input.map.flight, f.input.map.patrolAreas, f.input.map.airAim),
+      ),
       PlanLayer<EventPlan>(
         name: 'event-marks',
         renderOrder: 1.4,
@@ -62,13 +77,16 @@ List<SceneLayer> overlayLayers() {
           f.input.map.travelRoutes,
           f.input.map.exploreMarks,
           f.input.map.rallyFlags,
+          f.input.map.arrivals,
+          f.input.map.waiting,
           f.input.map.rallyPath,
           f.input.map.units,
         ],
         planOf: (f) {
           final m = f.input.map;
           return TravelPlan.from(
-            destinations: [...m.travelDestinations, for (final flag in m.rallyFlags) flag.position],
+            // (the realistic map has no numbered marks yet: a flag where something arrives)
+            destinations: [...m.travelDestinations, for (final flag in m.rallyFlags) flag.position, for (final c in m.arrivals) c.place, for (final w in m.waiting) w.place],
             path: m.rallyPath,
             routes: m.travelRoutes,
             units: m.units,

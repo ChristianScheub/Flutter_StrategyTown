@@ -104,10 +104,15 @@ How finely the units fight. No step walks into a mistake.
 | pulls back badly hurt units, hits intruders in reach, takes a tower in breach | yes | yes | yes |
 | does not walk a single unit into the reach of a stronger group | yes | yes | yes |
 | focused fire: kills first, then the most dangerous target | | yes | yes |
+| hits an enemy beside the unit (2 tiles), also far from its own buildings [^1] | yes | yes | yes |
 | free hits on any enemy in reach | | yes | yes |
 | closes in so that it strikes first next round | | yes | yes |
 | evades a stronger group, hits and steps back | | | yes |
 | reckons who moves before its next turn | | | yes |
+
+[^1]: On `basic` it takes a step for it only outside the reach of enemy towers, and not off a city. A badly hurt unit goes
+home instead. With fog of war, on every level, a lookout strikes from its post
+without leaving it, however badly hurt, and a scout walks on.
 
 ### `researches`
 

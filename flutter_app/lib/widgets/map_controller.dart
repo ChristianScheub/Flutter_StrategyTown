@@ -20,6 +20,9 @@ class GameMapController extends MapJumpTarget {
   /// Where a tile is on the screen (its middle, on the ground), or null when the map cannot say.
   Offset? Function(Position)? screenOf;
 
+  /// The same for what only paints over the map (flights of aircraft): both maps have it, nothing anchors to it.
+  Offset? Function(Position)? pointOf;
+
   /// Moves the view so that the selected unit and [Position] do not lie under a panel (null: the map cannot).
   void Function(Position target)? keepClear;
 

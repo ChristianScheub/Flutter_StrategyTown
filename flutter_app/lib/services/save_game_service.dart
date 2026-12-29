@@ -1,15 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show compute, debugPrint, kIsWeb, visibleForTesting;
 import 'package:flutter/scheduler.dart' show AppLifecycleState, SchedulerBinding;
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 import '../l10n/app_texts.dart';
 import '../widgets/explored_area.dart';
 import 'auto_harvest/auto_harvest_save.dart';
 import 'recording/recording_codec.dart';
 import 'recording/recording_save.dart';
+import 'store/full_version.dart';
 import 'storage/move_saves.dart' show saveListKey;
 import 'storage/save_codec.dart';
 import 'storage/save_store.dart';
@@ -31,6 +33,12 @@ enum SaveProblem {
 enum LoadProblem {
   /// The save was played on the "Classic" world, which is no longer part of the game.
   removedWorld,
+
+  /// The save was played on a mission of the campaign that was rebuilt or removed.
+  removedMission,
+
+  /// The save is of something only the full version plays; it stays stored.
+  needsFullVersion,
 }
 
 /// Handles saving and loading game states (see [SaveStore] for where they are kept).
@@ -55,6 +63,8 @@ class SaveGameService {
   /// What to tell the player when [loadGame] gave nothing: [failed], unless the reason is known.
   static String loadMessage(String failed) => switch (lastLoadProblem) {
         LoadProblem.removedWorld => tr('saveGame:removedWorld'),
+        LoadProblem.removedMission => tr('saveGame:removedMission'),
+        LoadProblem.needsFullVersion => tr('fullVersion:savedGame'),
         null => failed,
       };
 
@@ -63,10 +73,75 @@ class SaveGameService {
   static ExploredArea? exploredToSave;
   static List<int>? pendingExplored;
 
+  /// What was looked at beyond the explored land (see [ExploredArea.lookAt]).
+  static List<int>? pendingViewed;
+
   /// The difficulty of the computer players to note in the save list (set by the game
   /// screen: one level, or "Mixed"); empty: not noted.
   static String Function()? levelSummary;
   
+  /// Which game is on the screen: noted with every save of it, so that "Continue" can leave out the saves of a
+  /// game that has ended since (they stay in the list of saves). In the list, `over`: saved after the end; `ended`:
+  /// the game ended after it was saved (which undoing a give-up takes back).
+  static String? _gameId;
+  static final Set<String> _ended = {};
+
+  /// The game a loaded state belongs to; only that state enters as it.
+  static final Expando<String> _gameOfState = Expando<String>();
+
+  static String _newId() => '${DateTime.now().microsecondsSinceEpoch}';
+
+  /// Another game is on the screen: a loaded one stays the game it was, unless its save was made after its end.
+  static void enterGame(GameState game) {
+    _gameId = _gameOfState[game] ?? _newId();
+    _ended.remove(_gameId);
+  }
+
+  /// The game on the screen has ended: none of the saves made of it so far is one to continue with.
+  static Future<void> markEnded() => _mark(true);
+
+  /// The end of the game on the screen was taken back.
+  static Future<void> markRunning() => _mark(false);
+
+  static Future<void> _mark(bool ended) async {
+    final id = _gameId;
+    if (id == null) return;
+    ended ? _ended.add(id) : _ended.remove(id);
+    try {
+      await _changeSaveList(await SaveStore.instance(), (list) => [
+            for (final item in list)
+              if (jsonDecode(item) case final Map<String, dynamic> save when save['game'] == id)
+                jsonEncode(ended ? {...save, 'ended': true} : ({...save}..remove('ended')))
+              else
+                item,
+          ]);
+    } catch (e) {
+      debugPrint('Error marking the game: $e');
+    }
+  }
+
+  /// The game of the save [saveKey], null if it was saved after its end. One saved before games were told apart gets
+  /// its number now (kept if the list can be written).
+  static Future<String?> _gameOf(String saveKey) async {
+    try {
+      final save = (await getSaveList()).where((s) => s['key'] == saveKey).firstOrNull;
+      if (save == null || save['over'] == true) return null;
+      if (save['game'] case final String id) return id;
+      final id = _newId();
+      await _changeSaveList(await SaveStore.instance(), (list) => [
+            for (final item in list)
+              if (jsonDecode(item) case final Map<String, dynamic> s when s['key'] == saveKey)
+                jsonEncode({...s, 'game': id})
+              else
+                item,
+          ]);
+      return id;
+    } catch (e) {
+      debugPrint('Error reading the game of a save: $e');
+      return null;
+    }
+  }
+
   /// Returns a list of all saved games with their metadata
   static Future<List<Map<String, dynamic>>> getSaveList() async {
     final saveListJson = await (await SaveStore.instance()).readList(_saveListKey);
@@ -130,6 +205,7 @@ class SaveGameService {
     // When and under which number: fixed now, with the game, so a save that is written for longer than a later one
     // stays the older of the two.
     final timestamp = DateTime.now();
+    final game = _gameId;
     var stamp = timestamp.millisecondsSinceEpoch;
     if (stamp <= _lastStamp) stamp = _lastStamp + 1;
     _lastStamp = stamp;
@@ -137,7 +213,10 @@ class SaveGameService {
       // The game and its recording are taken now, before the first wait: packing them takes a while and the game goes on.
       // The text is written in slices: see [encodeGameInSlices] for why it is still this moment's game.
       final encoding = encodeGameInSlices(gameState,
-          extra: {if (exploredToSave != null) 'explored': exploredToSave!.toJson()}, slice: slice, atOnce: _appIsLeft)
+          extra: {
+            'explored': ?exploredToSave?.toJson(),
+            'viewed': ?exploredToSave?.viewedToJson,
+          }, slice: slice, atOnce: _appIsLeft)
         ..ignore(); // an error is thrown by the await below
       final recording = RecordingSave.snapshot();
 
@@ -166,6 +245,11 @@ class SaveGameService {
         'timestamp': timestamp.toIso8601String(),
         // For the load list: what the game looked like when it was saved.
         'round': gameState.turn,
+        'game': ?game,
+        if (gameState.isGameOver) 'over': true,
+        // Written by an app that knows its worlds: whether it still loads is then told without reading it.
+        'current': true,
+        if (gameState.scenario case final scenario? when scenario.objectives != null) 'mission': scenario.id,
         'players': gameState.playerManager.playerIds.length,
         if ((levelSummary?.call() ?? '').isNotEmpty) 'level': levelSummary!.call(),
         if (gameState.fogOfWar) 'fog': true,
@@ -173,7 +257,8 @@ class SaveGameService {
       };
 
       // Update save list
-      await _changeSaveList(store, (list) => [...list, jsonEncode(saveMetadata)]);
+      // (the game may have ended while this was written)
+      await _changeSaveList(store, (list) => [...list, jsonEncode({...saveMetadata, if (_ended.contains(game)) 'ended': true})]);
 
       return true;
     } catch (e) {
@@ -193,7 +278,13 @@ class SaveGameService {
 
   /// Loads a game state by its key
   /// Returns the loaded GameState if successful, null otherwise
-  static Future<GameState?> loadGame(String saveKey) async {
+  static Future<GameState?> loadGame(String saveKey) => _read(saveKey, handOver: true);
+
+  /// The game of [saveKey] as [loadGame] would give it (null and [lastLoadProblem] alike), with nothing of the save laid
+  /// aside for the game screen: whether it can be loaded, asked while another game goes on.
+  static Future<GameState?> checkGame(String saveKey) => _read(saveKey, handOver: false);
+
+  static Future<GameState?> _read(String saveKey, {required bool handOver}) async {
     lastLoadProblem = null;
     try {
       final store = await SaveStore.instance();
@@ -203,11 +294,25 @@ class SaveGameService {
 
       final Map<String, dynamic> gameStateJson = decodeSharingStrings(SaveCodec.unpack(stored));
       final explored = (gameStateJson['explored'] as List?)?.cast<int>();
+      final viewed = switch (gameStateJson['viewed']) { final List<dynamic> v when v.every((n) => n is int) => v.cast<int>(), _ => null };
+      // Checked first: reading such a save fails at its map, which says nothing to the player.
+      if (_isRemovedMission(gameStateJson['scenario'])) {
+        lastLoadProblem = LoadProblem.removedMission;
+        return null;
+      }
       final loaded = GameState.fromJson(gameStateJson);
+      // Before anything of the save is handed over: the save stays as it is, nothing of it leaks into another game.
+      if (!FullVersion.access.savedGame(loaded)) {
+        lastLoadProblem = LoadProblem.needsFullVersion;
+        return null;
+      }
+      if (!handOver) return loaded;
       await AutoHarvestSave.loadFor(store, saveKey);
       await RecordingSave.loadFor(store, saveKey);
       // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).
       pendingExplored = explored;
+      pendingViewed = viewed;
+      if (await _gameOf(saveKey) case final id?) _gameOfState[loaded] = id;
       return loaded;
     } catch (e) {
       if (e is UnsupportedWorldException) lastLoadProblem = LoadProblem.removedWorld;
@@ -216,6 +321,10 @@ class SaveGameService {
     }
   }
   
+  /// Whether [scenario] (of a save) is a mission the campaign no longer has.
+  static bool _isRemovedMission(Object? scenario) =>
+      scenario is Map<String, dynamic> && scenario['objectives'] != null && Campaign.byId(scenario['id'] as String) == null;
+
   /// [jsonDecode], with one `String` for all equal values. The decoder makes a new one for every occurrence, so the
   /// owner of each unit and building was a string of its own, and telling two owners apart meant reading them letter
   /// by letter: a loaded Europe 2020 game played its computer turns about a fifth slower than the same game never
@@ -247,14 +356,28 @@ class SaveGameService {
     }
   }
 
+  /// Puts back what [loadGame] laid aside for the game screen: the save it read is not taken after all.
+  static void dropLoaded() {
+    AutoHarvestSave.dropPending();
+    RecordingSave.pending = null;
+    pendingExplored = null;
+    pendingViewed = null;
+  }
+
+  /// A save that is about to be loaded: no autosave pushes it out, one that is being written already included.
+  static String? spared;
+
   /// The name of the saves the game makes by itself.
   static const String autoSaveName = 'Autosave';
 
-  /// How many autosaves are kept: the latest ones, older ones are deleted with
-  /// their recordings.
+  /// How many autosaves are kept, older ones are deleted with their recordings: the newest and older ones about
+  /// [autoSaveSpacing] apart, so that saving after every round still leaves a way back to before.
   static const int autoSavesKept = 3;
 
-  /// Saves the game as an autosave and deletes the autosaves beyond the latest
+  /// The least time between two of the older autosaves that are kept.
+  static const Duration autoSaveSpacing = Duration(minutes: 15);
+
+  /// Saves the game as an autosave and deletes the autosaves beyond
   /// [autoSavesKept]. If the storage is full, the oldest ones go first and it is
   /// tried once more. True if the game was saved.
   static Future<bool> autoSave(GameState gameState) async {
@@ -279,30 +402,69 @@ class SaveGameService {
   static Future<void> _pruneAutoSaves({required int keep}) async {
     final autos = (await getSaveList()).where(_isAutoSave).toList()
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
-    for (final old in autos.take(autos.length > keep ? autos.length - keep : 0)) {
-      final key = old['key'] as String;
-      // A save that can no longer be loaded is not thrown away behind the player's back.
-      if (await _isRemovedWorld(key)) continue;
-      await deleteSave(key);
+    if (autos.length <= keep) return;
+    // Not counted, and not dropped: the one about to be loaded, and those that can no longer be loaded (they are not
+    // thrown away behind the player's back).
+    final own = [
+      for (final save in autos)
+        if (save['key'] != spared && !await _isNoLongerLoadable(save)) save,
+    ];
+    while (own.length > keep) {
+      final old = own.removeAt(autoSaveToDrop(own));
+      // (asked for meanwhile: looking into the older ones takes a while)
+      if (old['key'] != spared) await deleteSave(old['key'] as String);
     }
   }
 
-  /// Whether the save [saveKey] is one of the removed "Classic" world. A save that cannot be read says no.
-  static Future<bool> _isRemovedWorld(String saveKey) async {
+  /// Which of [autos] (oldest first, at least two) makes room: the first that follows the one before it too closely
+  /// (never the newest, nor the last one of a game), else the oldest.
+  @visibleForTesting
+  static int autoSaveToDrop(List<Map<String, dynamic>> autos) {
+    DateTime at(int i) => DateTime.parse(autos[i]['timestamp'] as String);
+    for (var i = 1; i < autos.length - 1; i++) {
+      if (autos[i]['game'] == autos[i + 1]['game'] && at(i).difference(at(i - 1)) < autoSaveSpacing) return i;
+    }
+    return 0;
+  }
+
+  /// What a save that was read once said about itself: true, it no longer loads.
+  static final Map<String, bool> _readBefore = {};
+
+  /// Whether [save] (an entry of the list) cannot be loaded as things are: the "Classic" world, a rebuilt mission, or
+  /// something only the full version plays. A save that cannot be read says no. One written by this app is told by its
+  /// entry; an older one is read once, off the main isolate where there is one (a late game takes a while).
+  static Future<bool> _isNoLongerLoadable(Map<String, dynamic> save) async {
+    final full = FullVersion.access.full;
+    if (save['current'] == true && full) {
+      final mission = save['mission'];
+      return mission is String && Campaign.byId(mission) == null;
+    }
+    final key = save['key'] as String;
+    // (what the full version may play differs, so each is remembered for itself)
+    final seen = '$key/$full';
+    final known = _readBefore[seen];
+    if (known != null) return known;
     try {
-      final stored = await (await SaveStore.instance()).read(saveKey);
+      final stored = await (await SaveStore.instance()).read(key);
       if (stored == null) return false;
-      final json = jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
-      return TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
+      final json = await compute(_decodeStored, stored);
+      var gone = _isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
+      // Nor one that waits for the full version: it was promised to stay.
+      gone = gone || (!full && !FullVersion.access.savedGame(GameState.fromJson(json)));
+      return _readBefore[seen] = gone;
     } catch (_) {
       return false;
     }
   }
 
-  /// The newest save made by the game itself or by Quick Save, or null.
-  static Future<Map<String, dynamic>?> latestAutoOrQuickSave() async {
+  static Map<String, dynamic> _decodeStored(String stored) =>
+      jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
+
+  /// The newest save made by the game itself or by Quick Save, or null. [running]: only of a game that has not
+  /// ended, as "Continue" offers it.
+  static Future<Map<String, dynamic>?> latestAutoOrQuickSave({bool running = false}) async {
     final saves = (await getSaveList())
-        .where((s) => _isAutoSave(s) || s['name'] == 'Quick Save')
+        .where((s) => (_isAutoSave(s) || s['name'] == 'Quick Save') && !(running && (s['over'] == true || s['ended'] == true)))
         .toList()
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
     return saves.isEmpty ? null : saves.last;

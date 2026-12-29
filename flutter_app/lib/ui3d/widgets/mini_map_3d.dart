@@ -8,10 +8,14 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../hud/arrival_news.dart';
+import '../hud/waiting_units.dart';
+import 'arrival_mark.dart';
 import '../../widgets/explored_area.dart' show ExploredArea;
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
 import '../render/world_picture.dart';
+import '../hud/allies.dart';
 
 /// What the main view shows, as the mini map draws it: the tile coordinates
 /// of its middle and of the corners of its outline (empty before it has a size).
@@ -22,7 +26,10 @@ class MiniMapView {
   /// Whether the outline is cut to the shown world (a perspective view reaches
   /// far beyond it and would run out of the box).
   final bool bounded;
-  const MiniMapView(this.centre, this.corners, {this.bounded = false});
+
+  /// Whether the mini map stays on the shown world wherever the camera looks (else it reaches to where it looks).
+  final bool held;
+  const MiniMapView(this.centre, this.corners, {this.bounded = false, this.held = false});
 
   /// [polygon] cut to the rectangle [to] (Sutherland-Hodgman, one side after the other).
   static List<Offset> cut(List<Offset> polygon, Rect to) {
@@ -48,7 +55,8 @@ class MiniMapView {
   }
 
   /// The view of the classic map.
-  factory MiniMapView.iso(IsoCamera camera) {
+  /// With [held] (an endless world whose shown part grows with looking around) the outline is cut to the shown world.
+  factory MiniMapView.iso(IsoCamera camera, {bool held = false}) {
     final v = camera.viewport;
     Offset corner(double sx, double sy) {
       final (x, y) = IsoProjection.toWorld(camera.screenToBase(Offset(sx, sy)));
@@ -56,8 +64,63 @@ class MiniMapView {
     }
 
     return MiniMapView(Offset(camera.centerX, camera.centerY),
-        v.width > 0 ? [corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)] : const []);
+        v.width > 0 ? [corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)] : const [],
+        bounded: held,
+        held: held);
   }
+}
+
+/// The player's cities (squares) and troops (discs) on the main map seen from far out, each of a fixed size on the screen
+/// in the player's colour with a light rim; [strength] fades them in as the far view takes over.
+class OwnMarksPainter extends CustomPainter {
+  const OwnMarksPainter({required this.camera, required this.cities, required this.troops, required this.strength});
+
+  final IsoCamera camera;
+  final List<Position> cities, troops;
+  final double strength;
+
+  /// The side of a city's square and the width of a troop's disc.
+  static const double citySide = 11, troopWidth = 9;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = const Color(0xFF5B9BE6).withValues(alpha: strength);
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = const Color(0xFFF4F1E8).withValues(alpha: strength);
+    final seen = (Offset.zero & size).inflate(citySide);
+    for (final p in troops) {
+      final at = camera.worldToScreen(p.x + 0.5, p.y + 0.5);
+      if (!seen.contains(at)) continue;
+      canvas.drawCircle(at, troopWidth / 2, fill);
+      canvas.drawCircle(at, troopWidth / 2, rim);
+    }
+    for (final p in cities) {
+      final at = camera.worldToScreen(p.x + 0.5, p.y + 0.5);
+      if (!seen.contains(at)) continue;
+      final square = RRect.fromRectAndRadius(Rect.fromCenter(center: at, width: citySide, height: citySide), const Radius.circular(2));
+      canvas.drawRRect(square, fill);
+      canvas.drawRRect(square, rim);
+    }
+  }
+
+  @override
+  bool shouldRepaint(OwnMarksPainter old) => true;
+}
+
+/// The place of [marks] whose point on the screen is nearest to [tap], within [reach] (null: none).
+Position? nearestMark(List<Position> marks, Offset tap, Offset Function(Position) onScreen, double reach) {
+  Position? best;
+  var near = reach;
+  for (final m in marks) {
+    final d = (onScreen(m) - tap).distance;
+    if (d < near || (d == near && best == null)) {
+      best = m;
+      near = d;
+    }
+  }
+  return best;
 }
 
 /// The mini map of the maps: the known world turned like the main view
@@ -73,6 +136,8 @@ class MiniMap3D extends StatefulWidget {
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
   final MiniMapView view;
+  final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
   final Size size;
   final void Function(Position p) onJump;
 
@@ -88,9 +153,14 @@ class MiniMap3D extends StatefulWidget {
     required this.enemyBuildings,
     required this.view,
     required this.onJump,
+    this.arrivals = const [],
+    this.waiting = const [],
     this.size = const Size(184, 112),
     this.land,
   });
+
+  /// From this width of the screen on the map is drawn at its full size; what stands under it asks the same.
+  static const double largeFrom = 600;
 
   @override
   State<MiniMap3D> createState() => _MiniMap3DState();
@@ -170,17 +240,43 @@ class _MiniMap3DState extends State<MiniMap3D> {
     _picture.ensure(widget.map, e, land: widget.land, borders: false, markOwn: false, background: !first || large);
   }
 
+  /// How the world is laid into the box (for tests).
+  @visibleForTesting
+  MiniMapFit debugFit() => _fit();
+
   MiniMapFit _fit() {
     final e = widget.explored;
     final c = widget.view.centre;
     var x0 = c.dx - 12, x1 = c.dx + 12, y0 = c.dy - 12, y1 = c.dy + 12;
-    if (e.count > 0) {
+    if (widget.view.held && (e.count > 0 || e.showAll)) {
+      x0 = e.frameMinX.toDouble();
+      y0 = e.frameMinY.toDouble();
+      x1 = e.frameMaxX + 1.0;
+      y1 = e.frameMaxY + 1.0;
+    } else if (e.count > 0) {
       x0 = x0 < e.frameMinX ? x0 : e.frameMinX.toDouble();
       y0 = y0 < e.frameMinY ? y0 : e.frameMinY.toDouble();
       x1 = x1 > e.frameMaxX + 1 ? x1 : e.frameMaxX + 1.0;
       y1 = y1 > e.frameMaxY + 1 ? y1 : e.frameMaxY + 1.0;
     }
     return MiniMapFit.of(x0 - 2, y0 - 2, x1 + 2, y1 + 2, widget.size);
+  }
+
+  /// How near to one of the player's own marks a tap goes to it, and from how many tiles across the shown world on (in a
+  /// smaller one the land beside a city can be hit).
+  static const double _nearMark = 24;
+  static const int _wide = 512;
+
+  /// After a tap: onto the player's own city or troop it was near.
+  void _snap(Offset local, MiniMapFit fit) {
+    final e = widget.explored;
+    if (!widget.view.held || e.frameMaxX - e.frameMinX <= _wide) return;
+    final own = nearestMark([
+      for (final b in widget.myBuildings)
+        if (b.type == BuildingType.cityCenter) b.position,
+      for (final u in widget.myUnits) u.position,
+    ], local, (p) => fit.toBox(p.x + 0.5, p.y + 0.5), _nearMark);
+    if (own != null) widget.onJump(own);
   }
 
   void _jump(Offset local, MiniMapFit fit) {
@@ -214,6 +310,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (d) => _jump(d.localPosition, fit),
+        onTapUp: (d) => _snap(d.localPosition, fit),
         onPanUpdate: (d) => _jump(d.localPosition, fit),
         child: RepaintBoundary(
           child: CustomPaint(
@@ -228,6 +325,8 @@ class _MiniMap3DState extends State<MiniMap3D> {
               myBuildings: widget.myBuildings,
               myUnits: widget.myUnits,
               enemyBuildings: widget.enemyBuildings,
+              arrivals: widget.arrivals,
+              waiting: widget.waiting,
               explored: widget.explored,
               dots: _dots,
               devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
@@ -250,6 +349,8 @@ class _MiniMap3DPainter extends CustomPainter {
   final List<Building> myBuildings;
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
+  final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
   final ExploredArea explored;
   final _MiniMapDots dots;
   final double devicePixelRatio;
@@ -265,6 +366,8 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.myBuildings,
     required this.myUnits,
     required this.enemyBuildings,
+    required this.arrivals,
+    required this.waiting,
     required this.explored,
     required this.devicePixelRatio,
   }) : super(repaint: dots);
@@ -286,6 +389,20 @@ class _MiniMap3DPainter extends CustomPainter {
     // The dots change with the game only, not with the camera: drawn again
     // only when one of them moved.
     dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
+    // What waits: a hollow grey ring.
+    for (final unit in waiting) {
+      canvas.drawCircle(
+          fit.toBox(unit.place.x + 0.5, unit.place.y + 0.5),
+          4,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..color = const Color(0xFFC9CCD1));
+    }
+    // What is on its way, in the same forms as on the map.
+    for (final coming in arrivals) {
+      paintArrivalMark(canvas, fit.toBox(coming.place.x + 0.5, coming.place.y + 0.5), coming.kind, coming.rounds, 14, number: false);
+    }
     // What the main view shows.
     var outline = view.corners;
     if (view.bounded && (explored.count > 0 || explored.showAll)) {
@@ -293,6 +410,19 @@ class _MiniMap3DPainter extends CustomPainter {
           outline,
           Rect.fromLTRB(explored.frameMinX.toDouble(), explored.frameMinY.toDouble(), explored.frameMaxX + 1.0,
               explored.frameMaxY + 1.0));
+    }
+    if (outline.isNotEmpty && view.held) {
+      // In a world seen very wide the frame stays something to see: at least 6 px.
+      final shape = Path()..addPolygon([for (final c in outline) fit.toBox(c.dx, c.dy)], true);
+      final box = shape.getBounds();
+      if (box.longestSide < 6) {
+        canvas.drawRect(
+            Rect.fromCenter(center: box.center, width: 6, height: 6),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.4
+              ..color = const Color(0xFFE3C27E));
+      }
     }
     if (outline.isNotEmpty) {
       canvas.drawPath(
@@ -324,7 +454,7 @@ class _MiniMap3DPainter extends CustomPainter {
       // Without fog of war every building of every rival is there (a scenario has thousands): only
       // their cities, small, so that the picture of the land stays.
       if (explored.showAll && b.type != BuildingType.cityCenter) continue;
-      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), const Color(0xFFE5574B));
+      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), Allies.mark(b.ownerID, const Color(0xFFE5574B)));
     }
     for (final b in myBuildings) {
       dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFF5B9BE6));
@@ -345,6 +475,8 @@ class _MiniMap3DPainter extends CustomPainter {
       old.myUnits != myUnits ||
       old.myBuildings != myBuildings ||
       old.enemyBuildings != enemyBuildings ||
+      !listEquals(old.arrivals, arrivals) ||
+      !listEquals(old.waiting, waiting) ||
       old.fit.scale != fit.scale;
 }
 

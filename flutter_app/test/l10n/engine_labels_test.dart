@@ -147,18 +147,6 @@ void main() {
     ]);
   });
 
-  test('air bases', () {
-    final field = Building.create(BuildingType.airfield, const Position(x: 1, y: 1), ownerID: 'player');
-    final carrier = UnitFactory.createUnit(UnitType.carrier, const Position(x: 2, y: 2), ownerID: 'player');
-    final bases = [
-      for (final d in [0, 1, 2, 12]) ...[
-        AirBase(airfield: field, distance: d),
-        AirBase(carrier: carrier, distance: d, seat: 2, seats: 5),
-      ],
-    ];
-    check([for (final b in bases) (() => airBaseText(b), b.text)]);
-  });
-
   test('city ranks', () {
     final cases = <(String Function(), String)>[];
     for (var level = 1; level <= 10; level++) {

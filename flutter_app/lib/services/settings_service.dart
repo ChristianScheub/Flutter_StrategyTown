@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'setup_choice.dart';
@@ -18,6 +20,37 @@ class SettingsService {
   static Future<void> saveAiDifficulty(String name) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_aiDifficultyKey, name);
+  }
+
+  static const _developerKey = 'setting_developer_mode';
+
+  static Future<bool> loadDeveloperMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_developerKey) ?? false;
+  }
+
+  static Future<void> saveDeveloperMode(bool on) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_developerKey, on);
+  }
+
+  static const _musicOnKey = 'setting_music_on';
+  static const _musicVolumeKey = 'setting_music_volume';
+
+  /// Whether music plays and how loud (0 to 1), where the player has set it.
+  static Future<(bool?, double?)> loadMusic() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getBool(_musicOnKey), prefs.getDouble(_musicVolumeKey));
+  }
+
+  static Future<void> saveMusicEnabled(bool on) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_musicOnKey, on);
+  }
+
+  static Future<void> saveMusicVolume(double volume) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_musicVolumeKey, volume);
   }
 
   static const _mapStyleKey = 'setting_map_style';
@@ -93,11 +126,17 @@ class SettingsService {
 
   static const _campaignKey = 'setting_campaign_stars';
 
-  /// The best stars of every mission that was won (mission id to 1..3).
+  /// The best stars of every mission that was won (mission id to 1..3). A rebuilt mission also counts what was won
+  /// under its former id.
   static Future<Map<String, int>> loadCampaignStars() async {
     final prefs = await SharedPreferences.getInstance();
     try {
-      return {...(jsonDecode(prefs.getString(_campaignKey) ?? '{}') as Map<String, dynamic>).cast<String, int>()};
+      final stars = {...(jsonDecode(prefs.getString(_campaignKey) ?? '{}') as Map<String, dynamic>).cast<String, int>()};
+      for (final MapEntry(key: id, value: former) in Campaign.formerIds.entries) {
+        final best = math.max(stars[id] ?? 0, stars[former] ?? 0);
+        if (best > 0) stars[id] = best;
+      }
+      return stars;
     } catch (_) {
       return {};
     }
@@ -109,6 +148,19 @@ class SettingsService {
     all[mission] = stars;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_campaignKey, jsonEncode(all));
+  }
+
+  static const _campaignChapterKey = 'setting_campaign_chapter';
+
+  /// The chapter of the campaign opened or played last (its id), if any.
+  static Future<String?> loadCampaignChapter() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_campaignChapterKey);
+  }
+
+  static Future<void> saveCampaignChapter(String chapter) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_campaignChapterKey, chapter);
   }
 
   static const _eraStampKey = 'setting_era_stamp_seen';

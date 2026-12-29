@@ -1,0 +1,540 @@
+diff --git a/packages/game_core/lib/src/agents/agent_session.dart b/packages/game_core/lib/src/agents/agent_session.dart
+index 4110c128..20d826ce 100644
+--- a/packages/game_core/lib/src/agents/agent_session.dart
++++ b/packages/game_core/lib/src/agents/agent_session.dart
+@@ -40,7 +40,17 @@ class AgentSession {
+   final Map<String, int> rejected = {};
+ 
+   /// Applies [command]; the state only changes if the rules accept it.
++  Set<String> trialHeld = const {};
++  int trialTouched = 0;
+   ActionResult issue(GameCommand command) {
++    if (trialHeld.isNotEmpty) {
++      String? id;
++      try { id = (command as dynamic).unitId as String?; } catch (_) {}
++      if (id != null && trialHeld.contains(id)) {
++        trialTouched++;
++        return ActionResult.fail(real, ActionError.notEnoughResources);
++      }
++    }
+     if (allowsPurchase?.call(command, _trainingTarget) == false) {
+       return ActionResult.fail(real, ActionError.notEnoughResources);
+     }
+diff --git a/packages/game_core/lib/src/agents/rule_based/ai_plan.dart b/packages/game_core/lib/src/agents/rule_based/ai_plan.dart
+index 72b2cf8f..68ec81f6 100644
+--- a/packages/game_core/lib/src/agents/rule_based/ai_plan.dart
++++ b/packages/game_core/lib/src/agents/rule_based/ai_plan.dart
+@@ -447,7 +447,7 @@ class AiPlan {
+     final attackNow = mem.held('attack', attackReady || counter, turn, profile.reactionChance);
+ 
+     AiPhase phase;
+-    if (cities == 0) {
++    if (cities == 0 && !(AiView.trialWeigh && v.fieldArmy)) {
+       phase = AiPhase.found;
+     } else if (fieldWarNow) {
+       phase = AiPhase.attack;
+@@ -666,7 +666,7 @@ class AiPlan {
+     // the wait: neighbours get time to build up before they are overrun.
+     final gap = v.cityDistanceTo(target);
+     final noRushBefore = gap == null ? 0 : (30 + 2 * gap).clamp(40, 100);
+-    if (v.turn < profile.earliestAttackTurn || v.turn < noRushBefore) return false;
++    if ((!AiView.trialNoEarly && v.turn < profile.earliestAttackTurn) || v.turn < noRushBefore) return false;
+     final mine = v.army;
+     if (mine.length >= 3 && v.armySizeOf(target) == 0 && v.defenceOf(target) == 0 && (known ?? 0) == 0) {
+       return true;
+diff --git a/packages/game_core/lib/src/agents/rule_based/ai_view.dart b/packages/game_core/lib/src/agents/rule_based/ai_view.dart
+index 1e911815..a653c740 100644
+--- a/packages/game_core/lib/src/agents/rule_based/ai_view.dart
++++ b/packages/game_core/lib/src/agents/rule_based/ai_view.dart
+@@ -1,3 +1,4 @@
++import 'ai_profile.dart' show AiExperiment;
+ import '../../rules/air/air_patrols.dart';
+ import '../../rules/air/air_bases.dart';
+ import '../../models/same_entry.dart';
+@@ -2157,10 +2158,38 @@ class AiView {
+   ///
+   /// With [busyDiscount] below 1, a rival that is at war with somebody else
+   /// counts as that much weaker (its army is busy elsewhere).
++  /// SPIKE: where the units of a side without buildings stood at the start (its home), by player.
++  static final Map<String, List<Position>> trialHomes = {};
++  static bool trialHome = false;
++  List<Position> get _trialHome => trialHome && myBuildings.isEmpty ? trialHomes[me] ?? const [] : const [];
++  Position? trialHomeNear(Position p) {
++    Position? best;
++    for (final h in _trialHome) { if (best == null || h.manhattanDistance(p) < best.manhattanDistance(p)) best = h; }
++    return best;
++  }
++  static int trialLow = 0;
++  static bool trialField = false, trialWeigh = false, trialNoEarly = false;
++  /// SPIKE: no city, no settler, but an army.
++  bool get fieldArmy => (trialField || trialWeigh) && myCities.isEmpty && army.isNotEmpty && AiExperiment.onFor('fieldArmy', me) &&
++      !state.units.any((u) => u.ownerID == me && u.type == UnitType.settler);
+   String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1}) {
+     String? best;
+     var bestScore = double.infinity;
+     final cities = myCities;
++    if (fieldArmy && trialField) {
++      // SPIKE: an army without a city takes the nearest enemy of its own place.
++      final from = army.first.position;
++      for (final owner in opponents.toList()..sort()) {
++        final target = attackTargetOf(owner, from);
++        if (target == null) continue;
++        final score = distanceWeight * from.manhattanDistance(target);
++        if (score < bestScore) {
++          bestScore = score;
++          best = owner;
++        }
++      }
++      return best;
++    }
+     List<String>? active;
+     for (final owner in enemyOwnersWithCities) {
+       var nearest = 1 << 30;
+@@ -2288,6 +2317,7 @@ class AiView {
+         final land = Territory.of(state);
+         final anchors = <Position>{
+           for (final b in myBuildings) b.position,
++          ..._trialHome,
+           for (final u in _myWorkers)
+             if (land.claimedBy(me, u.position)) u.position,
+         };
+@@ -2310,6 +2340,7 @@ class AiView {
+     final anchors = _distinct([
+       for (var i = 0; i < bs.length; i++) bs[i].position,
+       for (var i = 0; i < ws.length; i++) ws[i].position,
++      ..._trialHome,
+     ]);
+     // Each distance is worked out once instead of in every comparison; the
+     // comparisons, and so the order, stay the same.
+diff --git a/packages/game_core/lib/src/agents/rule_based/military_module.dart b/packages/game_core/lib/src/agents/rule_based/military_module.dart
+index 8f558f28..5ee89914 100644
+--- a/packages/game_core/lib/src/agents/rule_based/military_module.dart
++++ b/packages/game_core/lib/src/agents/rule_based/military_module.dart
+@@ -574,7 +574,14 @@ class MilitaryModule {
+ 
+   void _stayNearCity(Unit unit, AiView v) {
+     final city = v.nearestCity(unit.position);
+-    if (city == null) return;
++    if (city == null) {
++      final home = v.trialHomeNear(unit.position);
++      if (home != null && unit.position.manhattanDistance(home) > 3) {
++        final step = MapScan(s.state).stepToward(unit, home);
++        if (step != null) s.move(unit.id, step);
++      }
++      return;
++    }
+     // A city centre garrisons up to 50 units with +2 defence a level: at the
+     // front, the idle soldiers stand on its tile (units there are hit first).
+     // At war the garrison stands even while the posture is calm (under fog the
+@@ -703,6 +710,7 @@ class MilitaryModule {
+           _engage(unit, v.enemyUnits, _strikeBuildings(v))) {
+         return;
+       }
++      if (_strikeLow(unit, v)) return;
+       // Standing opposite a weaker army: shoot at whatever is in reach.
+       final (others, othersStrength) = _fightersInSight(v);
+       if (others.isNotEmpty &&
+@@ -970,6 +978,15 @@ class MilitaryModule {
+   String? _targetsBreach;
+   (Building?, List<Building>) _targets = (null, const []);
+ 
++  /// SPIKE: attacks the best target [id] can reach this turn, among those [within].
++  bool engageFor(String id, {bool Function(Position)? within}) {
++    final unit = _unit(id);
++    if (unit == null || !unit.canAct) return false;
++    final v = _view();
++    if (within == null) return _engage(unit, v.enemyUnits, v.enemyBuildings);
++    return _engage(unit, [for (final e in v.enemyUnits) if (within(e.position)) e], [for (final b in v.enemyBuildings) if (within(b.position)) b]);
++  }
++
+   /// The hunt over the water (on trial, see HuntModule): [id], put ashore by
+   /// the rival's city, fights what is in reach or makes for [goal].
+   void strike(String id, Position goal) {
+@@ -1172,9 +1189,18 @@ class MilitaryModule {
+     } else if (plan.focusedFire && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) {
+       return;
+     }
++    if (_strikeLow(unit, v)) return;
+     _stayNearCity(unit, v);
+   }
+ 
++  /// SPIKE: the low levels strike an enemy that stands beside the unit (within [AiView.trialLow] tiles), wherever that is.
++  bool _strikeLow(Unit unit, AiView v) {
++    final r = AiView.trialLow;
++    if (r == 0 || plan.focusedFire || !AiExperiment.onFor('strikeLow', s.playerId)) return false;
++    final near = [for (final e in v.enemyUnits) if (e.position.manhattanDistance(unit.position) <= r) e];
++    return near.isNotEmpty && _engage(unit, near, const []);
++  }
++
+   /// Below this share of its health a unit goes back to a city.
+   static const retreatBelow = 0.35;
+ 
+diff --git a/packages/game_core/lib/src/agents/rule_based/rule_based_agent.dart b/packages/game_core/lib/src/agents/rule_based/rule_based_agent.dart
+index abb386bf..c9bb9f68 100644
+--- a/packages/game_core/lib/src/agents/rule_based/rule_based_agent.dart
++++ b/packages/game_core/lib/src/agents/rule_based/rule_based_agent.dart
+@@ -54,6 +54,7 @@ class RuleBasedAgent implements PlayerAgent {
+   static void Function(int turn, String player)? onTrainingReserved;
+ 
+   final AiMemory _memory = AiMemory();
++  Set<String> held = const {};
+ 
+   /// What the AI remembers (read by a network that looks at the game).
+   AiMemory get memory => _memory;
+@@ -217,6 +218,7 @@ class RuleBasedAgent implements PlayerAgent {
+     _memory.homeBusy.clear();
+     _memory.drafted.clear();
+     if (combat != null) _memory.drafted.addAll(combat.reserved);
++    _memory.drafted.addAll(held);
+     // Research and its buildings come before training: soldiers would eat the
+     // iron the library, universities and airfields need.
+     final air = AirModule(session, plan, _memory);
+diff --git a/packages/game_core/lib/src/agents/scripted/scripted_agents.dart b/packages/game_core/lib/src/agents/scripted/scripted_agents.dart
+index 0a6eb5c0..887fb697 100644
+--- a/packages/game_core/lib/src/agents/scripted/scripted_agents.dart
++++ b/packages/game_core/lib/src/agents/scripted/scripted_agents.dart
+@@ -25,26 +25,74 @@ import '../../rules/path_finder.dart';
+ import '../agent_session.dart';
+ import '../player_agent.dart';
+ import '../rule_based/ai_view.dart';
++import '../rule_based/ai_levels.dart';
++import '../rule_based/ai_memory.dart';
++import '../rule_based/ai_plan.dart';
++import '../rule_based/ai_threat.dart';
++import '../rule_based/military_module.dart';
++import '../rule_based/tactics.dart';
+ import '../../models/same_sort.dart';
+ 
++/// SPIKE switches.
++final scriptTrial = <String>{};
++final scriptPosts = <String, Position>{};
++int scriptLeash = 6;
++
++MilitaryModule _military(AgentSession s) => MilitaryModule(
++    s,
++    AiMemory(),
++    AiPlan(
++      phase: AiPhase.attack,
++      posture: Posture.defensive,
++      threat: const ThreatAssessment(1, Posture.defensive, true, 'script'),
++      economyGate: false,
++      farmsTarget: 0,
++      lumberTarget: 0,
++      minesTarget: 0,
++      citiesTarget: 0,
++      armyTarget: 0,
++      barracksTarget: 0,
++      foodReserve: 0,
++      savingForBarracks: false,
++      targetOwner: null,
++      avoidTowers: false,
++      wantsResearch: false,
++      profile: scriptTrial.contains('hard') ? AiLevels.hard : AiLevels.medium,
++      wantsExpansion: false,
++      breachId: null,
++    ));
++
++(MilitaryModule, AgentSession)? _kept;
++MilitaryModule _moduleOf(AgentSession s) {
++  final k = _kept;
++  if (k != null && identical(k.$2, s)) return k.$1;
++  final m = _military(s);
++  _kept = (m, s);
++  return m;
++}
++
+ /// The one place that turns a seat role of a mission into its behaviour. Scripted agents keep no memory, so a loaded
+ /// game plays on exactly as it would have.
+ PlayerAgent scriptedAgentFor(SeatRole role) => ScriptedAgent(role);
+ 
++Set<String> scriptedOrderUnits(AgentSession s) => const ScriptedAgent(SeatRole.guard)._orders(s).keys.toSet();
++
+ /// A computer side of a mission: each unit follows the first order of the mission that applies to it (see [Order]),
+ /// else the role of the side.
+ final class ScriptedAgent implements PlayerAgent {
+-  const ScriptedAgent(this.role);
++  const ScriptedAgent(this.role, {this.only, this.ignoreOrders = false});
++  final bool ignoreOrders;
++  final Set<String>? only;
+ 
+   final SeatRole role;
+ 
+   @override
+   void playTurn(AgentSession session) {
+     // The orders are read once, so the units of a side do not change their minds in the middle of its turn.
+-    final orders = _orders(session);
++    final orders = ignoreOrders ? const <String, Behaviour>{} : _orders(session);
+     final fighters = _fighters(session);
+     for (final id in _units(session, orders)) {
+-      if (session.real.isEmbarked(id)) continue;
++      if (session.real.isEmbarked(id) || only != null && !only!.contains(id)) continue;
+       final order = orders[id];
+       final unit = _unit(session, id);
+       if (unit != null && unit.isAir && unit.combatCapability != null) {
+@@ -94,6 +142,16 @@ final class ScriptedAgent implements PlayerAgent {
+ 
+   void _byRole(AgentSession session, String id) {
+     if (role == SeatRole.guard) {
++      if (scriptTrial.contains('leash')) {
++        final unit = _unit(session, id);
++        if (unit != null && !unit.isNaval && unit.combatCapability != null) {
++          final post = scriptPosts.putIfAbsent(id, () => unit.position);
++          if (_moduleOf(session).engageFor(id, within: (p) => p.manhattanDistance(post) <= scriptLeash)) return;
++          if (_attackInReach(session, id)) return;
++          if (unit.position != post) _moveInto(session, id, Area(post.x, post.y, post.x, post.y));
++          return;
++        }
++      }
+       _attackInReach(session, id);
+     } else {
+       _storm(session, id);
+@@ -103,6 +161,7 @@ final class ScriptedAgent implements PlayerAgent {
+   /// What the `assault` role does, for fighters only: a cart with an order of its own never charges the enemy.
+   void _storm(AgentSession session, String id) {
+     if (_unit(session, id)?.combatCapability == null) return;
++    if (scriptTrial.contains('engage') && _moduleOf(session).engageFor(id)) return;
+     if (_attackInReach(session, id)) return;
+     _march(session, id);
+     _attackInReach(session, id);
+@@ -273,7 +332,7 @@ final class ScriptedAgent implements PlayerAgent {
+   void _march(AgentSession session, String id) {
+     final unit = _unit(session, id);
+     if (unit == null || !unit.canAct) return;
+-    final state = session.real;
++    final state = scriptTrial.contains('fog') ? session.state : session.real;
+     // Nobody marches after what it cannot hit: troops under a parked plane would stand there for good.
+     final targets = _enemyPositions(state, session.playerId, hunter: unit).toList()
+       ..sortSame((a, b) => _nearer(unit.position, a, b));
+@@ -287,6 +346,13 @@ final class ScriptedAgent implements PlayerAgent {
+       if (unit.isNaval && unit.canMove) _sail(session, unit, _firingWater(state, unit, targets));
+       return;
+     }
++    if (scriptTrial.contains('safe') && !unit.isNaval && path.isNotEmpty) {
++      final costs = PathFinder.moveCosts(state, unit);
++      final step = path.lastWhere(costs.containsKey, orElse: () => unit.position);
++      final to = Tactics(state, session.playerId, turnOrder: false).safeAdvance(unit, step, path.last);
++      if (to != null && to != unit.position) session.move(id, to);
++      return;
++    }
+     // As far along the way as this turn reaches.
+     for (var i = path.length - 1; i >= 0; i--) {
+       if (session.move(id, path[i])) return;
+@@ -436,6 +502,22 @@ bool _attackInReach(AgentSession session, String id) {
+   final unit = _unit(session, id);
+   if (unit == null || !unit.canAct || unit.combatCapability == null) return false;
+   final state = session.real;
++  if (scriptTrial.contains('focus')) {
++    final me = session.playerId;
++    final tac = Tactics(state, me, turnOrder: false);
++    final scored = <(double, Position)>[
++      for (final u in state.units)
++        if (u.ownerID != me && DiplomacyRules.atWar(state, me, u.ownerID) && !state.isEmbarked(u.id) && CombatSystem.canHit(unit, u) && CombatRules.canAttack(state, unit, u.position))
++          (tac.attackValue(unit, u), u.position),
++      for (final b in state.buildings)
++        if (b.ownerID != me && DiplomacyRules.atWar(state, me, b.ownerID) && CombatRules.canAttack(state, unit, b.position))
++          (b.type == BuildingType.cityCenter ? 8.0 : b is Wall ? 1.0 : CombatRules.fallsByDamage(b) ? (unit.isSiege ? 9.0 : 5.0) : 4.0, b.position),
++    ]..sortSame((a, b) => b.$1.compareTo(a.$1));
++    for (final (_, p) in scored) {
++      if (session.attack(id, p)) return true;
++    }
++    return false;
++  }
+   final targets = [
+     ..._enemyPositions(state, session.playerId),
+     for (final b in state.buildings)
+@@ -446,3 +528,8 @@ bool _attackInReach(AgentSession session, String id) {
+   }
+   return false;
+ }
++
++/// SPIKE: stands still and shoots what is in reach.
++const quietAgent = ScriptedAgent(SeatRole.guard, ignoreOrders: true);
++
++const quietWithOrders = ScriptedAgent(SeatRole.guard);
+diff --git a/packages/game_core/lib/src/agents/turn_orchestrator.dart b/packages/game_core/lib/src/agents/turn_orchestrator.dart
+index 28048aa8..5587c3b0 100644
+--- a/packages/game_core/lib/src/agents/turn_orchestrator.dart
++++ b/packages/game_core/lib/src/agents/turn_orchestrator.dart
+@@ -13,6 +13,8 @@ import 'scripted/scripted_agents.dart';
+ import 'player_agent.dart';
+ import 'rule_based/ai_difficulty.dart';
+ import 'rule_based/ai_profile.dart';
++import 'rule_based/ai_view.dart';
++import '../rules/diplomacy_rules.dart';
+ import 'neural/neural_agent.dart';
+ import 'rule_based/rule_based_agent.dart';
+ import 'package:game_core/src/models/engine_log.dart';
+@@ -28,6 +30,36 @@ class TurnOrchestrator {
+   /// How many times an agent threw while playing its turn (for the tournament tool).
+   static int agentErrors = 0;
+ 
++  static int? releaseRound;
++  static int? graceRound;
++  static bool keepAssault = false, assaultWaits = false, guardStays = false, nearCloser = false;
++  static final Map<String, int> startNear = {};
++  static final Set<String> woken = {};
++  static final Map<String, int> startCount = {}, wokenBy = {};
++  static bool releaseForget = false, releaseKeepsOrders = false;
++  static AiProfile releaseProfile = AiDifficulty.medium.profile;
++  static final Map<String, Map<String, int>> releaseLog = {};
++  static final List<String> errorTexts = [];
++  static final List<Map<String, Object?>> diag = [];
++
++  /// SPIKE, free game: side-turns by player: all, with an enemy fighter within 2 tiles of a fighter, those without an attack, without a city but with an army.
++  static bool freeDiag = false;
++  static final Map<String, List<int>> freeNotes = {};
++  static void _note(GameState st, String id, int attacks) {
++    final n = freeNotes.putIfAbsent(id, () => [0, 0, 0, 0, 0, 0]);
++    final own = [for (final u in st.units) if (u.ownerID == id && u.isCombatUnit && !u.isAir && !u.isNaval) u];
++    n[0]++;
++    if (own.isEmpty) return;
++    final city = st.buildings.any((b) => b.ownerID == id && b.type == BuildingType.cityCenter);
++    final settler = st.units.any((u) => u.ownerID == id && u.type == UnitType.settler);
++    if (!city && !settler) n[3]++;
++    final war = <String, bool>{};
++    final foes = [for (final u in st.units) if (u.ownerID != id && u.isCombatUnit && !u.isAir && !u.isNaval && (war[u.ownerID] ??= DiplomacyRules.atWar(st, id, u.ownerID))) u.position];
++    if (foes.isEmpty) return;
++    if (own.any((u) => foes.any((f) => f.manhattanDistance(u.position) <= 2))) { n[1]++; if (attacks == 0) n[2]++; }
++    if (own.any((u) => foes.any((f) => f.manhattanDistance(u.position) <= 1))) { n[4]++; if (attacks == 0) n[5]++; }
++  }
++
+   late final PlayerAgent Function(String playerId) _agentFactory;
+   final Map<String, PlayerAgent> _agents = {};
+ 
+@@ -103,7 +135,13 @@ class TurnOrchestrator {
+       };
+ 
+   /// Forgets agent memory, e.g. when a new game starts or a game is loaded.
+-  void reset() => _agents.clear();
++  void reset() {
++    _agents.clear();
++    final own = '${identityHashCode(this)}|';
++    woken.removeWhere((k) => k.startsWith(own));
++    startNear.removeWhere((k, _) => k.startsWith(own));
++    startCount.removeWhere((k, _) => k.startsWith(own));
++  }
+ 
+   /// The level each player was last given from a game state (so a loaded game
+   /// plays on the levels it was saved with).
+@@ -145,10 +183,75 @@ class TurnOrchestrator {
+       // A scripted side of a mission has no memory: it is not kept among the agents.
+       final role = current.scenario?.seats[id];
+       try {
+-        (role != null ? scriptedAgentFor(role) : _agents.putIfAbsent(id, () => _agentFactory(id))).playTurn(session);
++        var free = role != null && releaseRound != null && state.turn >= releaseRound!;
++        if (role != null && graceRound != null && !(keepAssault && identical(role.name, 'assault') || keepAssault && role.name == 'assault')) {
++          final k = '${identityHashCode(this)}|$id';
++          // SPIKE: stands until it is hurt, the player comes near or the grace is over; then free for good.
++          final mine = [for (final u in current.units) if (u.ownerID == id && u.isCombatUnit) u];
++          if (!startCount.containsKey(k)) AiView.trialHomes[id] = [for (final u in mine) if (!u.isAir) u.position];
++          startCount.putIfAbsent(k, () => mine.length);
++          final foes = [for (final u in current.units) if (u.ownerID != id && u.isCombatUnit && DiplomacyRules.atWar(current, id, u.ownerID)) u.position];
++          var nearest = 1 << 20;
++          for (final u in mine) { for (final f in foes) { final d = f.manhattanDistance(u.position); if (d < nearest) nearest = d; } }
++          startNear.putIfAbsent(k, () => nearest);
++          if (!woken.contains(k)) {
++            if (mine.length < startCount[k]! || mine.any((u) => u.currentHealth < u.maxHealth)) { woken.add(k); wokenBy['struck'] = (wokenBy['struck'] ?? 0) + 1; }
++            else if (nearest <= (nearCloser && startNear[k]! <= 5 ? startNear[k]! - 1 : 5)) { woken.add(k); wokenBy['near'] = (wokenBy['near'] ?? 0) + 1; }
++            else if (state.turn >= graceRound!) { woken.add(k); wokenBy['round'] = (wokenBy['round'] ?? 0) + 1; }
++          }
++          free = woken.contains(k);
++          if (free && (assaultWaits && role.name == 'assault' || guardStays && role.name == 'guard')) {
++            // The side storms once its quiet start is over.
++            scriptedAgentFor(role).playTurn(session);
++            current = session.real;
++            yield current;
++            continue;
++          }
++          if (!free) {
++            (releaseKeepsOrders ? quietWithOrders : quietAgent).playTurn(session);
++            current = session.real;
++            yield current;
++            continue;
++          }
++        }
++        if (free) {
++          // SPIKE: the side is handed to the central AI; units with an order that applies stay with the script.
++          _playerProfiles[id] = releaseProfile;
++          if (releaseForget) _agents.remove(id);
++          final agent = _agents.putIfAbsent(id, () => _agentFactory(id)) as RuleBasedAgent;
++          final held = releaseKeepsOrders ? scriptedOrderUnits(session) : <String>{};
++          if (held.isNotEmpty) ScriptedAgent(role!, only: held).playTurn(session);
++          agent.held = held;
++          session.trialHeld = held;
++          final before = Map.of(session.accepted);
++          final dv = AiView(session.state, id);
++          final foes = [for (final u in session.real.units) if (u.ownerID != id && u.isCombatUnit && DiplomacyRules.atWar(session.real, id, u.ownerID)) u.position];
++          final own = [for (final u in session.real.units) if (u.ownerID == id && u.isCombatUnit && !u.isAir && !held.contains(u.id)) u];
++          var near = 99;
++          for (final u in own) { for (final f in foes) { final d = u.position.manhattanDistance(f); if (d < near) near = d; } }
++          final warHuman = DiplomacyRules.atWar(session.real, id, 'human_player') ? 1 : 0;
++          final a0 = session.accepted['attack'] ?? 0, m0 = session.accepted['moveUnit'] ?? 0;
++          agent.playTurn(session);
++          final pl = agent.lastPlan!;
++          final hasCity = session.real.buildings.any((b) => b.ownerID == id && b.type == BuildingType.cityCenter);
++          final bucket = near <= 2 ? 'd0-2' : near <= 4 ? 'd3-4' : near <= 6 ? 'd5-6' : near <= 12 ? 'd7-12' : near < 99 ? 'd13+' : 'nofoe';
++          final att = (session.accepted['attack'] ?? 0) - a0, mov = (session.accepted['moveUnit'] ?? 0) - m0;
++          if (own.isNotEmpty) diag.add({'id': id, 't': state.turn, 'city': hasCity, 'role': role!.name, 'near': bucket, 'war': warHuman, 'anywar': foes.isNotEmpty, 'known': dv.opponents.length, 'phase': pl.phase.name, 'owner': pl.targetOwner, 'camp': pl.campaignTarget != null, 'shut': pl.landShut, 'tower': pl.avoidTowers, 'att': att, 'mov': mov, 'n': own.length});
++          session.trialHeld = const {};
++          final m = releaseLog.putIfAbsent('$id|${session.real.buildings.any((b) => b.ownerID == id && b.type == BuildingType.cityCenter) ? 'city' : 'nocity'}', () => {});
++          m['turns'] = (m['turns'] ?? 0) + 1;
++          if (session.trialTouched > 0) m['touchedHeld'] = (m['touchedHeld'] ?? 0) + session.trialTouched;
++          session.accepted.forEach((k, v) { final d = v - (before[k] ?? 0); if (d > 0) m[k] = (m[k] ?? 0) + d; });
++        } else {
++          final before = freeDiag ? session.real : null;
++          final a0 = session.accepted['attack'] ?? 0;
++          (role != null ? scriptedAgentFor(role) : _agents.putIfAbsent(id, () => _agentFactory(id))).playTurn(session);
++          if (before != null) _note(before, id, (session.accepted['attack'] ?? 0) - a0);
++        }
+       } catch (e, st) {
+         // A broken agent must never block the round for everyone else.
+         agentErrors++;
++        errorTexts.add('$e\n${st.toString().split('\n').take(4).join('\n')}');
+         engineLog('AI player $id failed: $e\n$st');
+       }
+       if (verbose) _log(session, _agents[id]);
+diff --git a/packages/game_core/tool/acceptance_sim.dart b/packages/game_core/tool/acceptance_sim.dart
+index 34fac344..dfb84a6f 100644
+--- a/packages/game_core/tool/acceptance_sim.dart
++++ b/packages/game_core/tool/acceptance_sim.dart
+@@ -5,8 +5,11 @@ import 'package:game_core/game_core.dart';
+ import 'package:game_core/src/agents/neural/episode.dart';
+ import 'package:riverpod/riverpod.dart';
+ 
++import 'package:game_core/src/agents/rule_based/ai_view.dart';
+ import 'overseas_layout.dart';
+ 
++Map<String, Object?> _noted(Map<String, Object?> m) => {...m, 'notes': TurnOrchestrator.freeNotes};
++
+ /// The acceptance test of computer players: plays whole games between the
+ /// levels, play styles and the network, with and without fog of war, and
+ /// writes one JSON line per game: who won and when, who was out and when,
+@@ -92,6 +95,9 @@ void main(List<String> args) {
+   _boost = [for (final s in opt('boost', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+   _rich = [for (final s in opt('rich', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+ 
++  AiView.trialLow = int.parse(opt('low', '0'));
++  AiView.trialField = AiView.trialWeigh = opt('field', '0') == '1';
++  TurnOrchestrator.freeDiag = true;
+   TurnOrchestrator.verbose = false;
+   GameEventLog.enabled = true;
+   GameEventLog.echo = false;
+@@ -101,7 +107,8 @@ void main(List<String> args) {
+   for (var g = 0; g < games; g++) {
+     for (final mode in modes) {
+       if (index++ % shard[1] != shard[0]) continue;
+-      final line = jsonEncode(_play(
++      TurnOrchestrator.freeNotes.clear();
++      final line = jsonEncode(_noted(_play(
+         seed: seed0 + g,
+         fog: mode == 'on',
+         players: players,
+@@ -113,7 +120,7 @@ void main(List<String> args) {
+         levels: levels,
+         seesAll: seesAll,
+         trial: trial,
+-      ));
++      )));
+       if (out != null) {
+         out.writeln(line);
+       } else {

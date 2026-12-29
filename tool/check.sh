@@ -7,7 +7,8 @@
 #
 # Needs the Flutter SDK (`. tool/sdk_env.sh` installs it where there is none) and node (for game-core and game-world).
 # determinism compares the last commit with the point where the branch left origin/main, so commit first. For a change
-# that is meant to move the game: GAME_CHANGE=1 tool/check.sh determinism
+# that is meant to move the game: GAME_CHANGE=1 tool/check.sh determinism, for one that is meant to move missions only:
+# MISSION_CHANGE=1 tool/check.sh determinism
 
 cd "$(dirname "$0")/.." || exit 2
 

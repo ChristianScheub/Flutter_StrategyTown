@@ -79,18 +79,18 @@ extension _SpecialModels on ModelPainter {
 
   /// Draws the air unit [type] if it is no plane; its height above [g]
   /// (the ground), or null for a plane.
-  double? _aircraft(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t) {
+  double? _aircraft(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t, double heading) {
     final at = g.translate(0, -lift);
     switch (type) {
       case UnitType.attackHelicopter:
       case UnitType.aswHelicopter:
       case UnitType.transportHelicopter:
         if (lift > 0) _oval(canvas, g.translate(lift * 0.5, 0), 18, 7, const Color(0x33000000));
-        _helicopter(canvas, type, _Iso(at), owner, t);
+        _helicopter(canvas, type, _Iso(at, 1, heading), owner, t);
         return lift + 14;
       case UnitType.airship:
         if (lift > 0) _oval(canvas, g.translate(lift * 0.5, 0), 28, 9, const Color(0x33000000));
-        _airship(canvas, at, owner);
+        _airship(canvas, _Iso(at, 1, heading), owner);
         return lift + 14;
       case UnitType.v2Rocket:
       case UnitType.ballisticMissile:
@@ -179,11 +179,11 @@ extension _SpecialModels on ModelPainter {
     _dot(canvas, hub, 1.3, _black);
   }
 
-  void _airship(Canvas canvas, Offset at, Color owner) {
+  void _airship(Canvas canvas, _Iso o, Color owner) {
     const hull = Color(0xFFAFAC9F);
     // Along its course on the screen, about four times as long as thick.
-    const dir = Offset(0.894, 0.447), side = Offset(-0.447, 0.894);
-    final middle = at.translate(0, -5);
+    final dir = o.ahead, side = o.across;
+    final middle = o.g.translate(0, -5);
     Offset p(double along, double across) => middle + dir * along + side * across;
     Path cigar(double half, double thick, double shift) {
       Offset q(double a, double b) => p(a, b + shift);
@@ -333,7 +333,7 @@ extension _SpecialModels on ModelPainter {
     _path(canvas, _spindle(o, tail, nose, half, 0), const Color(0xFF15191C));
     final hull = drone ? const Color(0xFF66717A) : const Color(0xFF30383E);
     _path(canvas, _spindle(o, tail * 0.95, nose * 0.95, half * 0.75, 3), hull);
-    _stroke(canvas, o.p(tail * 0.7, 0, 3.5), o.p(nose * 0.7, 0, 3.5), const Color(0xFF66737B), 1);
+    _stroke(canvas, o.p(tail * 0.7, 0, 3.5), o.p(nose * 0.7, 0, 3.5), ModelPainter.edgeColor(owner), 2);
     // Tail rudder.
     _fill(canvas, [o.p(tail * 0.75, 0, 3), o.p(tail * 0.95, 0, 10), o.p(tail * 1.02, 0, 2)], owner);
     if (drone) {

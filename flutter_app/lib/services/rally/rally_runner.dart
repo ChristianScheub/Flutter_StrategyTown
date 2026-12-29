@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
-import '../../l10n/engine_texts.dart';
+import '../../utils/unit_names.dart';
 import '../auto_harvest/auto_harvest_service.dart';
 import '../auto_harvest/auto_travel_service.dart';
 
@@ -137,6 +137,8 @@ class RallyRunner extends ChangeNotifier {
     final probe = probeFor(state, building);
     if (probe == null) return RallyRefusal.noWay;
     if (probe.position == goal) return null;
+    // A rally point is no boarding order: a tile the unit cannot stand on stays refused, a ship there or not.
+    if (!AutoTravelService.canStandOn(state, probe, goal)) return isNaval(building) ? RallyRefusal.needsWater : RallyRefusal.needsLand;
     switch (AutoTravelService.check(state, probe, goal)) {
       case TravelRefusal.cannotEnter:
         return isNaval(building) ? RallyRefusal.needsWater : RallyRefusal.needsLand;
@@ -148,6 +150,8 @@ class RallyRunner extends ChangeNotifier {
       case TravelRefusal.notSupported:
         return RallyRefusal.noWay;
       case TravelRefusal.alreadyThere:
+      case TravelRefusal.shipFull:
+      case TravelRefusal.shipOutOfReach:
       case null:
         break;
     }
@@ -287,7 +291,7 @@ class RallyRunner extends ChangeNotifier {
       if (ownAutopilot?.call(unit) ?? false) continue;
       final refused = send(unitId, goal, buildingId);
       if (refused != null) {
-        notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, tr('rally:cannotGo', args: {'name': unit.type.nameIn(null)}), at: unit.position));
+        notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, tr('rally:cannotGo', args: {'name': nameOfUnits(null, state, unit.type, [unit])}), at: unit.position));
         continue;
       }
       final now = read();

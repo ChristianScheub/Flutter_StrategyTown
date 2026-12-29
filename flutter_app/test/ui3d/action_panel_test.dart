@@ -53,7 +53,7 @@ void main() {
     const pos = Position(x: 1, y: 1);
     final field = Building.create(BuildingType.airfield, pos, ownerID: 'player');
     for (final (type, atBase, text) in [
-      (UnitType.transportPlane, false, 'Only paratroopers'),
+      (UnitType.transportPlane, false, 'Needs an airfield to load'),
       (UnitType.transportPlane, true, 'Runway ready'),
       (UnitType.transportHelicopter, false, 'without a runway'),
     ]) {
@@ -61,13 +61,13 @@ void main() {
       final state = stateWith([unit], map: grass(), buildings: [if (atBase) field]);
       await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
         body: Align(alignment: Alignment.bottomCenter, child: panel(state, Selection(unitId: unit.id))))));
-      if (text != 'Only paratroopers') {
+      if (text != 'Needs an airfield to load') {
         // (why it cannot fly is said at once; the rest is under "Info")
         await tester.tap(find.byKey(const ValueKey('info')));
         await tester.pumpAndSettle();
       }
       expect(find.textContaining(text), findsOneWidget);
-      if (text == 'Only paratroopers') {
+      if (text == 'Needs an airfield to load') {
         await tester.tap(find.byKey(const ValueKey('info')));
         await tester.pumpAndSettle();
       }
@@ -128,6 +128,23 @@ void main() {
       expect(actions.map((a) => a.id), isNot(contains('train:${old.name}')));
       expect(actions.map((a) => a.id), contains('train:${latest.name}'));
     }
+  });
+
+  test('what can be trained comes first, what needs research after it, both in the old order', () {
+    const pos = Position(x: 1, y: 1);
+    final port = Harbour(id: 'port', position: pos, ownerID: 'player');
+    final s = stateWith([], map: grass(), buildings: [port]).copyWith(research: {
+      'player': const PlayerResearch(completed: {'seafaring', 'shipbuilding', 'fishing', 'minesweeping'}),
+    });
+    final shown = [
+      for (final a in ActionPanel3D.actionsFor(s, ResolvedSelection(Selection(buildingId: port.id), s), panel(s, Selection.none)))
+        if (a.id.startsWith('train:')) UnitType.values.byName(a.id.substring('train:'.length)),
+    ];
+    bool locked(UnitType t) => !ResearchRules.canTrain(s, 'player', t);
+    final original = port.trainableUnits.where(shown.contains).toList();
+    // (the harbour's own list mixes the two, or this would prove nothing)
+    expect(original.indexWhere(locked), lessThan(original.lastIndexWhere((t) => !locked(t))));
+    expect(shown, [...original.where((t) => !locked(t)), ...original.where(locked)]);
   });
 
   test('a rider upgrade shows exact price, movement and the reason it is blocked', () {

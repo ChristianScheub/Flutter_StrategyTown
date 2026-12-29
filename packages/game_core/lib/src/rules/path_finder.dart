@@ -12,16 +12,20 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
+import 'air/air_bases.dart';
 import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
 import 'fog_of_war.dart';
 import 'movement_rules.dart';
 import 'stealth_rules.dart';
+import 'swim_rules.dart';
 import 'territory.dart';
 import 'territory_rules.dart';
 import 'territory_source.dart';
 import 'tile_area.dart';
 import '../models/same_sort.dart';
+
+part 'path_finder_swim.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
 /// right), with the action cost determined by the unit's stride. A step onto
@@ -86,6 +90,9 @@ class PathFinder {
 
   /// The cheapest route to [target], a tile of [costs] (the answer of [moveCosts] for the same unit).
   static List<Position> cheapestRoute(GameState state, Unit unit, Map<Position, int> costs, Position target, {bool covert = false}) {
+    if (SwimRules.canSwim(state, unit)) {
+      return _SwimSearch(state, unit).route(unit.position, costs[target]!, target);
+    }
     final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
     final route = <Position>[];
     var at = target;
@@ -104,14 +111,23 @@ class PathFinder {
   }
 
   static Map<Position, int> _reach(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost) {
-    // A boat on the seabed of a drought goes nowhere.
-    if (unit.isNaval && TerrainEvents.stranded(state, unit)) return <Position, int>{};
+    // A boat on the seabed of a drought goes nowhere, and an aircraft with a base only flies air orders from it.
+    if ((unit.isNaval && TerrainEvents.stranded(state, unit)) || AirBases.isBased(unit)) return <Position, int>{};
     final cov = _covertOf(unit, covert);
     // The whole actions are worked out from the half tiles, so a walk is made once for both.
+    if (cost == _Cost.points && SwimRules.canSwim(state, unit)) {
+      final held = unit.halfPoint ? 1 : 0;
+      return _SwimSearch(state, unit)
+          .reach(unit.position, budget)
+          .map((p, c) => MapEntry(p, ((c + stride - 1) ~/ stride - held + 1) ~/ 2));
+    }
     if (cost == _Cost.points) {
       final halves = _reach(state, unit, budget, stride, covert, _Cost.halfTiles);
       if (halves is! _ReachMap) return halves;
       return halves.points(stride, unit.halfPoint ? 1 : 0);
+    }
+    if (SwimRules.canSwim(state, unit)) {
+      return _SwimSearch(state, unit).reach(unit.position, budget, steps: cost == _Cost.steps);
     }
     if (memoize) {
       // Exact: the answer only depends on what the context holds (it is
@@ -325,10 +341,88 @@ class PathFinder {
 
   static bool _transient = false;
 
+  /// The way for a long trip: [path] takes the fewest tiles, this one the fewest half tiles (own land counts half), so it may go round over
+  /// own land. It leaves the way of [path] only when that is strictly cheaper, and no tile [avoid] names is taken that [path] does not take
+  /// itself. Null where [path] is null; the way of [path] when the search for a cheaper one runs into [maxNodes].
+  static List<Position>? cheapPath(GameState state, Unit unit, Position target,
+      {int maxNodes = 4000, bool covert = false, bool Function(Position)? avoid}) {
+    final plain = path(state, unit, target, maxNodes: maxNodes, covert: covert);
+    // A swimmer's way already counts what own land and water take.
+    if (plain == null || plain.isEmpty || SwimRules.canSwim(state, unit)) return plain;
+    final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
+    if (ctx._land == null) return plain;
+    var bound = 0;
+    for (final p in plain) {
+      bound += ctx.stepCost(p.x, p.y);
+    }
+    // No way costs less than one half tile a step.
+    final line = unit.position.manhattanDistance(target);
+    if (bound <= line) return plain;
+    final keep = avoid == null ? const <int>{} : {for (final p in plain) _key(p.x, p.y)};
+    // A way is ordered by its cost and then by its tiles (both in one number), so the search is A* with the straight line as the rest.
+    const unitCost = 1 << 14;
+    final startKey = _key(unit.position.x, unit.position.y), targetKey = _key(target.x, target.y);
+    final limit = bound * unitCost;
+    final best = <int, int>{startKey: 0};
+    final from = <int, int>{};
+    final open = _KeyHeap()..add(line * unitCost + line, startKey);
+    var explored = 0;
+    while (open.isNotEmpty && explored < maxNodes) {
+      final key = open.removeFirst();
+      if (key == targetKey) {
+        final route = <Position>[];
+        for (var at = targetKey; at != startKey; at = from[at]!) {
+          route.add(Position(x: (at >> _bits) - _shift, y: (at & _mask) - _shift));
+        }
+        return route.reversed.toList();
+      }
+      explored++;
+      final x = (key >> _bits) - _shift, y = (key & _mask) - _shift;
+      final here = best[key]!;
+      for (final (dx, dy) in _dirs) {
+        final nx = x + dx, ny = y + dy, next = _key(nx, ny);
+        final enter = ctx.enterAt(nx, ny);
+        if (enter == _Enter.no || (enter != _Enter.yes && next != targetKey)) continue;
+        final g = here + ctx.stepCost(nx, ny) * unitCost + 1;
+        final known = best[next];
+        if (known != null && known <= g) continue;
+        final rest = (nx - target.x).abs() + (ny - target.y).abs();
+        final f = g + rest * unitCost + rest;
+        // Only a way that costs less than the plain one is of use.
+        if (f >= limit) continue;
+        if (avoid != null && !keep.contains(next) && avoid(Position(x: nx, y: ny))) continue;
+        best[next] = g;
+        from[next] = key;
+        open.add(f, next);
+      }
+    }
+    return plain;
+  }
+
+  /// Whether every tile of [route] can still be walked by [unit] (a kept route: a unit, a wall or a border may be in the way since).
+  static bool isOpen(GameState state, Unit unit, List<Position> route, {bool covert = false}) {
+    final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
+    for (var i = 0; i < route.length; i++) {
+      final enter = ctx.enterAt(route[i].x, route[i].y);
+      if (enter == _Enter.no &&
+          SwimRules.canSwim(state, unit) &&
+          _SwimSearch(state, unit)._water(route[i].x, route[i].y, _key(route[i].x, route[i].y))) {
+        continue;
+      }
+      if (enter == _Enter.no || (enter != _Enter.yes && i != route.length - 1)) return false;
+    }
+    return true;
+  }
+
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000, bool covert = false}) {
-    if (unit.isNaval && TerrainEvents.stranded(state, unit)) return null;
+    if ((unit.isNaval && TerrainEvents.stranded(state, unit)) || AirBases.isBased(unit)) return null;
     final cov = _covertOf(unit, covert);
+    if (SwimRules.canSwim(state, unit)) {
+      final city = CombatRules.hostileBuildingAt(state, unit.ownerID, target)?.type == BuildingType.cityCenter;
+      return _SwimSearch(state, unit).path(unit.position, target,
+          turn: 2 * unit.maxActions * MovementRules.strideOf(state, unit), city: city, maxNodes: maxNodes);
+    }
     if (memoize) {
       final key = _RouteKey(
         (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (unit.isAir ? 4 : 0) + (cov ? 8 : 0),

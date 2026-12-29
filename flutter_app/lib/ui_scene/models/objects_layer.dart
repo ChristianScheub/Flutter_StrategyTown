@@ -7,6 +7,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../../ui3d/render/air_bases_view.dart';
 import '../../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../../ui3d/theme/ui3d_theme.dart';
 import '../scene_layer.dart';
@@ -81,6 +82,9 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   /// How far above its ground a unit's badge starts (tiles).
   static const double badgeLift = 0.62;
+
+  /// How far above its airfield or carrier the number of aircraft stands.
+  static const double airBadgeLift = 0.9;
 
   /// How far above its ground an aircraft is placed (tiles): its model brings its own height, the block shown until
   /// it is loaded does not.
@@ -161,6 +165,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   Map<String, ModelEntry?> _bEntries = {};
   Map<String, Color> _colors = {};
   Map<String, math.Point<int>> _bPos = {};
+  List<(AirBaseBadge, String)> _airBases = const [];
   Map<String, math.Point<int>> _uPos = {};
   Map<String, (int, int)> _slots = {};
 
@@ -183,7 +188,14 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// units stay easy to find between trees and bushes.
   final Map<String, Node> _teamRings = {};
   final Map<int, UnlitMaterial> _teamRingMaterials = {};
-  RingGeometry? _teamRingGeometry, _airRingGeometry;
+  RingGeometry? _teamRingGeometry, _airRingGeometry, _waveGeometry;
+
+  /// The foam around a unit that can swim, shown while it does.
+  final Map<String, Node> _waves = {};
+  UnlitMaterial? _waveMaterial;
+
+  /// How deep a swimming figure sinks into the water (tiles).
+  static const double swimSink = 0.07;
   List<RingGeometry>? _rimGeometry;
   UnlitMaterial? _rimMaterial;
 
@@ -285,6 +297,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       if (n != null) scene.remove(n);
       final r = _teamRings.remove(id);
       if (r != null) scene.remove(r);
+      _waves.remove(id);
     }
     for (final id in u.create) {
       final v = _uViews[id];
@@ -337,6 +350,11 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       inSight: map.inSight,
       explored: map.explored == null ? null : (p) => map.explored!.shows(p),
       eraOf: map.eras.styleOf,
+      swimming: (u) =>
+          u.spec.amphibious &&
+          !frame.input.passengers.contains(u.id) &&
+          map.map.getTileAt(u.position.x, u.position.y).type == TileType.water &&
+          ![...map.buildings, ...?map.enemyBuildings].any((b) => b.type == BuildingType.dam && b.position == u.position),
     );
     final owners = OwnerColors.of({
       for (final b in map.enemyBuildings ?? const <Building>[]) b.ownerID,
@@ -388,6 +406,22 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         ? const []
         : badgeGroups(map.units, map.enemyUnits ?? const [],
             shown: _uViews.keys.toSet(), passengers: frame.input.passengers, selectedUnitId: _selectedUnit);
+    _airBases = [
+      for (final base in map.airBases)
+        if (_baseView(base, sel) case final id?) (base, id),
+    ];
+  }
+
+  /// The id of the drawn airfield or carrier of [base] (null: it is not in the picture).
+  String? _baseView(AirBaseBadge base, ObjectsSelection sel) {
+    final owner = base.lead.ownerID;
+    for (final v in sel.buildings) {
+      if (v.x == base.at.x && v.y == base.at.y && v.ownerId == owner && v.kind == BuildingType.airfield.name) return v.id;
+    }
+    for (final v in sel.units) {
+      if (v.x == base.at.x && v.y == base.at.y && v.ownerId == owner && v.isNaval) return v.id;
+    }
+    return null;
   }
 
   /// The badges follow their units as they glide; the notifier changes only when one of them does.
@@ -401,7 +435,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       if (v == null || color == null) continue;
       final p = _motion.position(v.id, time);
       var y = _stand(tiles, p.x, p.y);
-      if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
+      if (v.afloat && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
       if (v.isAir) y = _airHeight(v, p.x, p.y, y);
       next.add(PlacedBadge(
           unit: g.lead,
@@ -414,6 +448,25 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
           x: p.x,
           y: y + badgeLift,
           z: p.y));
+    }
+    for (final (base, id) in _airBases) {
+      final ship = _uViews[id];
+      final color = _colors[id];
+      if (color == null) continue;
+      final p = ship != null ? _motion.position(id, time) : math.Point<double>(base.at.x.toDouble(), base.at.y.toDouble());
+      next.add(PlacedBadge(
+          unit: base.lead,
+          own: base.own,
+          faded: !base.own && (ship?.dimmed ?? _bViews[id]?.dimmed ?? false),
+          selected: false,
+          count: base.count,
+          ready: base.ready,
+          color: color,
+          x: p.x,
+          y: math.max(_stand(tiles, p.x, p.y), TerrainHeight.waterLevel) + airBadgeLift,
+          z: p.y,
+          air: true,
+          label: base.label));
     }
     if (!listEquals(next, notifier.value)) notifier.value = next;
   }
@@ -505,7 +558,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
             final step = _stepOf(v);
             final p = _spot(v, math.Point(v.x + step, v.y + step));
             var y = _stand(tiles, p.x, p.y);
-            if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
+            if (v.afloat && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
             // (an aircraft model flies a good way above its place)
             if (v.isAir) y = _airHeight(v, p.x, p.y, y) + 0.3;
             return SightUnit(p.x, y, p.y, Position(x: v.x, y: v.y));
@@ -616,6 +669,14 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
           ..position = vm.Vector3(0, -0.006, 0));
       }
     }
+    if (ObjectsSelection.canSwimKind(_uViews[id]!.kind)) {
+      _waveMaterial ??= UnlitMaterial()..setBaseColor(Rgba.fromArgb32(0xFFE8F6FF));
+      final wave = Node(mesh: Mesh(_waveGeometry ??= RingGeometry(innerRadius: 0.32, outerRadius: 0.355), _waveMaterial!))
+        ..shadowCastingMode = ShadowCastingMode.off
+        ..visible = false;
+      ring.add(wave);
+      _waves[id] = wave;
+    }
     _teamRings[id] = ring;
     scene.add(ring);
   }
@@ -646,9 +707,10 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final x = spot.x, z = spot.y;
       var y = v.isAir ? TerrainHeight.at(tiles, x, z) : _stand(tiles, x, z);
       final ground = y;
-      if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
+      if (v.afloat && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
       if (v.isAir) y = _airHeight(v, x, z, y);
-      _placeTeamRing(e.key, v, slot, p.x, p.y, x, v.isAir ? y : ground, z, tiles);
+      _placeTeamRing(e.key, v, slot, p.x, p.y, x, v.isAir || v.isSwimming ? y : ground, z, tiles);
+      if (v.isSwimming) y -= swimSink;
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
       _uLast[e.key] = (x, y, z);
@@ -662,6 +724,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   void _placeTeamRing(String id, UnitView v, (int, int) slot, double cx, double cz, double x, double y, double z, TileMap tiles) {
     final ring = _teamRings[id];
     if (ring == null) return;
+    _waves[id]?.visible = v.isSwimming;
     final at = teamRing(air: v.isAir, modelled: _uModelled.contains(id), slot: slot);
     ring.visible = at.visible;
     if (!at.visible) return;
@@ -669,7 +732,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     ring.scale = vm.Vector3.all(!v.isAir && slot.$2 > 4 && _stepOf(v) > 0 ? at.scale * 0.65 : at.scale);
     // A crowd's one ring lies around the middle of the tile.
     ring.position = !v.isAir && slot.$2 > 4
-        ? vm.Vector3(cx, _stand(tiles, cx, cz) + at.lift, cz)
+        ? vm.Vector3(cx, (v.isSwimming ? TerrainHeight.waterLevel : _stand(tiles, cx, cz)) + at.lift, cz)
         : vm.Vector3(x, y + at.lift, z);
   }
 
@@ -714,6 +777,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _bNodes.clear();
     _uNodes.clear();
     _teamRings.clear();
+    _waves.clear();
     _teamRingMaterials.clear();
     _teamRingGeometry = null;
     _airRingGeometry = null;

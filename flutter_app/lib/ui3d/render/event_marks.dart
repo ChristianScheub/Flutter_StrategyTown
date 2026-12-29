@@ -43,7 +43,12 @@ class EventMarks {
   final List<Position> seabed;
   final List<Position> mud;
 
+  /// A great battle: where the enemy general stands (a crown over him), and the place a tapped goal points at.
+  final Position? general, spot;
+
   const EventMarks({
+    this.general,
+    this.spot,
     this.rings = const [],
     this.zone = const [],
     this.flooded = const [],
@@ -64,7 +69,29 @@ class EventMarks {
       zone.isEmpty &&
       flooded.isEmpty &&
       seabed.isEmpty &&
-      mud.isEmpty;
+      mud.isEmpty &&
+      general == null &&
+      spot == null;
+
+  /// [marks] with those of a great battle.
+  static EventMarks? withBattle(EventMarks? marks, {Position? general, Position? spot}) {
+    if (general == null && spot == null) return marks;
+    final m = marks ?? const EventMarks();
+    return EventMarks(
+      rings: m.rings,
+      zone: m.zone,
+      flooded: m.flooded,
+      seabed: m.seabed,
+      mud: m.mud,
+      ruins: m.ruins,
+      aura: m.aura,
+      bearer: m.bearer,
+      plague: m.plague,
+      sick: m.sick,
+      general: general,
+      spot: spot,
+    );
+  }
 
   static List<Position> _diamond(Position c, int r) => [
         for (var dx = -r; dx <= r; dx++)

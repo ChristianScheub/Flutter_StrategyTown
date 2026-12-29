@@ -10,8 +10,13 @@
 #
 # The last line is `RESULT PASS` or `RESULT FAIL ...`; the exit code says the same.
 #
+# The sets are listed in `determinism_sets.sh`. A set the tool of the base does not know yet is skipped there, with a
+# message; from the next change on it is compared.
+#
 # GAME_CHANGE=1 (the pull request carries the label `game-change`): the game is meant to move. Differences are then
 # reported and pass; a head run that does not finish, or a base run without any result, still fails.
+# MISSION_CHANGE=1 (label `mission-change`): missions are meant to move. Only differences in the set `missions` pass; the
+# differing missions are listed, with or without the label.
 set -u
 HEAD_REF=${1:-HEAD}
 BASE_REF=${2:-origin/main}
@@ -26,40 +31,57 @@ git -C "$REPO" worktree add -q --detach "$WORK/head" "$HEAD_REF" || { echo "RESU
 echo "base $BASE_REF $(git -C "$WORK/base" rev-parse --short HEAD)"
 echo "head $HEAD_REF $(git -C "$WORK/head" rev-parse --short HEAD)"
 
-# The fixed games (`determinism_head_twice.sh` has the same sets and must be kept in step): the default set, one
-# set with fog of war, events and the sky on (the options the start applies), and the late-era set (arsenal concept, PR 3.4): every player starts with the technologies of
-# the eras below V and a part of V (`--start-era 5`), so the games reach era VI and what the later stages add to it; the Adaptive AI ('hard') and Medium play 120 rounds
-# (the first two sets never get beyond era IV, so a pull request that adds late content cannot move them).
-set_default() { ( cd "$1/packages/game_core" && dart run tool/determinism_check.dart > "$2" 2>&1 ); }
-set_options() { ( cd "$1/packages/game_core" && dart run tool/determinism_check.dart --seeds 9,33 --players 3,4 --turns 120 --distance far --fog --events normal --sky rare --levels hard,medium,easy,veryEasy > "$2" 2>&1 ); }
-set_late() { ( cd "$1/packages/game_core" && dart run tool/determinism_check.dart --start-era 5 --seeds 3,4 --players 3 --turns 120 --levels hard,medium > "$2" 2>&1 ); }
+. "$HERE/tool/determinism_sets.sh"
+for side in base head; do compile_tool "$WORK/$side" "$WORK/$side.dill" & done
+wait
 
-for side in base head; do ( cd "$WORK/$side/packages/game_core" && dart pub get > /dev/null 2>&1 ); done
+skipped=
+compared=
+for set in $SETS; do
+  if knows_set "$WORK/base" "$set"; then
+    compared="$compared $set"
+    start_set "$WORK/base.dill" "$set" "$OUT/base.$set.txt"
+  else
+    skipped="$skipped $set"
+    echo "SKIPPED set $set: the base does not know it yet, so there is nothing to compare with"
+  fi
+  start_set "$WORK/head.dill" "$set" "$OUT/head.$set.txt"
+done
+wait
 
 broken=0
 differs=0
-for set in default options late; do
-  "set_$set" "$WORK/base" "$OUT/base.$set.txt"
-  "set_$set" "$WORK/head" "$OUT/head.$set.txt" || { echo "the head run of set $set did not finish:"; tail -5 "$OUT/head.$set.txt"; broken=1; }
+missions_differ=0
+for set in $SETS; do
+  finished "$OUT/head.$set.txt" && grep -qE '^(players|mission) ' "$OUT/head.$set.txt" ||
+    { echo "the head run of set $set did not finish:"; tail -5 "$OUT/head.$set.txt"; broken=1; }
 done
 
-# Only the result lines count: one `players N seed S: winner ..., final <checksum>, rounds <checksum>, ids <n>` per game (the
-# per-game time is a timing, not a result). What a start prints on the way is log noise: the start was rewritten and prints less.
-strip() { grep '^players' "$1" | sed -E 's/ *\([0-9]+ ms\)//'; }
 games=0
-for set in default options late; do
-  if ! grep -q '^players' "$OUT/base.$set.txt"; then echo "no output from the base run of set $set:"; tail -5 "$OUT/base.$set.txt"; broken=1; continue; fi
+for set in $compared; do
+  if ! grep -qE '^(players|mission) ' "$OUT/base.$set.txt"; then echo "no output from the base run of set $set:"; tail -5 "$OUT/base.$set.txt"; broken=1; continue; fi
+  games=$(( games + $(strip "$OUT/base.$set.txt" | wc -l) ))
   if ! diff <(strip "$OUT/base.$set.txt") <(strip "$OUT/head.$set.txt") > "$OUT/diff.$set.txt"; then
-    echo "DETERMINISM DIFFERS in set $set:"; head -12 "$OUT/diff.$set.txt"; differs=1
+    echo "DETERMINISM DIFFERS in set $set:"; head -12 "$OUT/diff.$set.txt"
+    if [ "$set" = missions ]; then
+      missions_differ=1
+      echo "missions that differ: $(mission_ids "$OUT/diff.$set.txt" | tr '\n' ' ')"
+    else
+      differs=1
+    fi
   fi
-  games=$(( games + $(grep -c '^players' "$OUT/base.$set.txt") ))
 done
-[ $broken = 0 ] && [ $differs = 0 ] && echo "determinism: identical on all sets ($games games)"
+[ $broken = 0 ] && [ $differs = 0 ] && [ $missions_differ = 0 ] &&
+  echo "determinism: identical on all compared sets ($games games)${skipped:+; skipped:$skipped}"
 
 git -C "$REPO" worktree remove --force "$WORK/base" 2>/dev/null
 git -C "$REPO" worktree remove --force "$WORK/head" 2>/dev/null
-if [ $broken = 0 ] && [ $differs = 1 ] && [ "${GAME_CHANGE:-0}" = 1 ]; then
+if [ $broken = 0 ] && [ "${GAME_CHANGE:-0}" = 1 ] && [ $(( differs + missions_differ )) -gt 0 ]; then
   echo "the game moved, as the label game-change says it should"
   differs=0
+  missions_differ=0
+elif [ $broken = 0 ] && [ $missions_differ = 1 ] && [ "${MISSION_CHANGE:-0}" = 1 ]; then
+  echo "missions moved, as the label mission-change says they should (the pull request has to name exactly those listed)"
+  missions_differ=0
 fi
-if [ $broken = 0 ] && [ $differs = 0 ]; then echo "RESULT PASS"; else echo "RESULT FAIL"; exit 1; fi
+if [ $broken = 0 ] && [ $differs = 0 ] && [ $missions_differ = 0 ]; then echo "RESULT PASS"; else echo "RESULT FAIL"; exit 1; fi

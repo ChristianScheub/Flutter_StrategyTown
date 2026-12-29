@@ -602,7 +602,7 @@ class TechTree {
     Technology(
       id: 'flight',
       name: 'Flight',
-      description: 'Unlocks the airfield (trains aircraft, refuels them) and the scout plane. Aircraft must end a round within fuel range of an airfield.',
+      description: 'Unlocks the airfield and the scout plane. Aircraft start from the airfield and return to it after each order.',
       turns: 12,
       cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 200},
       requires: ['engineering'],
@@ -657,7 +657,7 @@ class TechTree {
     Technology(
       id: 'paratroopers',
       name: 'Paratroopers',
-      description: 'Unlocks the paratrooper: trained at the airfield, jumps off a transport plane up to 4 tiles away.',
+      description: 'Unlocks the paratrooper: trained at the airfield, jumps from a transport plane far behind the lines.',
       turns: 12,
       cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 240},
       requires: ['air_transport', 'gunpowder'],
@@ -917,7 +917,7 @@ class TechTree {
     Technology(
       id: 'amphibious_warfare',
       name: 'Amphibious warfare',
-      description: 'Unlocks the marines: naval infantry that keep their actions after they land.',
+      description: 'Unlocks the marines: naval infantry that can swim and keep their actions after they land.',
       turns: 11,
       cost: {ResourceType.wood: 270, ResourceType.stone: 230, ResourceType.iron: 260},
       requires: ['naval_supremacy', 'armoured_warfare'],

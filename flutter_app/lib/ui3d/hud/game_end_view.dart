@@ -1,15 +1,18 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../l10n/app_texts.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import 'game_over_3d.dart';
 import 'hud_style.dart';
+import 'scroll_hint.dart';
 import 'mission_stars.dart';
 import 'share_chart.dart';
+import '../../l10n/player_names.dart';
+import 'allies.dart';
 
 /// Whose end it is: a person who won (the one at the screen first), else the player at the screen if a person, else
 /// the first person in the game.
@@ -63,6 +66,9 @@ class GameEndData {
 
   /// Stars of a won mission (null: not a won mission).
   final int? stars;
+
+  /// Whether the sky celebrates or mourns; false: neither.
+  final bool festive;
   final List<EndGoal> goals;
 
   /// Who won together with the player (names), for an alliance.
@@ -90,9 +96,14 @@ class GameEndData {
     required this.me,
     this.realm,
     this.stars,
+    this.festive = true,
     this.goals = const [],
     this.allies = const [],
+    this.epilogue,
   });
+
+  /// The closing words of a campaign chapter whose last mission was just won (null otherwise).
+  final String? epilogue;
 
   factory GameEndData.of(GameState state) {
     final result = GameOverText.of(state);
@@ -103,6 +114,11 @@ class GameEndData {
     final verdict = state.scenario?.objectives?.verdict;
     final alive = !state.isEliminated(me);
     final gaveUp = !mission && player?.isActive == false;
+
+    // A battle that cannot be won: getting the army away is the success, and nothing celebrates it.
+    final battle = mission ? ObjectiveLibrary.of(state.scenario!.id).battle : null;
+    final saved = result.victory && battle != null && battle.breaks == null;
+    final savedKey = 'campaign:${state.scenario?.id}.won';
 
     // The same colours as the map and the statistics.
     final colors = OwnerColors.of({
@@ -143,24 +159,30 @@ class GameEndData {
 
     return GameEndData(
       victory: result.victory,
-      word: result.victory ? tr('gameOverText:victory') : tr('gameOverText:defeat'),
-      wordSub: mission
+      word: saved ? tr('$savedKey.word') : result.victory ? tr('gameOverText:victory') : tr('gameOverText:defeat'),
+      festive: !saved,
+      wordSub: saved
+          ? tr('$savedKey.sub')
+          : mission
           ? tr(result.victory ? 'gameEnd:missionWon' : 'gameEnd:missionFailed')
           : (result.victory
               ? tr(winners.length > 1 ? 'gameEnd:youWonTogether' : 'gameEnd:youWon')
               : tr('gameEnd:youLost')),
-      why: gaveUp
+      why: saved
+          ? tr('$savedKey.why', args: {'turn': state.turn})
+          : gaveUp
           ? tr('giveUp:ended', args: {'turn': state.turn})
           : !alive && !mission && winners.isEmpty
               ? GameOverText.realmFell(state, me) ?? tr('gameEnd:outInRound', args: {'turn': state.turn})
-              : result.text,
+              : [result.text, if (mission && !result.victory) ..._whyFailed(state)].join('\n'),
       realm: realm,
       stars: verdict != null && verdict.won ? verdict.stars : null,
       goals: _goalsOf(state),
+      epilogue: state.scenario == null ? null : chapterEpilogue(state.scenario!.id, won: verdict?.won ?? false),
       allies: [
         if (result.victory && winners.length > 1)
           for (final id in winners)
-            if (id != me) state.playerManager.getPlayer(id)?.name ?? id,
+            if (id != me) playerNameIn(state, id),
       ],
       numbers: [
         (tr('gameEnd:rounds'), state.turn),
@@ -171,9 +193,41 @@ class GameEndData {
       history: history,
       ids: ids,
       colors: {for (final id in ids) id: colors.of(id, own: id == me)},
-      names: {for (final id in ids) id: id == me ? tr('gameEnd:you') : state.playerManager.getPlayer(id)?.name ?? id},
+      names: {for (final id in ids) id: id == me ? tr('gameEnd:you') : Allies.named(state, me, id, playerNameIn(state, id))},
       me: me,
     );
+  }
+
+  /// The closing words shown when [missionId] was [won]: only for the last mission of its chapter and only when the
+  /// chapter has them ([lookup] is the translation, replaced by the tests).
+  static String? chapterEpilogue(String missionId, {required bool won, String Function(String key)? lookup}) {
+    final chapter = Campaign.chapters.where((c) => c.missions.last.id == missionId).firstOrNull;
+    if (!won || chapter == null) return null;
+    final key = 'campaign:chapters.${chapter.id}.epilogue';
+    final text = lookup == null ? tr(key, fallback: '') : lookup(key);
+    return text.isEmpty ? null : text;
+  }
+
+  /// What made a mission fail, under the line that it did: the defeat condition that holds, in the words of the briefing
+  /// (`campaign:<mission>.lose.n`), or the round limit. Nothing where neither says it.
+  static List<String> _whyFailed(GameState state) {
+    final progress = state.scenario?.objectives;
+    final id = state.scenario?.id;
+    if (progress == null || id == null) return const [];
+    final definition = ObjectiveLibrary.of(id);
+    // As the game stood in the round that was judged: the enemy's turn ends a round after the verdict. A verdict at the
+    // end of a round was judged with the next round already counted, so that is asked where the first finds nothing.
+    final round = progress.verdict?.round ?? state.turn;
+    final view = ObjectiveView(state.copyWith(turn: round), progress, round);
+    final held = [view, ObjectiveView(state, progress, round)]
+        .expand((v) => [for (var i = 0; i < definition.defeat.length; i++) if (definition.defeat[i].holds(v)) i])
+        .firstOrNull;
+    if (held != null) {
+      final line = tr('campaign:$id.lose.${held + 1}', fallback: '');
+      return line.isEmpty ? const [] : [tr('gameEnd:failedBecause'), line];
+    }
+    final limit = definition.roundLimit;
+    return limit != null && view.round >= limit ? [tr('gameEnd:roundLimitReached')] : const [];
   }
 
   static List<EndGoal> _goalsOf(GameState state) {
@@ -205,23 +259,23 @@ class GameEndScreen extends StatefulWidget {
   /// The round a loaded, already finished game ended in (null: it ended just now).
   final int? loadedRound;
 
-  /// What the main button says.
-  final String primaryLabel;
+  /// What the main button says; null: there is none (the last chapter has no next one).
+  final String? primaryLabel;
 
   /// Show the world: called once when the flight starts; [animate] false: be there at once.
   final void Function(bool animate) onFlight;
-  /// Where to go from here; while one of them runs (a question, a save) no button answers.
-  final FutureOr<void> Function(BuildContext context) onPrimary;
-  final FutureOr<void> Function(BuildContext context) onStats;
-  final FutureOr<void> Function(BuildContext context) onMenu;
+  /// Where to go from here.
+  final void Function(BuildContext context) onPrimary;
+  final void Function(BuildContext context) onStats;
+  final void Function(BuildContext context) onMenu;
 
   /// Takes back the giving up that ended the game; null: there is nothing to take back.
-  final FutureOr<void> Function(BuildContext context)? onUndo;
+  final void Function(BuildContext context)? onUndo;
 
   const GameEndScreen({
     super.key,
     required this.data,
-    required this.primaryLabel,
+    this.primaryLabel,
     required this.onFlight,
     required this.onPrimary,
     required this.onStats,
@@ -264,19 +318,7 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
   /// The sheet rises; its buttons answer only after it has settled.
   late final AnimationController _rise;
   _Phase _phase = _Phase.word;
-  bool _flown = false, _started = false, _busy = false;
-
-  Future<void> _go(FutureOr<void> Function(BuildContext context) action) async {
-    if (_busy) return;
-    final result = action(context);
-    if (result is! Future<void>) return;
-    setState(() => _busy = true);
-    try {
-      await result;
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  bool _flown = false, _started = false;
 
   @override
   void initState() {
@@ -351,8 +393,8 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
       type: MaterialType.transparency,
       child: Stack(fit: StackFit.expand, children: [
         _shade(),
-        EndSky(victory: data.victory),
-        if (_phase == _Phase.flight && data.victory) _Fireworks(progress: _show),
+        if (data.festive) EndSky(victory: data.victory),
+        if (_phase == _Phase.flight && data.victory && data.festive) _Fireworks(progress: _show),
         if (_phase != _Phase.end)
           GestureDetector(
               key: const ValueKey('gameEndSkip'),
@@ -431,7 +473,10 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _word(72)),
         ),
         const SizedBox(height: 10),
-        _line(widget.data.wordSub.toUpperCase(), size: 20, weight: FontWeight.w800),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _line(widget.data.wordSub.toUpperCase(), size: 20, weight: FontWeight.w800),
+        ),
         const Spacer(flex: 3),
         _skipHint(),
       ]);
@@ -448,6 +493,7 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
   Widget _endView(BuildContext context) {
     final data = widget.data;
     final largeText = MediaQuery.textScalerOf(context).scale(10) >= 13;
+    if (data.epilogue != null) return _epilogueView(context);
     return LayoutBuilder(builder: (context, box) {
       // Too low for a fixed head and a sheet with its own scrolling: then the whole end scrolls.
       final low = largeText || box.maxHeight < 560;
@@ -478,17 +524,82 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
     });
   }
 
-  Widget _sheet(BuildContext context, {required bool scrolls}) {
+  /// The end of a chapter: everything scrolls above the buttons, so the closing words are never cut off.
+  Widget _epilogueView(BuildContext context) {
     final data = widget.data;
-    final ready = _rise.isCompleted && !_busy;
-    return Container(
+    final words = ScrollHint(
+      strip: true,
+      key: const ValueKey('gameEndScroll'),
+      child: Column(children: [
+        const SizedBox(height: 14),
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _word(MediaQuery.sizeOf(context).height < 500 ? 28 : 44)),
+        Padding(padding: const EdgeInsets.fromLTRB(24, 2, 24, 0), child: _line(data.why, size: 14)),
+        if (widget.loadedRound != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: _line(context.t('gameEnd:loaded', args: {'turn': widget.loadedRound!}), size: 12),
+          ),
+        if (data.stars != null) Padding(padding: const EdgeInsets.only(top: 6), child: MissionStars(data.stars!, size: 30)),
+        Container(
+          key: const ValueKey('gameEndEpilogue'),
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+          padding: const EdgeInsets.all(14),
+          decoration: HudStyle.box(radius: 14, color: HudStyle.panelSolid),
+          child: Text(data.epilogue!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: HudStyle.text, fontSize: 16, height: 1.35, fontStyle: FontStyle.italic)),
+        ),
+        Container(
+          margin: const EdgeInsets.all(8),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: HudStyle.box(radius: 18, color: HudStyle.panelSolid),
+          child: _content(context),
+        ),
+      ]),
+    );
+    final buttons = SlideTransition(
+      position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+          .animate(CurvedAnimation(parent: _rise, curve: Curves.easeOutCubic)),
+      child: Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 4), child: _buttons(context)),
+    );
+    return LayoutBuilder(builder: (context, box) {
+      // Held sideways the buttons stand beside the words: below them there would be no room left to read.
+      if (box.maxWidth > box.maxHeight) {
+        return Row(children: [
+          Expanded(child: words),
+          SizedBox(
+            width: math.min(300, box.maxWidth * 0.36),
+            child: Center(child: SingleChildScrollView(child: buttons)),
+          ),
+        ]);
+      }
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(children: [Expanded(child: words), buttons]),
+        ),
+      );
+    });
+  }
+
+  Widget _sheet(BuildContext context, {required bool scrolls}) => Container(
       margin: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       decoration: HudStyle.box(radius: 18, color: HudStyle.panelSolid),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _Body(
-            scrolls: scrolls,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _Body(scrolls: scrolls, child: _content(context)),
+        const SizedBox(height: 10),
+        _buttons(context),
+      ]),
+    );
+
+  /// The numbers, the goals and the chart of the game.
+  Widget _content(BuildContext context) {
+    final data = widget.data;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 for (final (label, value) in data.numbers)
                   Expanded(
@@ -528,36 +639,39 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
                   ]),
                 ),
               if (data.history.length > 1) ..._chart(context),
-            ]),
-        ),
-        const SizedBox(height: 10),
-        FilledButton(
+            ]);
+  }
+
+  /// Where to go from here.
+  Widget _buttons(BuildContext context) {
+    final ready = _rise.isCompleted;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (widget.primaryLabel != null) FilledButton(
           key: const ValueKey('gameEndPrimary'),
           autofocus: true,
-          onPressed: ready ? () => _go(widget.onPrimary) : null,
+          onPressed: ready ? () => widget.onPrimary(context) : null,
           style: FilledButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-          child: Text(widget.primaryLabel),
+          child: Text(widget.primaryLabel!),
         ),
         const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton(
+        // Side by side only where both labels fit on one line, else one below the other: no broken words.
+        LayoutBuilder(builder: (context, box) {
+          final stats = OutlinedButton(
               key: const ValueKey('gameOverStats'),
-              onPressed: ready ? () => _go(widget.onStats) : null,
+              onPressed: ready ? () => widget.onStats(context) : null,
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
               child: Text(context.t('gameOver3d:statistics')),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: OutlinedButton(
+            );
+          final menu = OutlinedButton(
               key: const ValueKey('gameEndMenu'),
-              onPressed: ready ? () => _go(widget.onMenu) : null,
+              onPressed: ready ? () => widget.onMenu(context) : null,
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
               child: Text(context.t('gameScreen:mainMenu')),
-            ),
-          ),
-        ]),
+            );
+          return widget.data.epilogue == null || box.maxWidth >= 260 * MediaQuery.textScalerOf(context).scale(10) / 10
+              ? Row(children: [Expanded(child: stats), const SizedBox(width: 8), Expanded(child: menu)])
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [stats, const SizedBox(height: 8), menu]);
+        }),
         OverflowBar(alignment: MainAxisAlignment.spaceEvenly, overflowAlignment: OverflowBarAlignment.center, children: [
           TextButton(
             key: const ValueKey('gameEndMap'),
@@ -568,14 +682,13 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
           if (widget.onUndo != null)
             TextButton.icon(
               key: const ValueKey('gameEndUndo'),
-              onPressed: ready ? () => _go(widget.onUndo!) : null,
+              onPressed: ready ? () => widget.onUndo!(context) : null,
               style: TextButton.styleFrom(foregroundColor: HudStyle.text, minimumSize: const Size(0, HudStyle.touch)),
               icon: const Icon(Icons.undo, size: 18, color: HudStyle.gold),
               label: Text(context.t('giveUp:undo')),
             ),
         ]),
-      ]),
-    );
+    ]);
   }
 
   /// The chart of the Empire window: the shares of the score over the rounds, with who the largest are.

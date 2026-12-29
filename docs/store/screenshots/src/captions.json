@@ -1,0 +1,53 @@
+{
+  "name": "Rivalburg",
+  "feature": {
+    "de": "Städte gründen. Zeitalter erforschen.",
+    "en": "Found cities. Research the ages."
+  },
+  "full": {
+    "de": "Vollversion",
+    "en": "Full version"
+  },
+  "shots": [
+    {
+      "file": "1-realm",
+      "de": "Baue dein Reich auf",
+      "en": "Build your realm"
+    },
+    {
+      "file": "2-attack",
+      "de": "Jeden Angriff vorher sehen",
+      "en": "See every attack first"
+    },
+    {
+      "file": "3-europe",
+      "full": true,
+      "de": "Europa um 1300",
+      "en": "Europe around 1300"
+    },
+    {
+      "file": "4-diplomacy",
+      "full": true,
+      "de": "Verbünden oder kämpfen",
+      "en": "Ally or fight"
+    },
+    {
+      "file": "5-editor",
+      "full": true,
+      "de": "Eigene Karten gestalten",
+      "en": "Shape your own maps"
+    },
+    {
+      "file": "6-campaign",
+      "full": true,
+      "de": "Erlebe große Feldherrenleben",
+      "en": "Live great commanders’ lives"
+    },
+    {
+      "file": "7-battle",
+      "full": true,
+      "de": "Cannae: Hannibals große Schlacht",
+      "en": "Cannae: Hannibal’s great battle"
+    }
+  ]
+}

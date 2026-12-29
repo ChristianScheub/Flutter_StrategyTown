@@ -74,19 +74,26 @@ void main() {
     return bytes!.buffer.asUint8List();
   }
 
+  // A painter turns to images of the models once the zoom has stood for a quarter of a second of real time. Between two
+  // paints of one comparison that may or may not have passed, so each comparison says which of the two it draws with.
+  ModelPainter painting({required bool images}) => images
+      ? ModelPainter(spriteSettleMs: 0, spriteBudgetUs: 1 << 30, spriteMaxPerFrame: 1 << 20, spriteMaxPixelsPerFrame: 1 << 30)
+      : ModelPainter(spriteSettleMs: 1 << 30);
+
   for (final (name, selected, chosenBuilding) in [
     ('a unit chosen', 'chosen', null),
     ('a city chosen', null, buildings.first.id),
     ('nothing chosen', null, null),
   ]) {
-    for (final zoom in [1.0, 1.8]) {
-      testWidgets('the two layers look like the map painted in one go: $name, zoom $zoom', (tester) async {
+    for (final (zoom, images) in [(1.0, false), (1.0, true), (1.8, false), (1.8, true)]) {
+      testWidgets('the two layers look like the map painted in one go: $name, zoom $zoom${images ? ', from images' : ''}',
+          (tester) async {
         await tester.runAsync(() async {
           final scene = SceneLayout.build(
               field: ground.field, units: units, buildings: buildings, mines: const [Position(x: 12, y: 12)], selectedUnitId: selected);
           final camera = IsoCamera.atTile(10, 10, zoom: zoom, viewport: size);
           final water = WaterEffects.collect(camera.visibleTiles(maxZ: 0, above: 0), ground.tileAt, null);
-          final models = ModelPainter();
+          final models = painting(images: images);
           ScenePainter painter(double t) => ScenePainter(
                 camera: camera,
                 scene: scene,
@@ -104,6 +111,8 @@ void main() {
                 water: water,
                 onError: (e, s) => throw e,
               );
+          // (the first paint finds the camera somewhere new and puts the images off the pixel grid, as while it moves)
+          await pixels((c) => painter(0).paint(c, size));
           for (final t in [0.3, 1.7]) {
             final whole = await pixels((c) => painter(t).paint(c, size));
             final split = SceneSplit();
@@ -119,6 +128,7 @@ void main() {
             expect(differing, 0, reason: 't $t');
             expect(split.objects!.length, lessThan(scene.length), reason: 'something stays in the still image: ${scene.where((o) => !split.objects!.contains(o)).length} of ${scene.length}');
           }
+          expect(models.spriteCount, images ? greaterThan(0) : 0);
           models.dispose();
         });
       });
@@ -129,9 +139,9 @@ void main() {
     await tester.runAsync(() async {
       final scene = SceneLayout.build(
           field: ground.field, units: units, buildings: buildings, mines: const [Position(x: 12, y: 12)]);
-      for (final zoom in [0.5, 1.0, 1.8]) {
+      for (final (zoom, images) in [for (final z in [0.5, 1.0, 1.8]) (z, false), for (final z in [0.5, 1.0, 1.8]) (z, true)]) {
         final camera = IsoCamera.atTile(10, 10, zoom: zoom, viewport: size);
-        final models = ModelPainter();
+        final models = painting(images: images);
         ScenePainter painter(double t) => ScenePainter(
               camera: camera,
               scene: scene,
@@ -148,6 +158,7 @@ void main() {
               clock: _At(t),
               onError: (e, s) => throw e,
             );
+        await pixels((c) => painter(0).paint(c, size));
         final whole = await pixels((c) => painter(1.7).paint(c, size));
         final split = SceneSplit();
         final layers = await pixels((c) {
@@ -158,7 +169,7 @@ void main() {
         for (var i = 0; i < whole.length; i++) {
           if ((whole[i] - layers[i]).abs() > 2) differing++;
         }
-        expect(differing, 0, reason: 'zoom $zoom');
+        expect(differing, 0, reason: 'zoom $zoom, images $images');
         models.dispose();
       }
     });

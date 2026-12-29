@@ -1,3 +1,4 @@
+import '../../rules/air/air_ground.dart';
 import '../../rules/strike_rules.dart';
 import 'dart:math';
 
@@ -160,7 +161,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
 
   static int _tileKey(int x, int y) => (x + 16384) * 32768 + (y + 16384);
 
-  /// The units a shot at the tile ([x], [y]) hits: the ground units of
+  /// The units a shot at the tile ([x], [y]) hits: the units on the ground (aircraft parked on an airfield with them) of
   /// players this tower's owner is at war with (not embarked), by list order.
   List<Unit> stackAt(GameState state, int x, int y, {Set<String> concealed = const {}}) {
     final places = CombatRules.unitPlacesAt(state.units, x, y);
@@ -169,7 +170,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
     final out = <Unit>[];
     for (final i in sorted) {
       final u = state.units[i];
-      if (u.isAir || state.isEmbarked(u.id)) continue;
+      if (u.isAir && !AirGround.isParked(state, u) || state.isEmbarked(u.id)) continue;
       if (concealed.isNotEmpty && concealed.contains(u.id)) continue;
       if (!DiplomacyRules.atWar(state, ownerID, u.ownerID)) continue;
       out.add(u);
@@ -200,7 +201,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
         for (var j = 0; j < places.length; j++) {
           final i = places[j];
           final u = all[i];
-          if (u.isAir) continue;
+          if (u.isAir && !AirGround.isParked(state, u)) continue;
           if (concealed.isNotEmpty && concealed.contains(u.id)) continue;
           final owner = u.ownerID;
           if (!identical(owner, lastOwner)) {

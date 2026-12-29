@@ -8,6 +8,9 @@ abstract final class ObjectiveLibrary {
 
   static void register(String id, Objectives objectives) => _byId[id] = objectives;
 
+  /// The definition of [id], or null when it is not registered: for what is only shown.
+  static Objectives? find(String id) => _byId[id];
+
   /// The definition of [id]; with [stage], that stage must be part of it. Throws a [StateError] otherwise, so that a
   /// mission is never played without its rules.
   static Objectives of(String id, {String? stage}) {
@@ -15,6 +18,17 @@ abstract final class ObjectiveLibrary {
     if (found == null) throw StateError('the mission "$id" is not registered');
     if (stage != null && !found.stages.any((s) => s.id == stage)) throw StateError('the mission "$id" has no stage "$stage"');
     return found;
+  }
+
+  /// The tag under which the mission names the unit [unitId] (see [Objectives.named]), or null.
+  static String? namedTagOf(GameState state, String unitId) {
+    final scenario = state.scenario;
+    final progress = scenario?.objectives;
+    if (progress == null) return null;
+    for (final tag in of(scenario!.id).named) {
+      if (progress.tags[tag]?.contains(unitId) ?? false) return tag;
+    }
+    return null;
   }
 
   /// What is closed to [playerId] in this game, or null (every game that is no mission, and every other side).

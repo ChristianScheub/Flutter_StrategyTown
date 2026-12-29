@@ -97,7 +97,12 @@ class _SceneMapViewState extends State<SceneMapView> {
     // A map that takes over the view of another one (the style was switched) stays where the player looked.
     // (on a change of the quality level the new map is built while the old one still holds the controller)
     final takesOver = controller?.leftView != null || controller?.jumpToPosition != null;
-    if (controller != null) _handover = CameraHandover(controller, _camera, onMove: _moved, reveal: _reveal);
+    if (controller != null) {
+      _handover = CameraHandover(controller, _camera, onMove: _moved, reveal: _reveal, toScreen: (local) {
+        final box = mounted ? context.findRenderObject() : null;
+        return box is RenderBox && box.attached && box.hasSize ? box.localToGlobal(local) : null;
+      });
+    }
     // What is selected already (the settler of a new game, chosen before this map was built) is brought into view; on a
     // switch of the style only out from under the panels, not from where the player has taken the view.
     final map = widget.input.map;
@@ -557,6 +562,10 @@ class _SceneMapViewState extends State<SceneMapView> {
     }
   }
 
+  /// The point on the ground, or on the water, in the middle of the tile [at].
+  vm.Vector3 _onGround(Position at) => vm.Vector3(at.x.toDouble(),
+      math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, at.x.toDouble(), at.y.toDouble())), at.y.toDouble());
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         _camera.setView(box.biggest, widget.input.controlsInsets);
@@ -600,7 +609,17 @@ class _SceneMapViewState extends State<SceneMapView> {
                 child: RepaintBoundary(
                   child: CustomPaint(
                       key: const ValueKey('unit-badges'),
-                      painter: UnitBadgesPainter(camera: _camera, badges: _badges)),
+                      painter: UnitBadgesPainter(
+                          camera: _camera,
+                          badges: _badges,
+                          general: widget.input.map.eventMarks?.general,
+                          places: [for (final p in widget.input.map.signs) (p, _onGround(p.at))],
+                          marks: [
+                            for (final a in widget.input.map.arrivals) _onGround(a.place),
+                            for (final w in widget.input.map.waiting) _onGround(w.place),
+                          ],
+                          textScaler: MediaQuery.textScalerOf(context),
+                          gather: widget.input.map.gather)),
                 ),
               ),
               if (!widget.input.ending)

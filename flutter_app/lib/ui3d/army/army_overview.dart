@@ -88,6 +88,9 @@ enum ArmyNeedKind {
   /// Soldiers in the field without a task.
   readyField,
 
+  /// Aircraft on their bases that can still be given an order.
+  readyAir,
+
   /// Units that can be upgraded now, or only lack the resources.
   upgradeable,
 }
@@ -142,6 +145,9 @@ class ArmyPlace {
 /// field). Worked out from the game state and the app's standing orders; no
 /// unit has to be confirmed or marked by hand.
 class ArmyOverview {
+  /// The game it was read from (for the names a mission gives units).
+  final GameState state;
+
   /// In the order they should be looked at (fronts first).
   final List<ArmyNeed> needs;
 
@@ -159,8 +165,20 @@ class ArmyOverview {
   final int marching;
   final int building;
 
-  /// Without a task in the field, by place; ships and aircraft last.
+  /// Without a task in the field, by place; ships and aircraft away from a base last.
   final List<ArmyPlace> ready;
+
+  /// The aircraft on own bases, one place for each base: all of them, also those a need tells of.
+  final List<ArmyPlace> airBases;
+
+  /// Of [airBases]: told in a need above (in danger or newly trained), so not counted as fine.
+  final int airTold;
+
+  /// How many of [airBases] can still be given an order.
+  final int airReady;
+
+  /// Whether [airBases] is told as a need (one can still fly and the player asked to be reminded).
+  final bool airIsNeed;
 
   /// Whether [ready] is told as a need (the player asked to be reminded).
   final bool readyIsNeed;
@@ -172,6 +190,7 @@ class ArmyOverview {
   final bool atWar;
 
   const ArmyOverview({
+    required this.state,
     required this.needs,
     required this.garrison,
     required this.garrisonNew,
@@ -181,12 +200,17 @@ class ArmyOverview {
     required this.building,
     required this.ready,
     required this.readyIsNeed,
+    required this.airBases,
+    required this.airTold,
+    required this.airReady,
+    required this.airIsNeed,
     required this.total,
     required this.atWar,
   });
 
   int get busy => harvesting + marching + building;
   int get readyCount => ready.fold(0, (n, p) => n + p.units.length);
+  int get airCount => airBases.fold(0, (n, p) => n + p.units.length);
 
   /// Units this close to an own city (in tiles, both ways) count as its
   /// garrison.
@@ -242,10 +266,11 @@ class ArmyOverview {
     final fresh = <Unit>[];
     final garrison = <Unit>[];
     final field = <Unit>[];
+    final air = <Unit>[];
     final upgradeable = <Unit>[];
     var garrisonNew = 0, garrisonShips = 0;
     final hitCache = <Position, bool>{};
-    bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p, stride: MarchService.landFactor(state, e)));
+    bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p, state: state));
 
     for (final u in own) {
       final order = orders[u.id];
@@ -265,7 +290,11 @@ class ArmyOverview {
       }
       // Waits at a rally point as the player wished: nothing to remind of.
       if (waiting.contains(u.id)) continue;
-      if (reminders.idleWorkers && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
+      // An aircraft on its base is told with the base, never as garrison, worker or in the field.
+      final based = AirBases.isBased(u) && AirBases.hasBaseAt(state, me, u.position);
+      // (a unit the mission needs can take no work: it is never one without any)
+      final bound = ObjectiveLibrary.namedTagOf(state, u.id) != null;
+      if (!based && reminders.idleWorkers && !bound && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
         idle.add(u);
         continue;
       }
@@ -274,7 +303,9 @@ class ArmyOverview {
         fresh.add(u);
         continue;
       }
-      if (cities.any((c) => _near(c, u.position, garrisonRange))) {
+      if (based) {
+        air.add(u);
+      } else if (cities.any((c) => _near(c, u.position, garrisonRange))) {
         garrison.add(u);
         if (isNew) garrisonNew++;
         if (u.isNaval) garrisonShips++;
@@ -296,19 +327,32 @@ class ArmyOverview {
       ..._fronts(state, danger, enemies),
       for (final e in stops.entries)
         ?_march(state, e.key, marches[e.key] ?? const [], e.value),
-      if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle), tr('armyOverview:noOrder', args: {'units': armyName(idle)})),
+      if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle, state), tr('armyOverview:noOrder', args: {'units': armyName(idle, state)})),
       if (fresh.isNotEmpty)
         _group(
             ArmyNeedKind.newTroops, fresh, tr('armyOverview:newThisRound', args: {'count': fresh.length}),
-            tr('armyOverview:trainedThisRound', args: {'units': armyName(fresh)})),
-      for (final group in _upgradeGroups(upgradeable)) _upgradeable(group),
+            tr('armyOverview:trainedThisRound', args: {'units': armyName(fresh, state)})),
+      for (final group in _upgradeGroups(upgradeable)) _upgradeable(group, state),
     ];
-    final ready = _places(field);
-    if (reminders.readyField && field.isNotEmpty) {
-      needs.add(_group(ArmyNeedKind.readyField, field, tr('armyOverview:readyInField', args: {'count': field.length}),
-          tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(field)})));
+    final ready = _places(state, field);
+    final free = [for (final u in field) if (ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
+    if (reminders.readyField && free.isNotEmpty) {
+      needs.add(_group(ArmyNeedKind.readyField, free, tr('armyOverview:readyInField', args: {'count': free.length}),
+          tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(free, state)})));
+    }
+    bool canFly(Unit u) => u.actionsLeft > 0 && AirPatrols.of(state, u) == null;
+    // The row has every aircraft on a base; the reminder leaves out what a need above has told already.
+    final allAir = [for (final u in own) if (AirBases.isBased(u) && AirBases.hasBaseAt(state, me, u.position)) u];
+    final airBases = _airBases(state, allAir);
+    final freeFlyers = [for (final u in air) if (canFly(u) && ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
+    final airIsNeed = reminders.readyField && freeFlyers.isNotEmpty;
+    if (airIsNeed) {
+      // (the view goes to the base where most can still fly)
+      needs.add(_group(ArmyNeedKind.readyAir, freeFlyers, tr('armyOverview:airReady', args: {'count': freeFlyers.length}),
+          armyName(freeFlyers, state)));
     }
     return ArmyOverview(
+      state: state,
       needs: needs,
       garrison: garrison,
       garrisonNew: garrisonNew,
@@ -317,13 +361,17 @@ class ArmyOverview {
       marching: marching,
       building: building,
       ready: ready,
-      readyIsNeed: reminders.readyField && field.isNotEmpty,
+      readyIsNeed: reminders.readyField && free.isNotEmpty,
+      airBases: airBases,
+      airTold: allAir.length - air.length,
+      airReady: allAir.where(canFly).length,
+      airIsNeed: airIsNeed,
       total: own.length,
       atWar: atWar,
     );
   }
 
-  static ArmyNeed _upgradeable(List<Unit> units) {
+  static ArmyNeed _upgradeable(List<Unit> units, GameState state) {
     final next = UnitSpecs.of(units.first.type).successor!;
     final costs = UnitUpgradeRules.price(units.first.type, next);
     final costText = costs.entries.map((e) => '${e.value * units.length} ${e.key.wordIn(null)}').join(tr('armyOverview:costAnd'));
@@ -334,7 +382,7 @@ class ArmyOverview {
           'to': troopName(next, units.length),
           'cost': costText,
         }),
-        tr('armyOverview:upgradeAvailable', args: {'units': armyName(units)}));
+        tr('armyOverview:upgradeAvailable', args: {'units': armyName(units, state)}));
   }
 
   static List<List<Unit>> _upgradeGroups(List<Unit> units) {
@@ -376,7 +424,7 @@ class ArmyOverview {
       if (own.any((u) => u.position == c.position && u.isCombatUnit)) continue;
       Unit? threat;
       for (final e in enemies) {
-        if (!e.canCapture || !MarchService.canHit(e, c.position, stride: MarchService.landFactor(state, e))) continue;
+        if (!e.canCapture || !MarchService.canHit(e, c.position, state: state)) continue;
         if (threat == null || e.position.manhattanDistance(c.position) < threat.position.manhattanDistance(c.position)) {
           threat = e;
         }
@@ -392,7 +440,7 @@ class ArmyOverview {
         }
       }
       final d = threat.position.manhattanDistance(c.position);
-      final route = guard == null ? null : PathFinder.path(state, guard, c.position, maxNodes: 3000);
+      final route = guard == null ? null : AutoTravelService.routeFor(state, guard, c.position, maxNodes: 3000);
       final rounds = guard == null || route == null
           ? null
           // The turns after this one.
@@ -425,7 +473,7 @@ class ArmyOverview {
       final tiles = {for (final u in c) u.position};
       final stacks = {
         for (final e in enemies)
-          if (tiles.any((p) => MarchService.canHit(e, p, stride: MarchService.landFactor(state, e)))) e.position,
+          if (tiles.any((p) => MarchService.canHit(e, p, state: state))) e.position,
       };
       final (focus, type) = _focus(c);
       var mine = 0.0, theirs = 0.0;
@@ -443,7 +491,7 @@ class ArmyOverview {
         ArmyNeedKind.front,
         tr('armyOverview:front', count: c.length, args: {'city': nearestCityName(state, state.currentPlayerId, focus)}),
         [
-          armyName(c),
+          armyName(c, state),
           if (stacks.isNotEmpty) tr('armyOverview:frontStacks', count: stacks.length),
           if (towers > 0) tr('armyOverview:frontTowers', count: towers),
         ].join(' · '),
@@ -462,15 +510,15 @@ class ArmyOverview {
     ];
     if (units.isEmpty) return null;
     final (focus, type) = _focus(units);
-    return ArmyNeed(ArmyNeedKind.march, tr('armyOverview:marchStopped', args: {'units': armyName(units)}), stop.reason, focus, type,
+    return ArmyNeed(ArmyNeedKind.march, tr('armyOverview:marchStopped', args: {'units': armyName(units, state)}), stop.reason, focus, type,
         [for (final u in units) u.id],
         group: group);
   }
 
-  static String _idleTitle(List<Unit> idle) {
+  static String _idleTitle(List<Unit> idle, GameState state) {
     final kinds = {for (final u in idle) u.type};
     return kinds.length == 1
-        ? tr('armyOverview:unitIdle', args: {'count': idle.length, 'unit': troopName(kinds.first, idle.length)})
+        ? tr('armyOverview:unitIdle', args: {'count': idle.length, 'unit': nameOfUnits(null, state, kinds.first, idle, count: idle.length)})
         : tr('armyOverview:workersIdle', args: {'count': idle.length});
   }
 
@@ -523,8 +571,8 @@ class ArmyOverview {
   }
 
   /// Ready units by place: land units near each other, then ships and
-  /// aircraft together.
-  static List<ArmyPlace> _places(List<Unit> field) {
+  /// aircraft away from a base together.
+  static List<ArmyPlace> _places(GameState state, List<Unit> field) {
     final land = [
       for (final u in field)
         if (!u.isNaval && !u.isAir) u
@@ -544,5 +592,29 @@ class ArmyOverview {
     }
     return out;
   }
-}
 
+  /// The aircraft [air] by the base they stand on.
+  static List<ArmyPlace> _airBases(GameState state, List<Unit> air) {
+    final me = state.currentPlayerId;
+    final bases = <Position, List<Unit>>{};
+    for (final u in air) {
+      (bases[u.position] ??= []).add(u);
+    }
+    final names = {
+      for (final at in bases.keys)
+        at: AirBases.airfieldAt(state, me, at) != null
+            ? tr('armyOverview:airfieldNear', args: {'city': nearestCityName(state, me, at)})
+            : tr('armyOverview:onCarrier'),
+    };
+    // (two bases of one name are told apart by a number)
+    final seen = <String, int>{};
+    final out = <ArmyPlace>[];
+    for (final e in bases.entries) {
+      final name = names[e.key]!;
+      final same = names.values.where((n) => n == name).length;
+      final number = seen[name] = (seen[name] ?? 0) + 1;
+      out.add(ArmyPlace(same > 1 ? '$name $number' : name, e.key, e.value));
+    }
+    return out;
+  }
+}

@@ -1,3 +1,6 @@
+import '../commands/command_executor.dart';
+import '../commands/game_command.dart';
+import '../rules/air/air_orders.dart';
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
@@ -137,6 +140,7 @@ class TurnOrchestrator {
     var current = state;
     for (var i = 0; i < ids.length; i++) {
       final id = ids[(start + i) % ids.length];
+      current = _beginTurn(current, id);
       final session = AgentSession(current, id);
       // A scripted side of a mission has no memory: it is not kept among the agents.
       final role = current.scenario?.seats[id];
@@ -153,6 +157,10 @@ class TurnOrchestrator {
     }
   }
 
+  /// The patrols and reveals of [id] end as its turn begins (a command, so that a replay ends them here too).
+  GameState _beginTurn(GameState state, String id) =>
+      AirOrders.hasSomethingToEnd(state, id) ? executeCommand(state, BeginTurn(id)).state : state;
+
   /// The profile each side played by [playPlayer] was last given.
   final Map<String, AiProfile> _sides = {};
 
@@ -166,7 +174,9 @@ class TurnOrchestrator {
       _sides[playerId] = profile;
       setPlayerProfile(playerId, profile);
     }
-    final session = AgentSession(state, playerId);
+    // A person's turn began with the round: handing the side over must not end the patrols they just ordered.
+    final begun = state.playerManager.getPlayer(playerId)?.isAI ?? false ? _beginTurn(state, playerId) : state;
+    final session = AgentSession(begun, playerId);
     try {
       _agents.putIfAbsent(playerId, () => _agentFactory(playerId)).playTurn(session);
     } catch (e, st) {

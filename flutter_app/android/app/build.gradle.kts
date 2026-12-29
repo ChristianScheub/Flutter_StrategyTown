@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "de.scheub.strategytown"
+        applicationId = "de.scheub.rivalburg"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -71,6 +71,11 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    // Google Play's age signals (AgeSignal.kt).
+    implementation("com.google.android.play:age-signals:0.0.6")
 }
 
 flutter {

@@ -1,4 +1,4 @@
-# StrategyTown im Apple App Store: Datenschutz und Händlerstatus
+# Rivalburg im Apple App Store: Datenschutz und Händlerstatus
 
 Stand: 25. Dezember 2026. Apples Regeln ändern sich: vor dem Veröffentlichen die verlinkten Seiten ansehen. Hier steht
 nur, was für App Store Connect zum Datenschutz und zum Händlerstatus zu tun ist, nicht der ganze Release.
@@ -20,10 +20,13 @@ veröffentlichen („Publish“).
 Warum: Apple zählt als „Erhebung“ nur, was das Gerät so verlässt, dass wir oder Dritte darauf zugreifen können; was nur
 auf dem Gerät verarbeitet wird, muss nicht angegeben werden, Daten, die Apple selbst erhebt, auch nicht
 ([App privacy details](https://developer.apple.com/app-store/app-privacy-details/)). Der Code der App und von
-`packages/` ruft nichts im Netz auf, und unter den iOS-Pods sind nur Flutter, `path_provider` und
-`shared_preferences`. Wer selbst über Apple-Dienste Daten über die App erhebt, muss das angeben; die App ruft keine
+`packages/` ruft selbst nichts im Netz auf; unter den iOS-Pods sind nur Flutter, `path_provider`,
+`shared_preferences`, `audioplayers` (spielt die mitgelieferte Musik) und `in_app_purchase` (StoreKit). Den Kauf wickelt Apple ab, der Kaufstatus bleibt auf dem Gerät
+(Anlegen: [monetarisierung.md](monetarisierung.md)). Wer selbst über Apple-Dienste Daten über die App erhebt, muss das angeben; die App ruft keine
 solchen Dienste auf. Statistiken und Absturzberichte, die Apple im Store zeigt, nutzen wir, wie es die Erklärung unter
-„Kauf und Download“ sagt.
+„Kauf, Download und Altersabfrage“ sagt.
+
+Die Altersabfrage beim Start und was dafür im Apple-Konto zu tun ist: [altersabfrage.md](altersabfrage.md).
 
 **Gilt nur, solange das so bleibt.** Kommt Online-Mehrspieler, eigene Absturzberichte, Analyse oder ein weiteres SDK
 dazu, sind die Angaben und die Datenschutzerklärung neu zu prüfen.
@@ -34,6 +37,15 @@ Angeben unter Business → Agreements → Compliance → „Digital Services Act
 Compliance“ ([Hilfe](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)).
 Bei Händlern zeigt Apple auf der Produktseite in der EU Anschrift (oder Postfach), Telefonnummer und E-Mail-Adresse. Ob
 du Händler bist, entscheidest du selbst.
+
+## Review-Notizen: Entwicklermodus (Richtlinie 2.3.1)
+
+Die App hat eine versteckte Funktion. Apple erlaubt das nur, wenn sie in den Review-Notizen der Version steht (App
+Store Connect → Version → „App Review Information“ → „Notes“), sonst droht Ablehnung. Vorschlag:
+
+„Developer mode: on the start screen tap ⓘ, open ‘Legal notice’ and tap ‘English’ ten times. ‘Dev Mode’ appears on the
+start screen; in a game, ‘More’ then also shows the recording of the game and the player management. Ten more taps turn
+it off. It unlocks no paid content.“
 
 ## Offen: Namen anderer Plattformen (Richtlinie 2.3.10)
 

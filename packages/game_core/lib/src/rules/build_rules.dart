@@ -1,4 +1,5 @@
 import 'capital_rules.dart';
+import 'objectives/objective_library.dart';
 import 'strike_rules.dart';
 import '../models/list_changes.dart';
 import '../models/buildings/barracks.dart';
@@ -38,7 +39,9 @@ import '../models/units/unit.dart';
 import '../models/units/unit_abilities.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'air/air_bases.dart';
 import 'city_area.dart';
+import 'city_names.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 
@@ -337,6 +340,7 @@ class BuildRules {
     for (var l = 1; l < level; l++) {
       built = built.upgrade();
     }
+    if (b is CityCenter) built = (built as CityCenter).copyWith(cityName: b.cityName);
     final share = b.maxHealth <= 0 ? 1.0 : b.currentHealth / b.maxHealth;
     return built.copyWith(currentHealth: (built.maxHealth * share).round().clamp(1, built.maxHealth));
   }
@@ -378,6 +382,7 @@ class BuildRules {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (ObjectiveLibrary.namedTagOf(state, unit.id) != null) return ActionResult.fail(state, ActionError.missionLocked);
     if (unit is! SettlerCapable || !(unit as SettlerCapable).canFoundCity()) {
       return ActionResult.fail(state, ActionError.cannotFoundCity);
     }
@@ -385,12 +390,15 @@ class BuildRules {
     if (siteError != null) return ActionResult.fail(state, siteError);
     final tile = state.map.getTile(unit.position);
 
-    final city = state.createBuilding(BuildingType.cityCenter, unit.position,
+    // The cities that stand keep their names, the new one takes one of those left; a start names all its cities at its end.
+    final base = setup ? state : CityNames.assign(state);
+    var city = base.createBuilding(BuildingType.cityCenter, unit.position,
         ownerID: unit.ownerID);
-    final next = state.copyWith(
-      map: state.map.withTile(tile.copyWith(hasBuilding: true)),
-      units: state.units.where((u) => u.id != unit.id).toList(),
-      buildings: withAdded<Building>(state.buildings, city),
+    if (!setup) city = CityNames.named(base, city as CityCenter);
+    final next = base.copyWith(
+      map: base.map.withTile(tile.copyWith(hasBuilding: true)),
+      units: base.units.where((u) => u.id != unit.id).toList(),
+      buildings: withAdded<Building>(base.buildings, city),
     );
     return ActionResult.ok(ScoreService.addCityFoundationPoints(
         CapitalRules.firstCapital(next, unit.ownerID, city.id), unit.ownerID));
@@ -404,6 +412,7 @@ class BuildRules {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (ObjectiveLibrary.namedTagOf(state, unit.id) != null) return ActionResult.fail(state, ActionError.missionLocked);
     if (!spec.unitMatches(unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
 
     if (_onlyOnce(state, playerId, type)) {
@@ -486,12 +495,14 @@ class BuildRules {
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
-    final building = ResearchRules.shapeNewBuilding(
-        state, playerId, state.createBuilding(type, position, ownerID: playerId));
-    final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
+    final base = type == BuildingType.cityCenter ? CityNames.assign(state) : state;
+    var building = ResearchRules.shapeNewBuilding(
+        base, playerId, base.createBuilding(type, position, ownerID: playerId));
+    if (building is CityCenter) building = CityNames.named(base, building);
+    final paid = base.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
-      map: state.map.withTile(tile.copyWith(hasBuilding: true)),
-      buildings: withAdded<Building>(state.buildings, building),
+      map: base.map.withTile(tile.copyWith(hasBuilding: true)),
+      buildings: withAdded<Building>(base.buildings, building),
     );
     // A city placed this way is a city like a founded one.
     final named = type == BuildingType.cityCenter ? CapitalRules.firstCapital(next, playerId, building.id) : next;
@@ -651,6 +662,10 @@ class BuildRules {
     if (building.ownerID != playerId) return ActionResult.fail(state, ActionError.notOwner);
     final forbidden = CapitalRules.demolishError(state, playerId, building);
     if (forbidden != null) return ActionResult.fail(state, forbidden);
+    // An airfield with aircraft on it stays until they are moved.
+    if (building.type == BuildingType.airfield && AirBases.aircraftAt(state, playerId, building.position).isNotEmpty) {
+      return ActionResult.fail(state, ActionError.aircraftAboard);
+    }
     final gone = StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
     final units = gone.units.map((u) => u.id == unit.id ? u.spent() : u).toList();
     return ActionResult.ok(gone.copyWith(units: units));

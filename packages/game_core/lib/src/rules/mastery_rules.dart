@@ -8,6 +8,7 @@ import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'air/air_flight.dart';
 import 'era_rules.dart';
 import 'research_rules.dart';
 
@@ -422,13 +423,15 @@ class MasteryRules {
       MasteryLine.siege => '$pc attack and health of $who units, $pc damage against buildings',
       // Every second level of the navy line also gives every carrier one more hangar seat (6.2.9, K-23).
       MasteryLine.navy when level.isEven => '$pc attack and health of $who units, +1 hangar seat per carrier',
+      MasteryLine.air when level.isEven && level ~/ 2 <= AirFlight.maxMasteryBonus =>
+        '$pc attack and health of $who units, radius +1',
       _ => '$pc attack and health of $who units',
     };
   }
 
   /// The hangar seats that the navy mastery of [research] adds to every carrier: one for every two levels of the navy line (level 2: 1, level 10: 5,
   /// level 30: 15). **Derived from the level**, never stored, so a lost library takes nothing away (mastery is kept, `ResearchRules.advance`) and no
-  /// `MasteryEffect` field is needed. The carrier has `UnitSpec.hangar` seats of its own: `AirRules.carrierSeats` (arsenal concept 6.2.9, D-30,
+  /// `MasteryEffect` field is needed. The carrier has `UnitSpec.hangar` seats of its own: `AirRules.seatsOf` (arsenal concept 6.2.9, D-30,
   /// D-36 answer 3).
   static int hangarBonus(PlayerResearch research) => research.levelOf(MasteryLine.navy) ~/ 2;
 

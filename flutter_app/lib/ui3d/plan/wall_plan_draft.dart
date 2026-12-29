@@ -26,6 +26,9 @@ class WallPlanView {
   /// Buildings of the city plan (the autopilot's): shown dashed, to take over.
   final List<(BuildingType, Position)> cityJobs;
 
+  /// The tiles other blueprints have taken, with the architect's tag.
+  final Map<Position, String> others;
+
   /// The numbers of the architects, on the tiles they stand on.
   final Map<Position, String> tags;
 
@@ -37,9 +40,10 @@ class WallPlanView {
       this.labels,
       this.buildings = const [],
       this.cityJobs = const [],
+      this.others = const {},
       this.tags = const {}});
 
-  bool get isEmpty => tiles.isEmpty && buildings.isEmpty && cityJobs.isEmpty && tags.isEmpty;
+  bool get isEmpty => tiles.isEmpty && buildings.isEmpty && cityJobs.isEmpty && others.isEmpty && tags.isEmpty;
 
   /// The view of [tiles] with walls numbered in their order.
   factory WallPlanView.of(List<PlanTile> tiles, {Position? next, bool draft = false}) {
@@ -61,6 +65,7 @@ class WallPlanView {
       mapEquals(other.labels, labels) &&
       listEquals(other.buildings, buildings) &&
       listEquals(other.cityJobs, cityJobs) &&
+      mapEquals(other.others, others) &&
       mapEquals(other.tags, tags);
 
   @override

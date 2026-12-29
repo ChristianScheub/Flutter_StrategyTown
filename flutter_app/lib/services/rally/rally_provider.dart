@@ -9,22 +9,16 @@ import '../autopilot/hub_provider.dart';
 import '../autopilot/hub_settings.dart';
 import '../autopilot/settler_provider.dart';
 import '../blueprint/blueprint_runner.dart';
+import '../known_game.dart';
 import 'rally_runner.dart';
 
 /// The human player's rally points.
 final ChangeNotifierProvider<RallyRunner> rallyProvider = ChangeNotifierProvider<RallyRunner>((ref) {
   final harvest = ref.read(autoHarvestProvider);
   // With fog of war a point is judged by what the player knows of the map, as the orders are (the way there included).
-  GameState? real, known;
+  final known = KnownGame();
   final runner = RallyRunner(
-    read: () {
-      final state = ref.read(gameStateProvider);
-      if (!identical(state, real)) {
-        real = state;
-        known = Perception.of(state, state.currentPlayerId);
-      }
-      return known!;
-    },
+    read: () => known.of(ref.read(gameStateProvider)),
     trainedIn: () => switch (ref.read(gameStateProvider.notifier).commandBeingApplied) {
       final TrainUnit c => c.buildingId,
       _ => null,

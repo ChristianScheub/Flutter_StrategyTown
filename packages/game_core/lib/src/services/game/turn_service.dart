@@ -1,14 +1,16 @@
+import '../../rules/air/air_losses.dart';
 import '../../rules/objectives/objective_rules.dart';
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
+import 'package:game_core/src/rules/air/air_defence.dart';
+import 'package:game_core/src/rules/air/air_orders.dart';
 import 'package:game_core/src/rules/capital_rules.dart';
 import 'package:game_core/src/rules/research_rules.dart';
 import 'package:game_core/src/rules/fog_of_war.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
-import 'package:game_core/src/models/buildings/flak_tower.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/round_stats.dart';
 import 'package:game_core/src/services/stats_service.dart';
@@ -98,7 +100,8 @@ class TurnService extends BaseGameService {
   /// always gives the same result, which a replay relies on.
   static GameState finishRound(GameState state, {bool recordRound = false}) {
     if (recordRound) GameRecorder.active?.endRound(state);
-    var next = _processTowerAttacks(state).cleanedCargo();
+    // A base that falls to the towers is settled at once: the air rules of the new round must not see it without one.
+    var next = AirLosses.settle(state, _processTowerAttacks(state).cleanedCargo());
     final afterTowers = next;
     // For the event log only: the units that desert for want of food are told
     // as such, not as kills (the state is the same with or without the log).
@@ -109,13 +112,22 @@ class TurnService extends BaseGameService {
       // Countdowns that are over hand their realm on before the players who
       // are out are removed (see [CapitalRules]).
       next = CapitalRules.endOfRound(next, next.nextTurn()).withoutEliminatedAssets();
+      next = AirLosses.settle(afterTowers, next);
+      next = AirOrders.prunePatrols(next);
     } finally {
       UpkeepRules.deserterLog = null;
     }
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)', starved: deserters);
-    if (mission) next = ObjectiveRules.endOfRound(state, next, starved: deserters!);
+    if (mission) next = AirLosses.settle(next, ObjectiveRules.endOfRound(state, next, starved: deserters!));
+    next = AirLosses.spentAfterRoundEnd(state, next);
     // With fog of war every player remembers what it sees at the round's end.
-    return withRoundStats(FogRules.endOfRound(next, round: state.turn), state.turn);
+    var seen = FogRules.endOfRound(next, round: state.turn);
+    // The next turn of a person begins with the new round, after what its scouts saw was remembered; a computer
+    // player's begins as it is moved (its patrols have to last through the turn of the people).
+    for (final player in seen.playerManager.allPlayers) {
+      if (!player.isAI) seen = AirOrders.beginTurn(seen, player.id);
+    }
+    return withRoundStats(seen, state.turn);
   }
 
   /// [state] with the statistics of the round [round] that just ended added
@@ -146,11 +158,6 @@ class TurnService extends BaseGameService {
         updated = tower.performAutoAttack(updated,
             rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
         GameEventLog.recordChanges(before, updated, 'fortress ${building.ownerID} L${building.level}');
-      } else if (building is FlakTower) {
-        final before = updated;
-        updated = building.performAutoAttack(updated,
-            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
-        GameEventLog.recordChanges(before, updated, 'flak tower ${building.ownerID} L${building.level}');
       } else if (building.type == BuildingType.defensiveTower) {
         final before = updated;
         updated = (building as DefensiveTower).performAutoAttack(updated,
@@ -158,6 +165,10 @@ class TurnService extends BaseGameService {
         GameEventLog.recordChanges(before, updated, 'tower ${building.ownerID} L${building.level}');
       }
     }
+    // Flak, airfield flak and the units built for it fire the shots they have left.
+    final before = updated;
+    updated = AirDefence.endOfRound(updated);
+    GameEventLog.recordChanges(before, updated, 'air defence');
     return updated;
   }
 }

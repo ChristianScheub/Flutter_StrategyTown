@@ -14,14 +14,14 @@ name: iOS IPA
 #                                   (openssl base64 -in cert.p12 | tr -d '\n')
 # IOS_CERTIFICATE_PASSWORD        — password of the .p12
 # IOS_PROVISIONING_PROFILE_BASE64 — provisioning profile (.mobileprovision), base64
-# IOS_PROVISIONING_PROFILE_NAME   — the profile's name (e.g. "StrategyTown AppStore")
+# IOS_PROVISIONING_PROFILE_NAME   — the profile's name (e.g. "Rivalburg AppStore")
 # APPLE_TEAM_ID                   — 10-character Apple Developer team ID
 # ASC_API_KEY_BASE64              — App Store Connect API key (.p8), base64 (TestFlight)
 # ASC_API_KEY_ID                  — its key ID
 # ASC_API_ISSUER_ID               — its issuer ID
 # Optional repository variable IOS_EXPORT_METHOD: app-store-connect (default),
 # ad-hoc, release-testing, enterprise or debugging.
-# Bundle identifier: de.scheub.strategytown
+# Bundle identifier: de.scheub.rivalburg
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
@@ -46,7 +46,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  BUNDLE_ID: de.scheub.strategytown
+  BUNDLE_ID: de.scheub.rivalburg
 
 jobs:
   ipa:
@@ -79,7 +79,8 @@ jobs:
         run: |
           if [ -n "$P12" ] && [ -n "$PROFILE" ] && [ -n "$TEAM" ]; then
             echo "IOS_SIGNED=true" >> "$GITHUB_ENV"
-            [ -n "$ASC_KEY" ] && echo "IOS_UPLOAD=true" >> "$GITHUB_ENV"
+            # (an "&&" here would end the step with an error when only the upload key is missing)
+            if [ -n "$ASC_KEY" ]; then echo "IOS_UPLOAD=true" >> "$GITHUB_ENV"; fi
           else
             echo "::notice::No iOS signing secrets: building an unsigned IPA."
             echo "IOS_SIGNED=false" >> "$GITHUB_ENV"
@@ -95,6 +96,7 @@ jobs:
         working-directory: flutter_app
         run: |
           flutter build ios --release --no-codesign \
+            --dart-define=STORE_BUILD=true \
             --build-name "$VERSION_NAME" \
             --build-number "$BUILD_NUMBER"
           rm -rf Payload && mkdir Payload
@@ -201,6 +203,7 @@ jobs:
         working-directory: flutter_app
         run: |
           flutter build ipa --release \
+            --dart-define=STORE_BUILD=true \
             --build-name "$VERSION_NAME" \
             --build-number "$BUILD_NUMBER" \
             --export-options-plist "$RUNNER_TEMP/ExportOptions.plist"

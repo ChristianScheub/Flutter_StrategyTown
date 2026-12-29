@@ -4,6 +4,7 @@ import '../../l10n/app_texts.dart';
 import '../../utils/unit_names.dart';
 import '../hud/building_fall.dart';
 import '../../l10n/engine_texts.dart';
+import '../hud/combat_3d.dart' show Clash;
 
 export '../../utils/unit_names.dart' show troopName;
 
@@ -99,6 +100,12 @@ class TroopAttack {
   /// How many units of the troop were asked to attack.
   final int asked;
 
+  /// The units that walk first, with the move that takes them to where they can hit from (see [approach]).
+  final Map<String, MoveUnit> moves;
+
+  /// How many of the units asked cannot hit the target this turn, also not after walking ([approach] only).
+  final int unreached;
+
   /// The opponent's units on the tile, by kind: before and after.
   final Map<UnitType, int> before;
   final Map<UnitType, int> after;
@@ -122,6 +129,9 @@ class TroopAttack {
   /// The owner of what stands on the tile.
   final String? defender;
 
+  /// The first unit on the tile, or else the building there.
+  final String? targetId;
+
   final GameState result;
 
   const TroopAttack._({
@@ -129,6 +139,8 @@ class TroopAttack {
     required this.player,
     required this.attackers,
     required this.asked,
+    this.moves = const {},
+    this.unreached = 0,
     required this.before,
     required this.after,
     required this.healthBefore,
@@ -142,6 +154,7 @@ class TroopAttack {
     required this.breachAfter,
     required this.captureFacts,
     required this.defender,
+    required this.targetId,
     required this.result,
   });
 
@@ -149,11 +162,6 @@ class TroopAttack {
   /// them.
   static TroopAttack plan(GameState state, List<Unit> units, Position target) {
     final player = state.currentPlayerId;
-    final building = CombatRules.hostileBuildingAt(state, player, target);
-    final hostile = [
-      for (final u in state.units)
-        if (u.position == target && DiplomacyRules.atWar(state, player, u.ownerID) && !state.isEmbarked(u.id)) u,
-    ];
     var s = state;
     final used = <String>[];
     for (final unit in units) {
@@ -164,14 +172,116 @@ class TroopAttack {
       s = r.state;
       used.add(now.id);
     }
+    return _outcome(state, s, target, attackers: used, asked: units.length);
+  }
+
+  /// [units] strike [target] together from several tiles: those that can hit it
+  /// from where they stand do, the others first walk to a tile they can hit it
+  /// from. Ranged fighters go first and melee fighters last, so that a melee
+  /// unit is the one that takes what falls. Nobody walks when those in place
+  /// are enough, and once nothing is left to hit the rest stays where it is.
+  static TroopAttack approach(GameState state, List<Unit> units, Position target) {
+    bool ranged(Unit u) => (u.combatCapability?.attackRange ?? 1) > 1;
+    int rank(Unit u) => (ranged(u) ? 0 : 2) + (CombatRules.canAttack(state, u, target) ? 0 : 1);
+    final order = [...units]..sort((a, b) {
+        final byRank = rank(a).compareTo(rank(b));
+        if (byRank != 0) return byRank;
+        final byWay = a.position.manhattanDistance(target).compareTo(b.position.manhattanDistance(target));
+        return byWay != 0 ? byWay : a.id.compareTo(b.id);
+      });
+    var (used, s, moves) = _strike(state, order, target, walk: false);
+    if (used.isEmpty || _left(s, state.currentPlayerId, target)) {
+      (used, s, moves) = _strike(state, order, target, walk: true);
+    }
+    // With nothing left to hit, one that could have struck is not needed: it stays ready. Else it cannot reach it.
+    final left = _left(s, state.currentPlayerId, target);
+    final unreached = order.where((u) => !used.contains(u.id) && (left || !_couldStrike(state, u, target))).length;
+    return _outcome(state, s, target, attackers: used, asked: units.length, moves: moves, unreached: unreached);
+  }
+
+  /// Who strikes (in order), the state after it, and who walks first.
+  static (List<String>, GameState, Map<String, MoveUnit>) _strike(
+      GameState state, List<Unit> order, Position target, {required bool walk}) {
+    final player = state.currentPlayerId;
+    var s = state;
+    final used = <String>[];
+    final moves = <String, MoveUnit>{};
+    for (final unit in order) {
+      var now = GameState.unitById(s.units, unit.id);
+      if (now == null) continue;
+      var from = s;
+      MoveUnit? move;
+      if (walk && _left(s, player, target) && !CombatRules.canAttack(s, now, target)) {
+        final way = _approachStep(s, now, target);
+        if (way != null) {
+          move = way.$1;
+          from = way.$2;
+          now = GameState.unitById(from.units, unit.id)!;
+        }
+      }
+      if (!CombatRules.canAttack(from, now, target)) continue;
+      final r = CombatRules.attack(from, player, now.id, target);
+      if (!r.ok) continue;
+      s = r.state;
+      used.add(now.id);
+      if (move != null) moves[now.id] = move;
+    }
+    return (used, s, moves);
+  }
+
+  /// Whether anything of an enemy is left on [target].
+  static bool _left(GameState state, String player, Position target) =>
+      CombatRules.hostileBuildingAt(state, player, target) != null ||
+      state.units.any((u) => u.position == target && DiplomacyRules.atWar(state, player, u.ownerID) && !state.isEmbarked(u.id));
+
+  static bool _couldStrike(GameState state, Unit unit, Position target) =>
+      CombatRules.canAttack(state, unit, target) || _approachStep(state, unit, target) != null;
+
+  /// The move that takes [unit] to a tile it can hit [target] from, with the
+  /// state after it: a tile as far from the target as its reach allows, then
+  /// the shortest walk. Null when there is none.
+  static (MoveUnit, GameState)? _approachStep(GameState state, Unit unit, Position target) {
+    final range = unit.combatCapability?.attackRange ?? 0;
+    if (!unit.canMove || !unit.canAct) return null;
+    final tiles = [
+      for (final p in MovementRules.validMoves(state, unit))
+        if (p != target && p.manhattanDistance(target) <= range) p,
+    ]..sort((a, b) {
+        final byReach = b.manhattanDistance(target).compareTo(a.manhattanDistance(target));
+        if (byReach != 0) return byReach;
+        final byWay = unit.position.manhattanDistance(a).compareTo(unit.position.manhattanDistance(b));
+        if (byWay != 0) return byWay;
+        return a.x != b.x ? a.x.compareTo(b.x) : a.y.compareTo(b.y);
+      });
+    for (final to in tiles) {
+      final command = MoveUnit(unit.ownerID, unit.id, to, covert: MovementRules.continuesCovertly(state, unit));
+      final r = MovementRules.moveUnit(state, unit.ownerID, unit.id, to, covert: command.covert);
+      if (!r.ok) continue;
+      final moved = GameState.unitById(r.state.units, unit.id);
+      if (moved != null && moved.position == to && CombatRules.canAttack(r.state, moved, target)) return (command, r.state);
+    }
+    return null;
+  }
+
+  /// What came of [attackers] striking [target]: [state] before, [s] after.
+  static TroopAttack _outcome(GameState state, GameState s, Position target,
+      {required List<String> attackers, required int asked, Map<String, MoveUnit> moves = const {}, int unreached = 0}) {
+    final player = state.currentPlayerId;
+    final building = CombatRules.hostileBuildingAt(state, player, target);
+    final hostile = [
+      for (final u in state.units)
+        if (u.position == target && DiplomacyRules.atWar(state, player, u.ownerID) && !state.isEmbarked(u.id)) u,
+    ];
     final ids = {for (final u in hostile) u.id};
     final left = [for (final u in s.units) if (ids.contains(u.id)) u];
     final afterBuilding = building == null ? null : s.buildings.where((b) => b.id == building.id).firstOrNull;
     return TroopAttack._(
       target: target,
       player: player,
-      attackers: used,
-      asked: units.length,
+      attackers: attackers,
+      asked: asked,
+      moves: moves,
+      unreached: unreached,
       before: _byType(hostile),
       after: _byType(left),
       healthBefore: hostile.fold(0, (sum, u) => sum + u.currentHealth),
@@ -193,6 +303,7 @@ class TroopAttack {
           ? BuildingFall.captureFacts(state, building, player)
           : const [],
       defender: hostile.firstOrNull?.ownerID ?? building?.ownerID,
+      targetId: hostile.firstOrNull?.id ?? building?.id,
       result: s,
     );
   }
@@ -240,11 +351,20 @@ class TroopAttack {
 
   bool get possible => attackers.isNotEmpty;
 
+  /// Whether [card] shows this very attack: one thing was attacked (a single unit, or a building with no units on it) by
+  /// units of one kind, and that thing is what the card shows (splash may show a neighbour).
+  bool toldBy(Clash card) =>
+      unitsBefore + (building == null ? 0 : 1) == 1 &&
+      card.defenderId == targetId &&
+      {for (final id in attackers) GameState.unitById(result.units, id)?.type}.length == 1;
+
   /// The same attackers with the same outcome as [other].
   bool sameOutcome(TroopAttack other) =>
       target == other.target &&
       attackers.length == other.attackers.length &&
       attackers.indexed.every((e) => other.attackers[e.$1] == e.$2) &&
+      moves.length == other.moves.length &&
+      moves.entries.every((e) => other.moves[e.key]?.target == e.value.target) &&
       healthAfter == other.healthAfter &&
       unitsAfter == other.unitsAfter &&
       buildingHealthAfter == other.buildingHealthAfter &&
@@ -303,12 +423,14 @@ class TroopAttack {
     return tr('troopAttack:countUnits', args: {'count': unitsBefore});
   }
 
-  /// Gives the orders through [dispatch], one attack per unit, in the planned
-  /// order. Stops at the first one the game refuses (then the state is no
-  /// longer the one planned for). Returns how many were carried out.
+  /// Gives the orders through [dispatch], one attack per unit (after its walk,
+  /// if it has one), in the planned order. Stops at the first order the game
+  /// refuses (then the state is no longer the one planned for). Returns how
+  /// many attacks were carried out.
   int execute(ActionResult Function(GameCommand command) dispatch) {
     var done = 0;
     for (final id in attackers) {
+      if (moves[id] case final move? when !dispatch(move).ok) break;
       if (!dispatch(Attack(player, id, target)).ok) break;
       done++;
     }
@@ -317,21 +439,75 @@ class TroopAttack {
 }
 
 /// A troop's move: every chosen unit that can reach [to] goes there, through
-/// the game's own move command, one after the other.
+/// the game's own commands, one after the other: onto a ship (or transport
+/// plane) of its owner next to it it boards, else it walks.
 abstract final class TroopMove {
-  /// Which of [units] can go to [to] now.
-  static List<Unit> movers(GameState state, List<Unit> units, Position to) =>
-      [for (final u in units) if (u.position != to && MovementRules.isValidMove(state, u, to)) u];
+  /// Which of [units] can go to [to] now: of those that would board, as many
+  /// as there is room for.
+  static List<Unit> movers(GameState state, List<Unit> units, Position to) {
+    var s = state;
+    final out = <Unit>[];
+    // Where they board, those there is no room for stay where they are.
+    final carrier = carrierAt(state, units, to);
+    final boarding = carrier != null && units.first.position.manhattanDistance(to) == 1;
+    for (final unit in units) {
+      final now = GameState.unitById(s.units, unit.id);
+      if (now == null || now.position == to) continue;
+      final boat = MovementRules.boardableBoat(s, now, to);
+      if (boat != null) {
+        final r = NavalRules.embark(s, now.ownerID, now.id, boat.id);
+        if (!r.ok) continue;
+        s = r.state;
+        out.add(unit);
+      } else if (!boarding && MovementRules.isValidMove(s, now, to)) {
+        out.add(unit);
+      }
+    }
+    return out;
+  }
 
-  /// Moves [units] to [to]; returns how many arrived.
+  /// The ship or transport of the units' owner on [to] that such a unit can be
+  /// carried by, or null. A ship counts full or not and from anywhere (on the
+  /// water there is nothing else to do with it); a transport plane only with a
+  /// free place next to the units (else it does not count, and the tap is an
+  /// ordinary move).
+  static Unit? carrierAt(GameState state, List<Unit> units, Position to) {
+    final unit = units.firstOrNull;
+    if (unit == null || unit.isNaval || unit.isAir || unit.spec.stealth != null) return null;
+    Unit? full;
+    for (final i in CombatRules.unitPlacesAt(state.units, to.x, to.y) ?? const <int>[]) {
+      final u = state.units[i];
+      if (u.ownerID != unit.ownerID || NavalRules.capacity(u.type) == 0) continue;
+      // (nobody boards a plane without its runway)
+      if (!u.isNaval && (room(state, u) <= 0 || unit.position.manhattanDistance(to) != 1 || NavalRules.runwayMissing(state, u))) continue;
+      if (room(state, u) > 0) return u;
+      full = u;
+    }
+    return full;
+  }
+
+  /// The free places on [carrier].
+  static int room(GameState state, Unit carrier) =>
+      NavalRules.capacity(carrier.type) - (state.cargo[carrier.id]?.length ?? 0);
+
+  /// Moves [units] to [to]; returns how many arrived (or boarded).
   static int execute(GameState state, List<Unit> units, Position to,
       ActionResult Function(GameCommand command) dispatch) {
     var s = state;
     var moved = 0;
     for (final unit in units) {
       final now = GameState.unitById(s.units, unit.id);
-      if (now == null || now.position == to || !MovementRules.isValidMove(s, now, to)) continue;
-      final r = dispatch(MoveUnit(s.currentPlayerId, now.id, to, covert: MovementRules.continuesCovertly(s, now)));
+      if (now == null || now.position == to) continue;
+      final boat = MovementRules.boardableBoat(s, now, to);
+      final GameCommand command;
+      if (boat != null) {
+        command = Embark(s.currentPlayerId, now.id, boat.id);
+      } else if (MovementRules.isValidMove(s, now, to)) {
+        command = MoveUnit(s.currentPlayerId, now.id, to, covert: MovementRules.continuesCovertly(s, now));
+      } else {
+        continue;
+      }
+      final r = dispatch(command);
       if (!r.ok) continue;
       s = r.state;
       moved++;

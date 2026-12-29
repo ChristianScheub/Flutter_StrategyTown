@@ -9,13 +9,15 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../services/recording/recording_session.dart';
+import 'version_line.dart';
 import '../../services/save_game_service.dart';
 import '../../services/settings_service.dart';
 import '../../utils/amounts.dart';
 import 'difficulty_3d.dart';
 import 'hud_style.dart';
+import '../../l10n/player_names.dart';
 
-String _nameOf(GameState state, String playerId) => state.playerManager.getPlayer(playerId)?.name ?? playerId;
+String _nameOf(GameState state, String playerId) => playerNameIn(state, playerId);
 
 void _tell(BuildContext context, String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -35,7 +37,7 @@ class DifficultyPage extends ConsumerWidget {
       current: controller.aiDifficulty,
       opponents: [
         for (final p in state.playerManager.allPlayers)
-          if (p.isAI && !state.isEliminated(p.id)) (id: p.id, name: p.name, level: controller.aiDifficultyOf(p.id)),
+          if (p.isAI && !state.isEliminated(p.id)) (id: p.id, name: playerNameIn(state, p.id), level: controller.aiDifficultyOf(p.id)),
       ],
       onPick: (level) {
         controller.setAiDifficulty(level.name);
@@ -45,7 +47,7 @@ class DifficultyPage extends ConsumerWidget {
       },
       onPickOne: (playerId, level) {
         if (controller.setAiDifficultyFor(playerId, level.name)) {
-          _tell(context, '${state.playerManager.getPlayer(playerId)?.name}: ${level.nameIn(context)}');
+          _tell(context, '${playerNameIn(state, playerId)}: ${level.nameIn(context)}');
         }
       },
     );
@@ -66,6 +68,8 @@ class RecordingPage extends ConsumerWidget {
       // Nothing yet: say so.
       return ListView(key: const ValueKey('recordingEmpty'), padding: const EdgeInsets.all(16), children: [
         Text(context.t('gameScreen:recordingEmptyText')),
+        const SizedBox(height: 8),
+        Text(_appLine(context)),
       ]);
     }
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -75,6 +79,8 @@ class RecordingPage extends ConsumerWidget {
         'parts': context.t('gameScreen:parts', count: RecordingSession.parts),
         'version': rulesVersion,
       })),
+      const SizedBox(height: 8),
+      Text(_appLine(context)),
       const SizedBox(height: 16),
       Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
         TextButton(
@@ -102,6 +108,10 @@ class RecordingPage extends ConsumerWidget {
     ]);
   }
 }
+
+/// Which build writes the recording (it stands in every part's start line too).
+String _appLine(BuildContext context) =>
+    versionLine(context, key: 'gameScreen:recordingApp', buildKey: 'gameScreen:recordingAppBuild');
 
 /// The players of this game, and switching to one of them.
 class ManagePlayersPage extends ConsumerWidget {

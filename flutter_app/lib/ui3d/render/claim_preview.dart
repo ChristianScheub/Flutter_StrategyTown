@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// What a tower or a fortress on a tile would do to the land (design A): the tiles it takes, the ones that are the player's already and
 /// the ones that stay with someone else. Worked out with the real territory rules (the building is put into the state and the territory
@@ -88,6 +89,6 @@ final class ClaimPreview {
     }
     final keeper = count.isEmpty ? null : count.entries.reduce((a, b) => b.value > a.value ? b : a).key;
     return ClaimPreview(
-        fresh: fresh, mine: mine, kept: kept, keeperName: keeper == null ? null : (state.playerManager.getPlayer(keeper)?.name ?? keeper));
+        fresh: fresh, mine: mine, kept: kept, keeperName: keeper == null ? null : (playerNameIn(state, keeper)));
   }
 }

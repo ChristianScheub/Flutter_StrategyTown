@@ -14,8 +14,8 @@ void main() {
   test('the upgrade says what it brings', () {
     expect(BuildingLevelText.next(at(BuildingType.harbour, level: 2)), 'Boats 5% → 10% cheaper');
     expect(BuildingLevelText.next(at(BuildingType.barracks)), 'Training 0% → 6% cheaper');
-    expect(BuildingLevelText.next(at(BuildingType.airfield)), 'Aircraft fuel range +0 → +1');
-    expect(BuildingLevelText.next(at(BuildingType.airfield, level: 2)), 'Aircraft fuel range +1 (+2 at level 4)');
+    expect(BuildingLevelText.next(at(BuildingType.airfield)), 'Seats 8 → 9 · own flak from level 8');
+    expect(BuildingLevelText.next(at(BuildingType.airfield, level: 2)), 'Seats 9 → 10 · own flak from level 8');
     expect(BuildingLevelText.next(at(BuildingType.masonsLodge)), 'Stone and iron +15% → +20%');
     expect(BuildingLevelText.next(at(BuildingType.farm)), isNull);
   });

@@ -1,11 +1,11 @@
 {
-    "name": "flutter_sim_city",
-    "short_name": "flutter_sim_city",
+    "name": "Rivalburg",
+    "short_name": "Rivalburg",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#101620",
     "theme_color": "#101620",
-    "description": "A new Flutter project.",
+    "description": "Found cities. Shape a world.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -15,9 +15,13 @@ class _MarchDraft {
   /// Whether [others] go along.
   final bool together;
 
-  const _MarchDraft(this.units, this.others, this.target, {this.together = true});
+  /// The march of a gathered group, and how many of it cannot march there and stay.
+  final bool group;
+  final int stay;
 
-  _MarchDraft withTogether(bool on) => _MarchDraft(units, others, target, together: on);
+  const _MarchDraft(this.units, this.others, this.target, {this.together = true, this.group = false, this.stay = 0});
+
+  _MarchDraft withTogether(bool on) => _MarchDraft(units, others, target, together: on, group: group, stay: stay);
 
   List<String> get marching => together ? [...units, ...others] : units;
 }
@@ -246,7 +250,7 @@ extension _ArmyCommand on _GameScreenState {
       ];
       final goal = runner.marchGoal(e.key);
       if (units.isEmpty || goal == null) continue;
-      rows.add(MarchRow(e.key, armyName(units), goal,
+      rows.add(MarchRow(e.key, armyName(units, state), goal,
           turnsLeft: runner.marchRoute(state, e.key)?.turns, stopped: runner.stopOf(e.key)?.reason));
     }
     // Stopped first: they wait for the player.
@@ -374,6 +378,7 @@ extension _ArmyCommand on _GameScreenState {
   void _startMarchPick(List<String> unitIds) {
     if (unitIds.isEmpty) return;
     _update(() {
+      _dropGroup();
       _marchPick = unitIds;
       _march = null;
       _needIndex = -1;
@@ -431,7 +436,7 @@ extension _ArmyCommand on _GameScreenState {
       _say(context.t('gameScreenArmy:situationNothingOffered'));
       return;
     }
-    final name = now.playerManager.getPlayer(owner)?.name ?? owner;
+    final name = playerNameIn(now, owner);
     final result = ref.read(gameControllerProvider).dispatch(Propose(me, owner, ProposalKind.deal, BorderPrompt.passageTerms));
     _say(result.ok
         ? context.t('gameScreenArmy:passageOffered', args: {'name': name, 'rounds': DealRules.passageRounds})
@@ -521,7 +526,7 @@ extension _ArmyCommand on _GameScreenState {
         _say(context.t('gameScreenArmy:situationNothingDeclared'));
         return false;
       }
-      String name(String id) => now.playerManager.getPlayer(id)?.name ?? id;
+      String name(String id) => playerNameIn(now, id);
       final result = BorderPrompt.declare(now, me, owners, ref.read(gameControllerProvider).dispatch);
       final failed = result.failed;
       if (failed == null) return true;
@@ -536,6 +541,18 @@ extension _ArmyCommand on _GameScreenState {
     }
   }
 
+  /// Whom the trip of [unit] to [goal] would have to declare war on (empty: no war question).
+  Set<String> _travelOwners(GameState state, Unit unit, Position goal) {
+    final refused = AutoTravelService.check(state, unit, goal);
+    final owners = {...AutoTravelService.warOwnersAfter(refused, state, [unit], goal)};
+    // A building behind a closed border that no way leads into (a tower): its owner is asked about all the same.
+    final at = state.getBuildingAt(goal);
+    if (refused == TravelRefusal.closedLand && at != null && DiplomacyRules.declareWarError(state, unit.ownerID, at.ownerID) == null) {
+      owners.add(at.ownerID);
+    }
+    return owners;
+  }
+
   /// An order for a trip of [unit] to [goal] whose way leads over the land of [owners]: asks the war question and, when the war is
   /// declared, goes on with [then] (the order as it would have been given at war). Nothing is declared by itself. The yes belongs to
   /// the order asked about: the unit must still be the one waiting for its destination.
@@ -546,7 +563,7 @@ extension _ArmyCommand on _GameScreenState {
         units: 1,
         onNo: context.t('gameScreenArmy:noWarTapAnother'),
         needs: (now) => stillWaiting() && GameState.unitById(now.units, unit.id) != null
-            ? AutoTravelService.warOwners(now, [GameState.unitById(now.units, unit.id)!], goal)
+            ? _travelOwners(now, GameState.unitById(now.units, unit.id)!, goal)
             : const {});
     if (declared && mounted) then();
   }
@@ -573,8 +590,8 @@ extension _ArmyCommand on _GameScreenState {
     if (draft == null) return null;
     final plan = _marchPlan(state, draft);
     if (plan == null) return null;
-    final (_, lead, goal) = plan;
-    return AutoTravelService.plannedRoute(state, lead, goal, _draftRoutes);
+    final (units, lead, goal) = plan;
+    return MarchService.together(state, units, () => AutoTravelService.plannedRoute(_known(state), lead, goal, _draftRoutes));
   }
 
   /// The card of the march being prepared.
@@ -600,16 +617,32 @@ extension _ArmyCommand on _GameScreenState {
       kinds[u.type] = (kinds[u.type] ?? 0) + 1;
     }
     final type = kinds.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    // Onto a building the player knows of an enemy the units attack it, and the card says who does. Of a player at peace only where
+    // the march asks about war with them first: beside a wall on the edge of their land nothing is asked, and nothing attacked.
+    final borders = _marchBorders(state, draft, units, goal);
+    var attackers = 0;
+    final there = _known(state).getBuildingAt(draft.target);
+    if (there != null &&
+        there.ownerID != lead.ownerID &&
+        (DiplomacyRules.atWar(state, lead.ownerID, there.ownerID) || (_marchOwners?.owners.contains(there.ownerID) ?? false))) {
+      attackers = units.where((u) => AutoTravelService.canAssault(u, there)).length;
+    }
     return MarchCard(
+      attackers: attackers == 0 ? null : attackers,
       key: ValueKey('march-${draft.target}'),
-      name: armyName(units),
+      name: draft.group ? context.t('gather:marchName', count: units.length) : armyName(units, state),
       type: type,
       units: units.length,
       goal: goal,
+      group: draft.group,
+      notes: [
+        if (draft.group && {for (final u in units) u.position}.length > 1) context.t('gather:allGather'),
+        if (draft.stay > 0) context.t('gather:unreached', count: draft.stay),
+      ],
       staging: goal != draft.target,
       turns: turns,
       arrives: turns == null ? null : state.turn + turns - (lead.canAct ? 1 : 0),
-      others: others.isEmpty ? null : armyName(others),
+      others: others.isEmpty ? null : armyName(others, state),
       together: draft.together,
       onTogether: (on) => _update(() {
         _march = draft.withTogether(on);
@@ -619,7 +652,7 @@ extension _ArmyCommand on _GameScreenState {
         _march = null;
         _draftRoutes.clear();
       }),
-      borders: _marchBorders(state, draft, units, goal),
+      borders: borders,
       onMarch: () => unawaited(_giveMarch(draft)),
     );
   }
@@ -637,7 +670,7 @@ extension _ArmyCommand on _GameScreenState {
 
   /// The names of [owners], "Rival 1 and Rival 2".
   String _namesOf(GameState state, Set<String> owners) =>
-      ([...owners]..sort()).map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(context.t('gameScreenArmy:and'));
+      ([...owners]..sort()).map((id) => playerNameIn(state, id)).join(context.t('gameScreenArmy:and'));
 
   /// Gives the march: the units start at once with the actions they have. A way over the land of players at peace starts with the war
   /// question (the card stays while it is asked, and when it is answered with no).
@@ -660,14 +693,45 @@ extension _ArmyCommand on _GameScreenState {
         if (plan == null) _say(context.t('gameScreenArmy:warMarchNotStart'));
       }
     }
-    _update(() => _march = null);
+    _update(() {
+      _march = null;
+      // (the march is the group's order: it ends the gathering, its lead stays selected and shows the march)
+      if (draft.group && plan != null) _dropGroup();
+    });
     _draftRoutes.clear();
     if (plan == null) return;
     final (units, _, _) = plan;
     final runner = ref.read(autoHarvestProvider);
     final result = runner.setMarch([for (final u in units) u.id], draft.target);
     final group = result.group;
-    final name = armyName(units);
+    final name = armyName(units, state);
+    if (result.attacking.isNotEmpty) {
+      // A wait is what the player has to hear; else who goes, and how many stay behind.
+      if (runner.attackWaits(result.attacking) case final waits?) {
+        _troopNotice(waits);
+        return;
+      }
+      final now = ref.read(gameStateProvider);
+      var turns = 0;
+      for (final id in result.attacking) {
+        final unit = GameState.unitById(now.units, id);
+        final left = unit == null || !runner.hasOrder(id) ? null : runner.travelTurns(now, unit);
+        if (left != null && left > turns) turns = left;
+      }
+      final building = runner.asKnown(now).getBuildingAt(result.destination!);
+      final stay = units.length - result.attacking.length;
+      // Struck at once with all of them: what it did has been told.
+      if (building == null || turns == 0 && stay == 0) return;
+      final going = armyName([for (final u in units) if (result.attacking.contains(u.id)) u], state);
+      final args = {'name': going, 'building': building.type.nameIn(context)};
+      final text = turns == 0
+          ? context.t('travelOrders:attackNow', args: args)
+          : context.t('travelOrders:attackIn', count: turns, args: args);
+      _troopNotice(stay == 0
+          ? text
+          : '${text.substring(0, text.length - 1)}${context.t('gameScreenArmy:someCannotGo', args: {'count': stay})}.');
+      return;
+    }
     if (group == null) {
       _troopNotice(result.refused == null
           ? context.t('gameScreenArmy:cannotMarchThere')
@@ -737,12 +801,12 @@ extension _ArmyCommand on _GameScreenState {
     final pacer = MarchService.pacer(members, state: state);
     return MarchPanel(
       key: ValueKey('marching-$group'),
-      name: armyName(members),
+      name: armyName(members, state),
       type: troop.type,
       goal: goal,
       turnsLeft: runner.marchRoute(state, group)?.turns,
       pace: kinds.length > 1 && pacer != null
-          ? context.t('gameScreenArmy:pace', count: pacer.maxActions, args: {'troop': pacer.type.nameIn(context, count: 2)})
+          ? context.t('gameScreenArmy:pace', count: pacer.maxActions, args: {'troop': nameOfUnits(context, state, pacer.type, [pacer], count: 2)})
           : null,
       stopped: runner.stopOf(group)?.reason,
       onStop: () {

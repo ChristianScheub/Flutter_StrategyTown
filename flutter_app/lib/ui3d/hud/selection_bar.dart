@@ -172,7 +172,8 @@ class BarButton extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 20, color: color),
           Text(label,
-              maxLines: whole ? 1 : 2,
+              // (a whole label breaks only where it says so itself)
+              maxLines: whole ? '\n'.allMatches(label).length + 1 : 2,
               textAlign: TextAlign.center,
               style: _labelStyle.copyWith(color: color)),
         ]),

@@ -1,5 +1,7 @@
 import 'package:game_core/game_core.dart';
 
+import 'age_kit.dart';
+
 /// What every mission file says the same way.
 
 /// The side the player leads.
@@ -16,6 +18,7 @@ Scenario mission({
   List<Alliance> alliances = const [],
   List<(int, int)> ruins = const [],
   bool fogOfWar = false,
+  int age = 1,
 }) =>
     Scenario(
       id: id,
@@ -24,21 +27,36 @@ Scenario mission({
       objectives: objectives,
       wars: wars,
       alliances: alliances,
-      start: PlacedStart(mapId: id, rows: rows, sides: sides, ruins: ruins, fogOfWar: fogOfWar),
+      start: PlacedStart(mapId: id, rows: rows, sides: inAge(age, rows, sides), ruins: ruins, fogOfWar: fogOfWar),
     );
 
 /// The player's side.
 Side player(List<Piece> pieces, {Set<String> techs = const {}, Map<ResourceType, int>? stock}) =>
     Side(const Seat.human('You', id: you), pieces, techs: techs, stock: stock);
 
-/// A side that follows a script; it never runs out of food.
-Side scripted(String id, String name, SeatRole role, [List<Piece> pieces = const []]) =>
-    Side(Seat.ai(name, id: id), pieces, role: role, stock: const {ResourceType.food: 9999});
+/// A side that follows a script; it never runs out of food ([food] must cover its army up to the round limit). One with
+/// [techs] needs a library among its [pieces].
+Side scripted(String id, String name, SeatRole role,
+        [List<Piece> pieces = const [], Set<String> techs = const {}, int food = 99999]) =>
+    Side(Seat.ai(name, id: id), pieces, role: role, techs: techs, stock: {ResourceType.food: food});
 
 /// A side played by the computer player, with its level and play style (names of `AiDifficulty` and `Doctrine`).
 Side rival(String id, String name, String level, List<Piece> pieces,
         {String? style, Set<String> techs = const {}, Map<ResourceType, int>? stock}) =>
     Side(Seat.ai(name, id: id, level: level, style: style), pieces, techs: techs, stock: stock);
+
+/// A body that holds its [post] and does not let itself be shot from afar: once the trigger [struck] has fired (give the
+/// mission `Trigger(struck, GroupStruck({group}), [])`) it goes for the enemy while a unit of the player stands [near]
+/// (left out: as far around its post as no gun shoots), and goes back to its post when none does.
+List<Order> sally(String side, String group, String struck, {required Area post, Area? near}) => [
+      Order(side, const Assault(), groups: {group}, when: AllOf([
+        Fired(struck),
+        Units(area: near ?? Area(post.left - _beyondGuns, post.top - _beyondGuns, post.right + _beyondGuns, post.bottom + _beyondGuns)),
+      ])),
+      Order(side, Hold(post), groups: {group}, when: Fired(struck)),
+    ];
+
+const _beyondGuns = 8;
 
 /// War between the player and each of [sides] from the first round.
 List<War> warWith(List<String> sides) => [for (final side in sides) War([you, side])];
@@ -63,7 +81,8 @@ final Set<String> laterTechs = {for (final t in TechTree.standard.technologies) 
 /// What every mission of chapter 2 closes. Training and building stay open: the player may buy their way through.
 final Locks antiquity = Locks(techs: laterTechs);
 
-/// What a Roman army of chapter 2 knows.
+/// What a Roman army of chapter 2 knows. A mission that adds to it takes something out: with nine technologies of
+/// antiquity a side would start in the Middle Ages (`campaign_test.dart`).
 const romanTechs = {'bronze_weapons', 'legions', 'horseback_riding', 'archery', 'tools', 'writing', 'mathematics'};
 
 Piece legion(int x, int y, [String? tag]) => Piece.unit(UnitType.legionary, x, y, tag: tag);

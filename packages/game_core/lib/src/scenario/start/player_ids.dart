@@ -10,3 +10,10 @@ abstract final class PlayerIds {
   /// The id of the player at [index] (from 0) of a list of seats that name none: `human_player_N` or `ai_player_N`, N from 1.
   static String defaultFor({required bool isAi, required int index}) => '${isAi ? 'ai' : 'human'}_player_${index + 1}';
 }
+
+/// The names a game saves for the person who plays, where it has no other: the free game and the games of the tools say
+/// "Player", a mission "You". The app shows them in its language.
+abstract final class PlayerNames {
+  static const player = 'Player';
+  static const you = 'You';
+}

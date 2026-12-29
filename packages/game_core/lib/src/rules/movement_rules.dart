@@ -5,6 +5,8 @@ import '../models/map/tile.dart';
 import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'air/air_bases.dart';
+import 'air_rules.dart';
 import 'combat_rules.dart';
 import 'covert_rules.dart';
 import 'diplomacy_rules.dart';
@@ -20,6 +22,7 @@ import 'terrain_events.dart';
 import 'territory.dart';
 import 'territory_rules.dart';
 import 'border_crossing.dart';
+import 'swim_rules.dart';
 
 class MovementRules {
   MovementRules._();
@@ -34,8 +37,9 @@ class MovementRules {
       _budget(state, unit, reserve) ~/ 2;
 
   /// The most tiles [unit] can still walk: what it would do on own land alone (twice [reachBudget], where its owner holds land).
-  static int maxReach(GameState state, Unit unit) =>
-      Territory.of(state).owners.contains(unit.ownerID) ? _budget(state, unit, 0) : reachBudget(state, unit);
+  static int maxReach(GameState state, Unit unit, {int reserve = 0}) => Territory.of(state).owners.contains(unit.ownerID)
+      ? _budget(state, unit, reserve)
+      : reachBudget(state, unit, reserve: reserve);
 
   /// What [unit] has left to walk with, in half tiles.
   static int _budget(GameState state, Unit unit, int reserve) =>
@@ -53,7 +57,10 @@ class MovementRules {
 
   /// Whether [unit] can walk the whole of [route] now.
   static bool fitsNow(GameState state, Unit unit, List<Position> route) =>
-      routeCost(state, unit, route) <= _budget(state, unit, 0);
+      routeCost(state, unit, route) <= _budget(state, unit, 0) &&
+      // A step into water is the last one of a turn.
+      (!SwimRules.canSwim(state, unit) ||
+          !route.take(route.length - 1).any((p) => SwimRules.isOpenWater(state, p)));
 
   static int fullReach(GameState state, Unit unit) =>
       unit.maxActions * strideOf(state, unit);
@@ -81,6 +88,7 @@ class MovementRules {
       cost += land.ownerIdAt(route[i].x, route[i].y) == unit.ownerID ? 1 : 2;
       if (cost > budget) break;
       end = route[i];
+      if (SwimRules.swimsOnto(state, unit, route[i])) break;
     }
     return end;
   }
@@ -108,13 +116,14 @@ class MovementRules {
       GameState state, String playerId, String unitId, Position target, {bool covert = false}) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
-    if (unit.spec.expendable) return ActionResult.fail(state, ActionError.wrongUnitType);
+    // Aircraft with a base only fly air orders from it.
+    if (unit.spec.expendable || AirBases.isBased(unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
     final cov = covert && unit.spec.stealth != null;
     if (!unit.canMove) return ActionResult.fail(state, ActionError.cannotAct);
     // A boat on the seabed of a drought cannot sail until the water is back.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return ActionResult.fail(state, ActionError.stranded);
     final targetTile = state.map.getTile(target);
-    final landOk = targetTile.isWalkable || CombatRules.damAt(state, target);
+    final landOk = targetTile.isWalkable || CombatRules.damAt(state, target) || SwimRules.swimsOnto(state, unit, target);
     if (unit.isAir) {
       // Aircraft fly anywhere.
     } else if (unit.isNaval ? targetTile.type != TileType.water || CombatRules.damAt(state, target) : !landOk) {
@@ -122,6 +131,10 @@ class MovementRules {
     }
     if (unit.position.manhattanDistance(target) > maxReach(state, unit)) {
       return ActionResult.fail(state, ActionError.outOfRange);
+    }
+    // Two own carriers may not share a tile: the base of an aircraft would be unclear.
+    if (unit.spec.hangar > 0 && target != unit.position && AirBases.carrierAt(state, playerId, target) != null) {
+      return ActionResult.fail(state, ActionError.occupied);
     }
     // Hostile units must be attacked, not walked onto.
     if (PathFinder.blocked(state, unit, target)) {
@@ -163,7 +176,7 @@ class MovementRules {
     if (concealed.isNotEmpty || (unit.isNaval && mines.isNotEmpty) || cov) {
       route = PathFinder.path(state, unit, target, covert: cov);
       // The shortest way may not be the cheapest one, or be more than the unit can pay for.
-      if (route == null || routeCost(state, unit, route) > _budget(state, unit, 0)) {
+      if (route == null || !fitsNow(state, unit, route)) {
         route = PathFinder.cheapestRoute(state, unit, costs, target, covert: cov);
       }
       for (var i = 0; i < route.length; i++) {
@@ -192,6 +205,10 @@ class MovementRules {
       }
     }
 
+    // A carrier stopped on the way does not stay on another of its owner's: it stays where it was.
+    if (unit.spec.hangar > 0 && end != target && end != unit.position && AirBases.carrierAt(state, playerId, end) != null) {
+      end = unit.position;
+    }
     var units = state.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(state.units, unit.id);
     for (final i in replaced) {
@@ -207,6 +224,15 @@ class MovementRules {
         ? units
         : units.map((u) => carried.contains(u.id) ? u.copyWith(position: end) : u).toList();
     var moved = state.copyWith(units: withCargo, mines: mines);
+    // The aircraft based on a carrier move with it (and what their transport planes carry). A carrier sunk on the way takes
+    // none along: they are left where it set out, without a base ([AirLosses.settle]).
+    if (unit.spec.hangar > 0 && end != unit.position && GameState.unitById(moved.units, unit.id) != null) {
+      final based = {for (final a in AirBases.aircraftAt(state, unit.ownerID, unit.position)) a.id};
+      if (based.isNotEmpty) {
+        final along = {...based, for (final id in based) ...?state.cargo[id]};
+        moved = moved.copyWith(units: [for (final u in moved.units) along.contains(u.id) ? u.copyWith(position: end) : u]);
+      }
+    }
     // A covert move that crossed closed land and ended outside it is judged here (the round-end check would not see it): the way it went is
     // the route up to where it stopped.
     if (cov && route != null && route.isNotEmpty) {
@@ -230,7 +256,9 @@ class MovementRules {
       GameState before, GameState state, String templateId, Position target, List<String> unitIds) {
     final none = (state.units, 0);
     final was = GameState.unitById(before.units, templateId), now = GameState.unitById(state.units, templateId);
-    if (was == null || now == null || now.position != target || state.cargo.containsKey(templateId)) return none;
+    if (was == null || now == null || now.position != target || state.cargo.containsKey(templateId) || was.spec.hangar > 0) {
+      return none;
+    }
     if (now.moveHalves >= was.moveHalves) return none;
     final units = state.units.sublist(0);
     final replaced = <int>[];
@@ -313,10 +341,11 @@ class MovementRules {
   /// (boats: sailing), onto a boat next to it, or, for a passenger, onto land
   /// beside its boat.
   static List<Position> validMoves(GameState state, Unit unit) {
-    if (unit.spec.expendable) return const [];
+    if (unit.spec.expendable || AirBases.isBased(unit)) return const [];
     if (state.isEmbarked(unit.id)) {
       final boat = state.units.where((b) => (state.cargo[b.id] ?? const []).contains(unit.id)).firstOrNull;
-      if (boat == null) return [];
+      // Nobody leaves a plane that is not on its runway.
+      if (boat == null || NavalRules.runwayMissing(state, boat)) return [];
       return [
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
           if (NavalRules.canLandOn(state, unit.ownerID, Position(x: boat.position.x + d.$1, y: boat.position.y + d.$2)))
@@ -328,6 +357,19 @@ class MovementRules {
         .keys
         .where((p) => p != unit.position)
         .toList();
+    // Two own carriers may not share a tile.
+    if (unit.spec.hangar > 0) {
+      final taken = {for (final c in AirRules.carriersOf(state, unit.ownerID)) if (c.id != unit.id) c.position};
+      moves.removeWhere(taken.contains);
+    }
+    // A tap on an own transport means boarding it, never swimming under it (the boats in reach are added below).
+    if (SwimRules.canSwim(state, unit)) {
+      final transports = {
+        for (final b in state.units)
+          if (b.ownerID == unit.ownerID && b.isNaval && NavalRules.capacity(b.type) > 0) b.position,
+      };
+      moves.removeWhere((p) => transports.contains(p) && SwimRules.isOpenWater(state, p));
+    }
     if (!unit.isNaval && !unit.isAir) {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final p = Position(x: unit.position.x + d.$1, y: unit.position.y + d.$2);

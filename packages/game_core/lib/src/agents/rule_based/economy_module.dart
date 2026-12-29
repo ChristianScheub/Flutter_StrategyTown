@@ -1,3 +1,4 @@
+import '../../rules/path_finder.dart';
 import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
@@ -196,7 +197,9 @@ class EconomyModule {
 
     final dist = unit.position.manhattanDistance(target);
     if (dist > 0) {
-      if (dist <= MovementRules.reachBudget(s.state, unit, reserve: 1)) {
+      if (dist <= MovementRules.reachBudget(s.state, unit, reserve: 1) ||
+          dist <= MovementRules.maxReach(s.state, unit, reserve: 1) &&
+              PathFinder.reachable(s.state, unit, unit.actionsLeft - 1).containsKey(target)) {
         s.move(unit.id, target);
       } else {
         final step = scan.stepToward(unit, target);

@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/services/developer_mode.dart';
 import 'package:flutter_city_frontend/screens/about/about_window.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// "About & legal": the way through its pages, and the public page that says the same.
 void main() {
@@ -41,6 +43,51 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('ten taps on "English" in the legal notice switch the developer mode, ten more switch it off', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    DeveloperMode.instance = DeveloperMode();
+    addTearDown(() => DeveloperMode.instance = DeveloperMode());
+    Future<void> english(int times) async {
+      for (var i = 0; i < times; i++) {
+        await tap(tester, 'about-language-en');
+      }
+    }
+
+    await show(tester);
+    // The privacy policy has the same choice, but does not count.
+    await tap(tester, 'about-privacy');
+    await english(12);
+    expect(DeveloperMode.instance.value, isFalse);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'about-imprint');
+    // "Deutsch" and leaving the page begin the count again.
+    await english(9);
+    await tap(tester, 'about-language-de');
+    await english(9);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tap(tester, 'about-imprint');
+    await english(9);
+    expect(DeveloperMode.instance.value, isFalse);
+    expect(find.byType(SnackBar), findsNothing);
+
+    await english(1);
+    expect(DeveloperMode.instance.value, isTrue);
+    expect(find.text('Developer settings enabled'), findsOneWidget);
+    DeveloperMode.instance = DeveloperMode();
+    await DeveloperMode.load();
+    expect(DeveloperMode.instance.value, isTrue, reason: 'it is kept');
+
+    await english(10);
+    expect(DeveloperMode.instance.value, isFalse);
+    await tester.pumpAndSettle();
+    expect(find.text('Developer settings disabled'), findsOneWidget);
+    await DeveloperMode.load();
+    expect(DeveloperMode.instance.value, isFalse);
+  });
+
   test('the version shown is the one of pubspec.yaml', () {
     final version = RegExp(r'^version: ([0-9.]+)', multiLine: true).firstMatch(File('pubspec.yaml').readAsStringSync())![1];
     expect(appVersion, version);
@@ -68,7 +115,8 @@ void main() {
     for (final (section, parts) in [('privacy', privacyParts), ('imprint', imprintParts)]) {
       for (final language in ['de', 'en']) {
         for (final id in parts) {
-          final part = (en[section] as Map)[language][id] as Map;
+          final from = section == 'privacy' && storePrivacyParts.contains(id) ? 'privacyStore' : section;
+          final part = (en[from] as Map)[language][id] as Map;
           for (final text in [part['title'], ...(part['text'] as String).split('\n\n')]) {
             expect(page, contains(text), reason: '$section $language $id');
           }

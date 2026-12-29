@@ -6,9 +6,8 @@ name: tests
 #  - game-scenarios: the scenarios and their catalog (one smoke test over every scenario);
 #  - flutter-app:    the app's tests (`flutter test`), which no workflow ran before;
 #  - determinism:    fixed AI games on the base and on the head of a pull request must give
-#                    byte-identical results (a refactoring must not move the game); three sets
-#                    (the default, the options and, since the arsenal
-#                    concept, a late-era set that starts in era V and plays into era VI);
+#                    byte-identical results (a refactoring must not move the game); the sets are listed
+#                    in packages/game_core/tool/determinism_sets.sh;
 #  - backend-service: the HTTP backend compiles against the engine (nothing else tests it);
 #  - architecture:    the rules of the pure Dart packages (`tool/arch`): no Flutter, package and layer
 #                     boundaries, nothing nondeterministic in the engine, the barrels compile to JavaScript.
@@ -209,8 +208,8 @@ jobs:
     # Only a pull request has a base to compare with.
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    # The three sets take about 3 minutes in all on a machine of 4 cores (base and head, PR 3.4 of the arsenal concept timed it), so 60 is far above twice
-    # the time and stays; a set that brings the job near half of it is cut in turns before the limit is raised.
+    # The sets (base and head, side by side) take a few minutes on a machine of 4 cores, so 60 is far above twice the time
+    # and stays; a set that brings the job near half of it is cut in turns before the limit is raised.
     timeout-minutes: 60
     permissions:
       contents: read
@@ -233,10 +232,12 @@ jobs:
         run: |
           labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/${{ github.event.pull_request.number }}/labels" --jq '.[].name')
           if grep -qx game-change <<<"$labels"; then echo "game_change=1" >> "$GITHUB_OUTPUT"; fi
+          if grep -qx mission-change <<<"$labels"; then echo "mission_change=1" >> "$GITHUB_OUTPUT"; fi
       - name: Base against the merge result
         # HEAD is the merge commit and HEAD^1 the base branch under it, so only what this pull request changes shows.
         env:
           GAME_CHANGE: ${{ steps.label.outputs.game_change }}
+          MISSION_CHANGE: ${{ steps.label.outputs.mission_change }}
         run: bash packages/game_core/tool/determinism_base_vs_head.sh HEAD HEAD^1
       # The whole difference reports of the sets (the log prints only the first lines of each): a content pull
       # request attaches them (section 16 of docs/concept/arsenal/ConceptArsenal.md). Uploaded when the check is red too.

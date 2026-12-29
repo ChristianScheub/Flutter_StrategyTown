@@ -16,7 +16,7 @@ const phone = Size(390, 800);
 /// A tall desktop window for the diplomacy lists (several players one below the other).
 const tall = Size(1280, 1000);
 
-const _fontDir = '/opt/fl/flutter/bin/cache/artifacts/material_fonts';
+final _fontDir = '${Platform.environment['FLUTTER_ROOT'] ?? '/opt/fl/flutter'}/bin/cache/artifacts/material_fonts';
 
 /// The test engine draws every text with the Ahem font (squares). Load the
 /// real Roboto and the icon font, so that the pictures look like the app.

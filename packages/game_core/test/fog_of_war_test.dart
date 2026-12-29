@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/rules/city_names.dart';
 import 'package:game_core/src/agents/rule_based/explore_module.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
@@ -64,11 +65,15 @@ void main() {
       expect(vision.sees(pos(100, 5)), isTrue, reason: 'allies share their sight');
     });
 
-    test('a scout plane sees farther', () {
-      final plane = unit(UnitType.scoutPlane, pos(0, 0), 'me');
-      final vision = Vision.of(world(units: [plane]), 'me');
-      expect(vision.sees(pos(12 + plane.spec.vision, 0)), isTrue);
-      expect(vision.sees(pos(13 + plane.spec.vision, 0)), isFalse);
+    test('a parked aircraft sees only as far as its base; on patrol it sees from the centre with its own sight', () {
+      final plane = unit(UnitType.awacs, pos(0, 0), 'me');
+      final parked = Vision.of(world(units: [plane]), 'me');
+      expect(parked.sees(pos(12, 0)), isTrue);
+      expect(parked.sees(pos(13, 0)), isFalse);
+      final patrolling = Vision.of(
+          world(units: [plane]).copyWith(patrols: [Patrol(unitId: plane.id, ownerId: 'me', centre: pos(20, 0))]), 'me');
+      expect(patrolling.sees(pos(32 + plane.spec.vision, 0)), isTrue);
+      expect(patrolling.sees(pos(33 + plane.spec.vision, 0)), isFalse);
     });
 
     test('the others\' units are known only in sight', () {
@@ -116,7 +121,7 @@ void main() {
     test('the memory is saved and read back with the game', () {
       final scout = unit(UnitType.rider, pos(0, 0), 'me');
       final city = Building.create(BuildingType.cityCenter, pos(20, 0), ownerID: 'ai');
-      final state = moved(world(units: [scout], buildings: [city]), scout, pos(10, 0));
+      final state = CityNames.assign(moved(world(units: [scout], buildings: [city]), scout, pos(10, 0))); // as every game that is saved
       final back = GameState.fromJson(jsonDecode(jsonEncode(state.toJson())) as Map<String, dynamic>);
       expect(back.fogOfWar, isTrue);
       expect(back.fogMemory['me']!.buildings[city.id]!.building.position, city.position);

@@ -1,11 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 
-/// What a building that shoots by itself at the end of every round does:
-/// towers, fortresses (they fire like a tower of their level) and flak
-/// towers (aircraft only). Range includes the owner's research.
+/// What a building that shoots by itself does: towers, fortresses (they fire
+/// like a tower of their level), flak towers and airfields from the level with
+/// their own flak (aircraft only). Range includes the owner's research.
 class TowerFire {
   final int damage;
   final int range;
@@ -25,8 +27,25 @@ class TowerFire {
 
   static TowerFire? of(GameState state, Building b) {
     final bonus = ResearchRules.towerRangeBonus(state, b.ownerID);
+    final level = b.effectiveLevel;
     if (b is FlakTower) {
-      return TowerFire(damage: b.attackValue, range: FlakTower.baseRange + bonus, shots: 1, airOnly: true);
+      final shots = AirDefence.shotsOfLevel(level);
+      return TowerFire(
+        damage: AirDefence.attackOfLevel(level),
+        range: AirDefence.rangeOfLevel(level) + bonus,
+        shots: shots,
+        airOnly: true,
+        // (a further shot at level 8 and at level 15, no more)
+        nextShotAt: shots < AirDefence.shotsOfLevel(b.maxLevel ?? level) ? 1 + shots * 7 : null,
+      );
+    }
+    if (b.type == BuildingType.airfield && level >= AirDefence.airfieldFlakLevel) {
+      return TowerFire(
+        damage: AirDefence.attackOfLevel(math.min(AirDefence.airfieldFlakTop, level - AirDefence.airfieldFlakLevel + 1)),
+        range: FlakTower.baseRange + bonus,
+        shots: 1,
+        airOnly: true,
+      );
     }
     final DefensiveTower? tower = b is DefensiveTower
         ? b

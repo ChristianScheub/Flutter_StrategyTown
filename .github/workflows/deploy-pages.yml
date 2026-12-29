@@ -1,14 +1,13 @@
 name: Deploy to GitHub Pages
 
 # Builds the web version of flutter_app and publishes it on GitHub Pages
-# (https://<owner>.github.io/<repo>/) on every push to main and on tags vX.Y.Z.
+# (https://<owner>.github.io/<repo>/) on every push to main.
 # Pull requests build it in tests.yml (job web-build), so that ci-ok covers it. CanvasKit is
 # bundled (--no-web-resources-cdn), so the page does not depend on gstatic.com.
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths:
       - 'flutter_app/**'
       - 'packages/game_core/**'
@@ -50,7 +49,8 @@ jobs:
 
       - name: Build web app
         working-directory: flutter_app
-        run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+        # The build number is what "Report a problem" and a recording name.
+        run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --build-number "$GITHUB_RUN_NUMBER"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

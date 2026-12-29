@@ -152,7 +152,7 @@ class ArmyOverviewSheet extends StatefulWidget {
   State<ArmyOverviewSheet> createState() => _ArmyOverviewSheetState();
 }
 
-enum _Open { none, busy, ready }
+enum _Open { none, busy, ready, air }
 
 class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
   _Open _open = _Open.none;
@@ -163,8 +163,9 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
   Widget build(BuildContext context) {
     final o = widget.overview;
     final needs = o.needs;
-    final fine = o.garrison.length + o.busy + (o.readyIsNeed ? 0 : o.readyCount);
+    final fine = o.garrison.length + o.busy + (o.readyIsNeed ? 0 : o.readyCount) + (o.airIsNeed ? 0 : o.airCount - o.airTold);
     final ready = _readyRow(o);
+    final air = _airRow(o);
     return Container(
       key: const Key('armyOverview'),
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8, maxWidth: 620),
@@ -208,6 +209,8 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
               for (final (i, n) in needs.indexed)
                 if (n.kind == ArmyNeedKind.readyField)
                   ready
+                else if (n.kind == ArmyNeedKind.readyAir)
+                  air
                 else
                   _row(
                     key: ValueKey('need-$i'),
@@ -252,6 +255,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                 count: o.garrison.length,
                 onTap: widget.onGarrison,
               ),
+              if (!o.airIsNeed && o.airBases.isNotEmpty) air,
               _row(
                 key: const ValueKey('busy'),
                 icon: Icons.settings_outlined,
@@ -344,16 +348,43 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
           _indent([
             for (final p in o.ready)
               _row(
-                key: ValueKey('place-${p.center}'),
+                key: ValueKey('place-${p.center}-${p.label}'),
                 title: p.label,
-                detail: armyName(p.units),
+                detail: armyName(p.units, widget.overview.state),
                 count: p.units.length,
                 onTap: () => widget.onPlace(p),
-                action: TextButton(
-                  key: ValueKey('send-${p.center}'),
-                  onPressed: p.units.any((u) => !u.isAir) ? () => widget.onSendPlace(p) : null,
-                  child: Text(context.t('armySheet:sendTo')),
-                ),
+                // (aircraft are not sent from here: no button that does nothing)
+                action: p.units.every((u) => u.isAir)
+                    ? null
+                    : TextButton(
+                        key: ValueKey('send-${p.center}'),
+                        onPressed: () => widget.onSendPlace(p),
+                        child: Text(context.t('armySheet:sendTo')),
+                      ),
+              ),
+          ]),
+      ]);
+
+  Widget _airRow(ArmyOverview o) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _row(
+          key: const ValueKey('air'),
+          icon: Icons.flight,
+          tone: o.airIsNeed ? _Tone.attention : _Tone.plain,
+          title: context.t('armySheet:aircraft'),
+          detail: context.t('armySheet:airReady', args: {'ready': o.airReady, 'total': o.airCount}),
+          count: o.airCount,
+          open: _open == _Open.air,
+          onTap: () => _toggle(_Open.air),
+        ),
+        if (_open == _Open.air)
+          _indent([
+            for (final p in o.airBases)
+              _row(
+                key: ValueKey('place-${p.center}-${p.label}'),
+                title: p.label,
+                detail: armyName(p.units, widget.overview.state),
+                count: p.units.length,
+                onTap: () => widget.onPlace(p),
               ),
           ]),
       ]);
@@ -481,6 +512,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         ArmyNeedKind.idleWorkers => Icons.handyman_outlined,
         ArmyNeedKind.newTroops => Icons.flag_outlined,
         ArmyNeedKind.readyField => Icons.pause_circle_outline,
+        ArmyNeedKind.readyAir => Icons.flight,
         ArmyNeedKind.upgradeable => Icons.upgrade,
       };
 

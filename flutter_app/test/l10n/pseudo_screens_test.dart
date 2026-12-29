@@ -1,11 +1,18 @@
 import 'dart:io';
+import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
+import 'package:flutter_city_frontend/ui3d/hud/part_news.dart';
+import 'package:flutter_city_frontend/ui3d/hud/part_stamp.dart';
 import 'package:flutter_city_frontend/screens/about/about_window.dart';
+import 'package:flutter_city_frontend/ui3d/hud/report_page.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_window.dart';
+import 'package:flutter_city_frontend/widgets/music_window.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/editor/map_draft.dart';
 import 'package:flutter_city_frontend/screens/editor/map_text_dialogs.dart';
@@ -15,6 +22,8 @@ import 'package:flutter_city_frontend/screens/editor/starts_screen.dart';
 import 'package:flutter_city_frontend/services/map_library.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
+import 'package:flutter_city_frontend/screens/start/mission_briefing_screen.dart';
+import 'package:flutter_city_frontend/screens/start/mission_road_screen.dart';
 import 'package:flutter_city_frontend/screens/start/game_options_panel.dart';
 import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/screens/start/load_game_screen.dart';
@@ -22,6 +31,10 @@ import 'package:flutter_city_frontend/screens/start/scenario_menu_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_city_frontend/screens/start/removed_mission_dialog.dart';
+import 'package:flutter_city_frontend/ui3d/hud/battle_moments.dart';
+import 'package:flutter_city_frontend/ui3d/hud/battle_view.dart';
+import 'package:flutter_city_frontend/ui3d/hud/mission_panel.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_window.dart';
 import 'package:flutter_city_frontend/ui3d/hud/autopilot_hub.dart';
@@ -31,6 +44,8 @@ import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_gift.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_help.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
+import 'package:flutter_city_frontend/ui3d/hud/troop_panel_3d.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/keys_window.dart';
 import 'package:flutter_city_frontend/ui3d/hud/mastery_panel.dart';
 import 'package:flutter_city_frontend/ui3d/hud/save_load_3d.dart';
@@ -40,6 +55,7 @@ import 'package:flutter_city_frontend/widgets/architect_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/auto_upgrade_sheet.dart';
 import 'package:flutter_city_frontend/widgets/combat_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/repair_autopilot_sheet.dart';
+import 'package:flutter_city_frontend/services/air/air_draft.dart';
 import 'package:flutter_city_frontend/widgets/research_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/rotation_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/settler_autopilot_sheet.dart';
@@ -47,12 +63,16 @@ import 'package:flutter_city_frontend/widgets/training_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/worker_autopilot_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:flutter_city_frontend/screens/store/full_version_window.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ui3d/alesia_world.dart';
 import '../ui3d/era_world.dart';
 import 'pseudo_language.dart';
+import '../store/fake_shop.dart';
 
 // The main screens and windows in a made-up language (pseudo_language.dart): each text of the translations file is
 // marked «like this» and is about a third longer. What shows without marks did not come from the file; what overflows,
@@ -66,6 +86,26 @@ const _sizes = {'portrait': Size(390, 844), 'landscape': Size(844, 390)};
 /// The map of the player that the screens of the map editor show (its name is a number: a name is not translated).
 const _recipe = MapRecipe(shape: MapShape.island, seed: 7);
 final _ownMap = SavedMap(key: 'map.1', map: MapShapes.generate(_recipe, name: '1'), recipe: _recipe, changed: DateTime(2026));
+
+Widget _actPanel({int? turn}) => Scaffold(
+    body: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+            padding: const EdgeInsets.only(left: 60, top: 60),
+            child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 200), child: MissionPanel(state: alesiaStart().copyWith(turn: turn))))));
+
+GameState _boats() {
+  final s = ScenarioStart.build(Campaign.byId('varga_10')!.resolve(const GameSetup()), worldSeed: 1).state;
+  return s.copyWith(scenario: s.scenario!.withObjectives(s.scenario!.objectives!.copyWith(stage: 'corridor')));
+}
+
+/// A great battle that counts a named group.
+Widget _boatPanel() => Scaffold(
+    body: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+            padding: const EdgeInsets.only(left: 60, top: 60),
+            child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 200), child: MissionPanel(state: _boats(), onLookAt: (_) {})))));
 
 /// Screens that fill the window.
 final _pages = <String, Widget Function()>{
@@ -83,24 +123,76 @@ final _pages = <String, Widget Function()>{
   'load game': () => const LoadGameScreen(),
   'load game with a save': () => const LoadGameScreen(),
   'campaign': () => const CampaignScreen(),
+  'campaign list': () => const CampaignScreen(),
+  'campaign road': () => MissionRoadScreen(chapter: Campaign.chapters.last, stars: const {'caesar_01': 2}),
+  'briefing': () => MissionBriefingScreen(mission: Campaign.byId('foundations_09')!),
+  'briefing of a great battle': () => MissionBriefingScreen(mission: Campaign.byId('caesar_05')!),
+  'briefing with its story': () => MissionBriefingScreen(mission: Campaign.byId('hannibal_07')!),
   'scenarios': () => const ScenarioMenuScreen(),
   'game': () => const GameScreen(),
   'game with a unit': () => const GameScreen(),
   'game with a city': () => const GameScreen(),
+  'game with the defence view': () => const GameScreen(),
+  'game with a hangar': () => const GameScreen(),
+  'game with aircraft to relocate': () => const GameScreen(),
+  'game with an air attack to confirm': () => const GameScreen(),
+  'game with troops to airlift': () => const GameScreen(),
+  // Units gathered from several tiles, and what an order to them asks.
+  'game with a group': () => const GameScreen(),
+  'game with a group to attack': () => const GameScreen(),
+  'game with a group to move': () => const GameScreen(),
+  'game with a group to march': () => const GameScreen(),
+  // The act panel by itself, in a quarter of the height as on the map (the HUD around it is the one of 'game').
+  'units on their way': () => Builder(
+      builder: (context) => Center(
+              child: NoticeBanner(
+            leading: const Icon(Icons.groups, size: 32),
+            title: context.t('campaign:arrive.title'),
+            text: [
+              for (final kind in ['enemy', 'own', 'ally']) context.t('campaign:arrive.$kind', count: 2, args: {'count': 2})
+            ].join('\n'),
+            stay: const Duration(days: 1),
+            onClose: _nothing,
+            showLabel: context.t('campaign:showOnMap'),
+            onShow: _nothing,
+          ))),
+  'a part of a mission done': () => const PartStamp(
+      news: PartNews(
+          mission: 'genghis_01', done: 1, total: 2, finished: ['camp'], goals: ['cart'], newEnemies: true, place: Position(x: 4, y: 16)),
+      onDone: _nothing,
+      onShow: _nothing),
+  'great battle': () => _actPanel(),
+  'great battle with its goals': () => _actPanel(),
+  'great battle near its round limit': () => _actPanel(turn: 88),
+  'great battle near its round limit with its goals': () => _actPanel(turn: 88),
+  'great battle with a count': _boatPanel,
+  'great battle with a count and with its goals': _boatPanel,
   'mastery': () => const Scaffold(body: MasteryPanel()),
+  // A store build that has not bought the full version: its locks.
+  'free start': () => const StartScreen(),
+  'free new game': () => const GameSetupScreen(initial: GameSetup()),
+  'free campaign': () => const CampaignScreen(showChapter: 'modern'),
+  'free campaign list': () => const CampaignScreen(),
 };
 
 /// Windows, dialogs and sheets, opened over an empty screen.
 final _windows = <String, void Function(BuildContext)>{
+  'new act': (context) => showDialog<void>(
+      context: context, builder: (_) => ActStamp(battle: BattleView.of(alesiaRelief(alesiaStart()))!, onDone: () {})),
+  'army flees': (context) => showDialog<void>(context: context, builder: (_) => Center(child: FleeMessage(generalFell: true, onClose: () {}))),
+  'army flees, too few': (context) =>
+      showDialog<void>(context: context, builder: (_) => Center(child: FleeMessage(generalFell: false, onClose: () {}))),
+  'save of a rebuilt mission': RemovedMissionDialog.ask,
   'encyclopedia': CodexWindow.open,
   'about': AboutWindow.open,
+  'report a problem': (context) => HudWindow.show(context,
+      HudWindow(title: context.t('report:title'), child: const ReportProblemPage(round: 12, mission: 'alesia'))),
+  'music': MusicWindow.show,
   'more': (context) => MoreWindow.show(context,
       onEras: () {},
       data: MoreMenuData(
           onAction: (_) {},
           canLeaveToMenu: true,
-          defenseView: false,
-          onDefenseView: () {},
           onWorldMap: () {},
           onJumpToFirstCity: () {},
           onJumpToSettler: () {},
@@ -131,11 +223,30 @@ final _windows = <String, void Function(BuildContext)>{
   'autopilot of rotation': RotationAutopilotSheet.show,
   'autopilot of settlers': SettlerAutopilotSheet.show,
   'autopilot of training': TrainingAutopilotSheet.show,
+  'free full version': FullVersionWindow.show,
+  'free full version of a save': (context) => FullVersionWindow.show(context, savedGame: true),
+  'free full version waiting': FullVersionWindow.show,
+  'free full version without a store': FullVersionWindow.show,
+};
+
+void _firstUnit(ProviderContainer c) =>
+    c.read(gameControllerProvider).selectUnit(c.read(gameStateProvider).units.firstWhere((u) => u.ownerID == 'h').id);
+
+/// Where the group of the pseudo screens is sent (its units stand at x 0 to 2, y 90): at the enemy beside them, a step
+/// away, far away.
+const _groupOrders = {
+  'game with a group to attack': Position(x: 3, y: 90),
+  'game with a group to move': Position(x: 1, y: 91),
+  'game with a group to march': Position(x: 1, y: 78),
 };
 
 /// What is selected on the game screen before it is looked at.
 final _selections = <String, void Function(ProviderContainer)>{
-  'game with a unit': (c) => c.read(gameControllerProvider).selectUnit(c.read(gameStateProvider).units.firstWhere((u) => u.ownerID == 'h').id),
+  'game with a unit': _firstUnit,
+  'game with a group': _firstUnit,
+  'game with a group to attack': _firstUnit,
+  'game with a group to move': _firstUnit,
+  'game with a group to march': _firstUnit,
   'game with a city': (c) => c.read(gameControllerProvider).selectBuilding(
       c.read(gameStateProvider).buildings.firstWhere((b) => b.ownerID == 'h' && b.type == BuildingType.cityCenter).id),
 };
@@ -161,13 +272,6 @@ class _Found {
 const _known = <String, _Found>{
   // The name of a scenario.
   'scenarios portrait': _Found(cut: ['«Sccennarrio Gaame»']),
-  // "Research" in the bar and the era next to it; on the bar of a city also the names of units.
-  'game portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
-  'game with a unit portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
-  'game with a city portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
-  'game landscape': _Found(cut: ['«Chhooose reeseearrch»']),
-  'game with a unit landscape': _Found(cut: ['«Chhooose reeseearrch»']),
-  'game with a city landscape': _Found(cut: ['«Chhooose reeseearrch»']),
   // The tabs and the filters of the research tree.
   'research portrait': _Found(cut: ['«Reeseearrch»', '«Alll brrannchhes»']),
   'research landscape': _Found(cut: ['«Reeseearrch»', '«Maasttery»', '«Alll brrannchhes»', 'III «Guunppowwder Agge»']),
@@ -224,6 +328,82 @@ Iterable<String> _unmarkedWords(String text, GameState state) {
   return RegExp(r'[A-Za-z]{2,}').allMatches(rest).map((m) => m[0]!);
 }
 
+void _nothing() {}
+
+late String _hangarId;
+
+/// [state] with two airfields of one's own, fighters on the first: its card shows the hangar.
+GameState _based(GameState state) {
+  final me = state.currentPlayerId;
+  final mine = state.units.firstWhere((u) => u.ownerID == me).position;
+  final first = Position(x: mine.x + 1, y: mine.y + 1);
+  final field = Building.create(BuildingType.airfield, first, ownerID: me);
+  _hangarId = field.id;
+  return state.copyWith(buildings: [
+    ...state.buildings,
+    field,
+    Building.create(BuildingType.airfield, Position(x: first.x + 4, y: first.y), ownerID: me),
+  ], units: [
+    ...state.units,
+    for (var i = 0; i < 2; i++) UnitFactory.createUnit(UnitType.fighter, first, ownerID: me),
+  ]);
+}
+
+/// [state] with the airfields of [_based], a helicopter on the first, a troop of one's own beside it and an enemy in
+/// reach, at war: the state of the act panels of an attack and of an airlift.
+GameState _sortie(GameState state) {
+  final based = _based(state);
+  final me = state.currentPlayerId;
+  final other = state.playerManager.players.keys.firstWhere((id) => id != me);
+  final first = based.buildings.firstWhere((b) => b.id == _hangarId).position;
+  return based.copyWith(units: [
+    ...based.units,
+    UnitFactory.createUnit(UnitType.transportHelicopter, first, ownerID: me),
+    UnitFactory.createUnit(UnitType.archer, Position(x: first.x, y: first.y + 2), ownerID: me),
+    UnitFactory.createUnit(UnitType.archer, Position(x: first.x, y: first.y + 2), ownerID: me),
+    UnitFactory.createUnit(UnitType.archer, Position(x: first.x + 2, y: first.y + 2), ownerID: other),
+  ]).withEveryoneAtWar();
+}
+
+/// An order of [_sortie] as far as before its confirm button, or in the middle of the choice of troops.
+AirDraft _draft(GameState state, {required bool lift}) {
+  final base = state.buildings.firstWhere((b) => b.id == _hangarId).position;
+  final type = lift ? UnitType.transportHelicopter : UnitType.fighter;
+  final flyer = state.units.firstWhere((u) => u.type == type && u.position == base);
+  final draft = AirDraft(
+      playerId: state.currentPlayerId,
+      order: lift ? AirOrder.airlift : AirOrder.attack,
+      unitIds: [flyer.id],
+      base: base);
+  if (!lift) return draft.aimedAt(Position(x: base.x + 2, y: base.y + 2));
+  final troops = Position(x: base.x, y: base.y + 2);
+  return draft.lookingAt(troops).withPassengers([state.units.firstWhere((u) => u.position == troops).id]);
+}
+
+/// [state] with a tower of one's own and an enemy's, at war and under fog: the legend of the defence view then has
+/// both columns and its line about what is not known.
+GameState _defended(GameState state) {
+  final me = state.currentPlayerId;
+  final mine = state.units.firstWhere((u) => u.ownerID == me).position;
+  final other = state.playerManager.players.keys.firstWhere((id) => id != me);
+  return state.copyWith(buildings: [
+    ...state.buildings,
+    Building.create(BuildingType.flakTower, Position(x: mine.x + 1, y: mine.y), ownerID: me),
+    Building.create(BuildingType.defensiveTower, Position(x: mine.x + 2, y: mine.y), ownerID: other),
+  ], fogOfWar: true).withEveryoneAtWar();
+}
+
+/// [state] with grass all around where the group of the pseudo screens stands and is sent.
+GameState _grass(GameState state) {
+  var map = state.map;
+  for (var x = -2; x <= 6; x++) {
+    for (var y = 74; y <= 94; y++) {
+      map = map.withTile(Tile(position: Position(x: x, y: y), type: TileType.grass));
+    }
+  }
+  return state.copyWith(map: map);
+}
+
 void main() {
   setUpAll(() async {
     AppTexts.use(pseudoTranslations(File(AppTexts.asset).readAsStringSync()));
@@ -251,12 +431,29 @@ void main() {
       final id = '$name $orientation';
       testWidgets(id, (tester) async {
         SharedPreferences.setMockInitialValues({});
+        if (name.startsWith('free ')) {
+          final shop = FakeShop()..reachable = !name.endsWith('without a store');
+          await tester.runAsync(() => lockFullVersion(given: shop));
+          addTearDown(unlockFullVersion);
+          if (name.endsWith('waiting')) shop.later = PurchaseStatus.pending;
+        }
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         final container = ProviderContainer();
         addTearDown(container.dispose);
-        final state = eraWorld();
+        var state = eraWorld();
+        if (name.endsWith('with the defence view')) state = _defended(state);
+        if (name.endsWith('a hangar') || name.endsWith('to relocate')) state = _based(state);
+        final sortie = name.endsWith('to confirm') || name.endsWith('to airlift');
+        if (sortie) state = _sortie(state);
+        if (name.contains('a group')) state = _grass(state);
+        if (name == 'game with a group to attack') {
+          state = state.copyWith(units: [
+            ...state.units,
+            UnitFactory.createUnit(UnitType.soldierTroop, _groupOrders[name]!, ownerID: 'a'),
+          ]).withEveryoneAtWar();
+        }
         container.read(gameStateProvider.notifier).loadGameState(state);
         // What the game screens of earlier tests asked to have saved with a game reads their containers, which are gone.
         AutoHarvestSave.areaToSave.clear();
@@ -284,8 +481,64 @@ void main() {
               child: MaterialApp(theme: AppTheme.lightTheme, localizationsDelegates: AppTexts.delegates, supportedLocales: AppTexts.locales, home: home)));
           await _settle(tester);
           if (_windows.containsKey(name)) await tester.tap(find.byKey(_openKey));
+          if (name.endsWith('full version waiting')) {
+            await _settle(tester);
+            await tester.tap(find.byKey(const ValueKey('full-version-buy')));
+          }
           _selections[name]?.call(container);
           await _settle(tester);
+          if (name.endsWith('with the defence view')) {
+            // Switched as the button does it: in an upright phone a hint lies over the button at the start.
+            tester.widget<GameHud3D>(find.byType(GameHud3D)).onDefenseView!();
+            await _settle(tester);
+            expect(find.byKey(const ValueKey('reachLegend')), findsOneWidget);
+          }
+          if (name.endsWith('a hangar') || name.endsWith('to relocate')) {
+            container.read(gameControllerProvider).selectBuilding(_hangarId);
+            await _settle(tester);
+            expect(find.byKey(const ValueKey('hangar')), findsOneWidget);
+            // The hints (the first aircraft, the era) lie over the card until each is closed.
+            final hint = find.byKey(const ValueKey('eraCoach'));
+            while (name.endsWith('to relocate') && hint.evaluate().isNotEmpty) {
+              await tester.tap(find.descendant(of: hint, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).last);
+              await _settle(tester);
+            }
+          }
+          if (sortie) {
+            container.read(airDraftProvider.notifier).state = _draft(state, lift: name.endsWith('to airlift'));
+            await _settle(tester);
+            expect(find.byKey(ValueKey(name.endsWith('to airlift') ? 'airLift' : 'airPreview')), findsOneWidget);
+          }
+          if (name.endsWith('to relocate')) {
+            await tester.ensureVisible(find.byKey(const ValueKey('air-relocate')));
+            await tester.tap(find.byKey(const ValueKey('air-relocate')));
+            await _settle(tester);
+            expect(find.byKey(const ValueKey('mapPickBar')), findsOneWidget);
+          }
+          if (name.contains('a group')) {
+            await tester.tap(find.byKey(const ValueKey('addAll')));
+            await _settle(tester);
+            expect(find.byKey(const ValueKey('gatherBar')), findsOneWidget);
+            if (_groupOrders[name] case final to?) {
+              tester.widget<GameMap3D>(find.byType(GameMap3D)).onTileTap(to);
+              await _settle(tester);
+              expect(
+                  switch (name) {
+                    'game with a group to attack' => find.byType(TroopAttackCard),
+                    'game with a group to move' => find.byType(TroopMoveCard),
+                    _ => find.byKey(const Key('marchCard')),
+                  },
+                  findsOneWidget);
+            }
+          }
+          if (name.endsWith('with its goals')) {
+            await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
+            await _settle(tester);
+          }
+          if (name == 'campaign list') {
+            await tester.tap(find.byKey(const ValueKey('chapter-counter')));
+            await _settle(tester);
+          }
           final shown = container.read(gameStateProvider);
           for (final paragraph in tester.allRenderObjects.whereType<RenderParagraph>()) {
             final text = paragraph.text.toPlainText(includeSemanticsLabels: false);

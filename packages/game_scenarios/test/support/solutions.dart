@@ -1,7 +1,15 @@
 import 'package:game_core/game_core.dart';
 
 import 'bot.dart';
+import 'solutions_alexander.dart';
+import 'solutions_frederick.dart';
+import 'solutions_genghis.dart';
+import 'solutions_hannibal.dart';
+import 'solutions_napoleon.dart';
 import 'solutions_caesar.dart';
+import 'solutions_modern.dart';
+import 'solutions_ww1.dart';
+import 'solutions_ww2.dart';
 
 typedef Policy = void Function(Bot bot);
 
@@ -35,6 +43,9 @@ Policy holdAt(Position post, {List<UnitType> recruits = const [UnitType.soldierT
     };
 
 final Map<String, Policy Function()> solutions = {
+  ...ww1Solutions,
+  ...ww2Solutions,
+  ...modernSolutions,
   'foundations_01': () => (bot) {
         final settlers = bot.mine(UnitType.settler);
         if (settlers.isNotEmpty) {
@@ -141,7 +152,7 @@ final Map<String, Policy Function()> solutions = {
         bot.strike();
       },
   // The computer player runs the economy and every barracks adds a soldier a round; the fighters gather at home and,
-  // once twenty, march as one and hit the town first (sixteen were enough while a mine on iron brought 3 iron a round).
+  // once fourteen, march as one and hit the town first (twenty before the computer players walked their half points).
   'foundations_10': () {
     var marching = false;
     return (bot) {
@@ -149,7 +160,7 @@ final Map<String, Policy Function()> solutions = {
         bot.run(TrainUnit(bot.me, b.id, UnitType.soldierTroop));
       }
       final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
-      marching = marching || army.length >= 20;
+      marching = marching || army.length >= 14;
       if (marching) {
         final town = at(26, 11);
         void hitTown() {
@@ -163,7 +174,7 @@ final Map<String, Policy Function()> solutions = {
         hitTown();
       } else {
         for (final id in army) {
-          bot.march(id, at(13, 11));
+          bot.march(id, at(10, 11));
         }
         bot.strike();
       }
@@ -172,6 +183,11 @@ final Map<String, Policy Function()> solutions = {
   },
 
   ...caesarSolutions,
+  ...alexanderSolutions,
+  ...hannibalSolutions,
+  ...genghisSolutions,
+  ...frederickSolutions,
+  ...napoleonSolutions,
 };
 
 /// Every fighter goes for the nearest foe.

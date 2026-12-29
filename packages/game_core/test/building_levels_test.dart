@@ -164,42 +164,6 @@ void main() {
   group('airfield', () {
     Unit fighterAt(int x) => UnitFactory.createUnit(UnitType.fighter, pos(x, 0), ownerID: 'player');
 
-    test('one more tile of fuel range for every two levels, +5 at level 10', () {
-      for (final (level, bonus) in [(1, 0), (2, 1), (3, 1), (4, 2), (9, 4), (10, 5), (14, 5)]) {
-        expect(AirRules.fuelBonus(at(BuildingType.airfield, 0, level: level)), bonus, reason: 'level $level');
-      }
-    });
-
-    test('a plane beyond its fuel is safe near an upgraded airfield, and damaged near a plain one', () {
-      final plane = fighterAt(0);
-      final fuel = plane.spec.fuel;
-      final far = plane.copyWith(position: pos(fuel + 1, 0));
-      final plain = world([at(BuildingType.airfield, 0)]).copyWith(units: [far]);
-      final upgraded = world([at(BuildingType.airfield, 0, level: 2)]).copyWith(units: [far]);
-      expect(AirRules.inFuelRange(plain, far), isFalse);
-      expect(AirRules.inFuelRange(upgraded, far), isTrue);
-      expect(AirRules.fuelSlack(upgraded, far), 0);
-      final hurt = AirRules.endOfRound(plain).units.single;
-      expect(hurt.currentHealth, lessThan(far.currentHealth));
-      expect(AirRules.endOfRound(upgraded).units.single.currentHealth, far.currentHealth);
-    });
-
-    test('each airfield covers its own radius: a far upgraded one reaches where a near plain one does not', () {
-      final plane = fighterAt(0);
-      final fuel = plane.spec.fuel;
-      // Near: level 1 at fuel + 2 to the left; far: level 10 at fuel + 4 to the right.
-      final near = Building.create(BuildingType.airfield, pos(-(fuel + 2), 0), ownerID: 'player');
-      var farField = Building.create(BuildingType.airfield, pos(fuel + 4, 0), ownerID: 'player');
-      for (var l = 1; l < 10; l++) {
-        farField = farField.upgrade();
-      }
-      final s = world([near, farField]).copyWith(units: [plane]);
-      expect(AirRules.distanceToAirfield(s, plane), fuel + 2);
-      expect(AirRules.inFuelRange(s, plane), isTrue, reason: 'fuel + 5 from the far one');
-      final withoutFar = s.copyWith(buildings: [near]);
-      expect(AirRules.inFuelRange(withoutFar, plane), isFalse, reason: 'its range goes with it');
-    });
-
     test('healing still happens only on the airfield', () {
       final field = at(BuildingType.airfield, 0, level: 10);
       final plane = fighterAt(3);
@@ -208,7 +172,8 @@ void main() {
       final s = world([field]).copyWith(units: [hurt]);
       expect(AirRules.endOfRound(s).units.single.currentHealth, hurt.currentHealth);
       final on = world([field]).copyWith(units: [hurt.copyWith(position: pos(0, 0))]);
-      expect(AirRules.endOfRound(on).units.single.currentHealth, plane.maxHealth);
+      expect(AirRules.endOfRound(on).units.single.currentHealth,
+          hurt.currentHealth + (plane.maxHealth * AirRules.airfieldRepair).round());
     });
   });
 

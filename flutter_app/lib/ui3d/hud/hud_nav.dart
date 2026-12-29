@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../services/developer_mode.dart';
 import '../../services/autopilot/hub_provider.dart';
 import '../../l10n/app_texts.dart';
 import '../../ui_scene/map_style.dart';
@@ -13,7 +14,11 @@ import '../../services/autopilot/hub_settings.dart' show ControlMode;
 import 'hud_style.dart';
 import 'hud_window.dart';
 import 'more_pages.dart';
+import 'report_page.dart';
 import 'save_load_3d.dart';
+import '../../services/music/music_director.dart';
+import '../../widgets/music_window.dart';
+import '../../l10n/player_names.dart';
 
 /// The doors of the bottom bar.
 enum HudDoor { empire, research, diplomacy, more }
@@ -121,8 +126,12 @@ class HudBar extends StatelessWidget {
   /// The width of the rail that stands in the bar's place on a big screen.
   static const double railWidth = 88;
 
+  /// How much further down than usual the top bar of the game ends (see `GameHud3D.topDrop`). Set by the game's HUD, so
+  /// that the rail of a window opened over it stands where the game's does.
+  static double topDrop = 0;
+
   /// Where the rail starts from the top (under the top bar).
-  static double railTop(BuildContext context) => 60 + MediaQuery.paddingOf(context).top;
+  static double railTop(BuildContext context) => 60 + topDrop + MediaQuery.paddingOf(context).top;
 
   /// A big screen (a desktop window, a tablet held wide) has the rail at the
   /// left instead of the bar at the bottom; a phone, also held sideways, the bar.
@@ -183,7 +192,7 @@ class HudBar extends StatelessWidget {
     // forgotten once the diplomacy window is closed.
     final enemies = [
       for (final p in state.playerManager.activePlayers)
-        if (p.id != me && !state.isEliminated(p.id) && DiplomacyRules.atWar(state, me, p.id)) p.name,
+        if (p.id != me && !state.isEliminated(p.id) && DiplomacyRules.atWar(state, me, p.id)) playerNameIn(state, p.id),
     ];
     final war = enemies.isEmpty ? '' : context.t('hudNav:atWarWith', args: {'names': enemies.join(', ')});
     final noResearch = state.researchOf(me).active.isEmpty;
@@ -447,13 +456,20 @@ class MoreMenuData {
   final void Function(String key) onAction;
   final bool canLeaveToMenu;
 
+  /// Asked before a save chosen in the list replaces the running game (see [SaveLoad3D.beforeLoad]).
+  final Future<bool> Function()? beforeLoad;
+
+  /// The game is over: leaving it or starting another asks nothing.
+  final bool over;
+
   /// Whether the player has a city to jump to.
   final bool hasCity;
 
+  /// Whether the player at the screen has a settler for [onJumpToSettler] to go to.
+  final bool hasSettler;
+
   /// Only "New game" works here (the small 3D entry point): the window shows just that.
   final bool limited;
-  final bool defenseView;
-  final VoidCallback? onDefenseView;
   final VoidCallback onWorldMap;
   final VoidCallback onJumpToFirstCity;
   final VoidCallback onJumpToSettler;
@@ -469,10 +485,11 @@ class MoreMenuData {
   const MoreMenuData({
     required this.onAction,
     required this.canLeaveToMenu,
+    this.beforeLoad,
+    this.over = false,
     this.hasCity = true,
+    this.hasSettler = true,
     this.limited = false,
-    required this.defenseView,
-    required this.onDefenseView,
     required this.onWorldMap,
     required this.onJumpToFirstCity,
     required this.onJumpToSettler,
@@ -506,8 +523,11 @@ class _Entry {
   /// Set apart from the rows above by a line.
   final bool apart;
 
+  /// Its window opens over the More window, which stays as it was for when that one is closed.
+  final bool over;
+
   const _Entry(this.key, this.icon, this.title, this.status, this.onTap,
-      {this.badge, this.danger = false, this.page, this.body, this.words = '', this.apart = false});
+      {this.badge, this.danger = false, this.page, this.body, this.words = '', this.apart = false, this.over = false});
 }
 
 /// The pages of the More window. Each knows the page "‹" leads back to (null: the start).
@@ -515,12 +535,12 @@ enum _Page {
   saveLoad(Icons.save_outlined, 'hudNav:saveLoad'),
   players(Icons.group_outlined, 'hudNav:players'),
   settings(Icons.settings_outlined, 'hudNav:settings'),
-  help(Icons.explore_outlined, 'hudNav:help'),
   save(Icons.save_outlined, 'hudNav:saveGame', saveLoad),
   load(Icons.folder_open_outlined, 'hudNav:loadGame', saveLoad),
   managePlayers(Icons.manage_accounts_outlined, 'hudNav:managePlayers', players),
   difficulty(Icons.speed, 'hudNav:aiDifficulty', settings),
-  recording(Icons.fiber_manual_record, 'hudNav:recording', saveLoad);
+  recording(Icons.fiber_manual_record, 'hudNav:recording', saveLoad),
+  report(Icons.bug_report_outlined, 'report:title', settings);
 
   final IconData icon;
   final String titleKey;
@@ -647,7 +667,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   }
 
   /// A tile or a row: opens its page here, or closes the window and runs.
-  void _tap(_Entry e) => e.page != null ? _go(e.page) : _run(e.onTap);
+  void _tap(_Entry e) => e.page != null ? _go(e.page) : (e.over ? e.onTap() : _run(e.onTap));
 
   MoreMenuData get d => widget.data;
 
@@ -665,10 +685,13 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-load'), Icons.folder_open_outlined, context.t('hudNav:loadGame'), '', () {}, page: _Page.load),
         _Entry(const ValueKey('more-autosave'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
         _Entry(const ValueKey('more-load_autosave'), Icons.restore, context.t('hudNav:loadLastAutosave'), '', () => d.onAction('load_autosave')),
-        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
-        _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
+        if (DeveloperMode.instance.value) _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
+        // A new game is begun from the main menu; only where there is none it is offered here.
         if (d.canLeaveToMenu)
-          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), context.t('hudNav:asksFirst'), () => d.onAction('main_menu'), danger: true),
+          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('main_menu'),
+              danger: true, words: context.t('hudNav:mainMenuSearchWords'))
+        else
+          _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
         if (d.onGiveUp != null)
           _Entry(const ValueKey('more-give_up'), Icons.flag, context.t('giveUp:menu'), context.t('giveUp:menuStatus'), d.onGiveUp!,
               danger: true, apart: true, words: context.t('giveUp:searchWords')),
@@ -679,22 +702,24 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-switch_player'), Icons.switch_account_outlined, context.t('hudNav:switchPlayer'), '', () => d.onAction('switch_player')),
       ];
 
-  List<_Entry> get _settingsRows => [
+  List<_Entry> get _settingsRows {
+    // The music window opens after More has closed: from what stays.
+    final over = Navigator.of(context).context;
+    return [
         _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, context.t('hudNav:aiDifficulty'), '', () {}, page: _Page.difficulty),
         _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, context.t('hudNav:map'), ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
         if (ref.watch(mapStyleProvider) == MapStyle.realistic)
           _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), '', () {}, page: _Page.settings, body: const _MapDetailRow()),
-      ];
-
-  List<_Entry> get _helpRows => [
-        _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, context.t('hudNav:howToPlay'), '', () => d.onAction('how_to_play')),
-      ];
+        _Entry(const ValueKey('more-music'), Icons.music_note, context.t('music:title'),
+            ref.watch(musicProvider).enabled ? context.t('common:on') : context.t('common:off'), () => MusicWindow.show(over)),
+        _Entry(const ValueKey('more-report_problem'), Icons.bug_report_outlined, context.t('report:title'), '', () {},
+            page: _Page.report, words: context.t('report:searchWords')),
+    ];
+  }
 
   List<_Entry> _tiles() {
     return [
       _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, context.t('hudNav:autopilot'), _autopilot, () => d.onAction('autopilot')),
-      if (d.onDefenseView != null)
-        _Entry(const ValueKey('more-defence'), Icons.shield_outlined, context.t('hudNav:defenceView'), d.defenseView ? context.t('common:on') : context.t('common:off'), d.onDefenseView!),
       _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, context.t('hudNav:army'), d.needs > 0 ? context.t('hudNav:needYou', count: d.needs) : context.t('hudNav:overview'), d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
       _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, context.t('hudNav:erasMastery'), context.t('hudNav:compareEras'), widget.onEras),
       _Entry(const ValueKey('more-world'), Icons.public, context.t('hudNav:worldMap'), context.t('hudNav:overviewCities'), d.onWorldMap),
@@ -703,9 +728,9 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
             (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', args: {'count': d.reportCount!}) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
       _Entry(const ValueKey('more-saveload'), Icons.save_outlined, context.t('hudNav:saveLoad'),
           context.t(d.onGiveUp == null ? 'hudNav:saveLoadStatus' : 'hudNav:saveLoadStatusGiveUp'), () {}, page: _Page.saveLoad),
-      _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),
+      if (DeveloperMode.instance.value) _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),
       _Entry(const ValueKey('more-settings'), Icons.settings_outlined, context.t('hudNav:settings'), context.t('hudNav:settingsStatus'), () {}, page: _Page.settings),
-      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus'), () {}, page: _Page.help),
+      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus'), () => d.onAction('how_to_play'), over: true),
     ];
   }
 
@@ -713,7 +738,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   List<_Entry> _quick() => [
         _Entry(const ValueKey('quick-save'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
         if (d.hasCity) _Entry(const ValueKey('quick-city'), Icons.my_location, context.t('hudNav:goToCity'), '', d.onJumpToFirstCity),
-        _Entry(const ValueKey('quick-settler'), Icons.explore, context.t('hudNav:findSettler'), '', d.onJumpToSettler),
+        if (d.hasSettler) _Entry(const ValueKey('quick-settler'), Icons.explore, context.t('hudNav:findSettler'), '', d.onJumpToSettler),
         if (d.onJumpToEnemyHQ != null) _Entry(const ValueKey('quick-rival'), Icons.flag, context.t('hudNav:goToRival'), '', d.onJumpToEnemyHQ!),
         _Entry(const ValueKey('quick-autosave'), Icons.restore, context.t('hudNav:lastAutosave'), '', () => d.onAction('load_autosave')),
       ];
@@ -744,7 +769,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     // With a search the group pages are searched too: their entries show as tiles.
     final deep = _query.isEmpty
         ? const <_Entry>[]
-        : [for (final r in [..._saveRows, ..._playerRows, ..._settingsRows, ..._helpRows]) if (_match(r.title) || (r.words.isNotEmpty && _match(r.words))) r];
+        : [for (final r in [..._saveRows, if (DeveloperMode.instance.value) ..._playerRows, ..._settingsRows]) if (_match(r.title) || (r.words.isNotEmpty && _match(r.words))) r];
     final quick = [for (final q in _quick()) if (_match(q.title)) q];
     Widget tile(_Entry e) => InkWell(
           key: e.key,
@@ -883,14 +908,20 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Page.saveLoad => _rows(_saveRows),
         _Page.players => _rows(_playerRows),
         _Page.settings => _rows(_settingsRows),
-        _Page.help => _rows(_helpRows),
         _Page.save => SaveLoad3D(saving: true, onDone: _close),
-        _Page.load => SaveLoad3D(saving: false, onDone: _close),
+        _Page.load => SaveLoad3D(saving: false, onDone: _close, beforeLoad: d.beforeLoad),
         _Page.managePlayers => ManagePlayersPage(onDone: _close),
         _Page.recording => RecordingPage(onDone: _close),
+        _Page.report => _reportPage(),
         // A level for all goes back to Settings.
         _Page.difficulty => DifficultyPage(onPickedForAll: _back),
       };
+
+  Widget _reportPage() {
+    final game = ref.read(gameStateProvider);
+    final scenario = game.scenario;
+    return ReportProblemPage(round: game.turn, mission: scenario?.objectives == null ? null : scenario!.id);
+  }
 
   void _close() => Navigator.of(context).pop();
 

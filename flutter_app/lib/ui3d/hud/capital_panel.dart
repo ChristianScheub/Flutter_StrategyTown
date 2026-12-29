@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
+import '../../l10n/player_names.dart';
 
 /// The countdowns of captured capitals that concern [me], standing on the map
 /// (where a mission shows its goals, and a mission has no countdowns): the own
@@ -72,7 +73,7 @@ class _CapitalPanelState extends State<CapitalPanel> {
       );
     }
     final area = CityArea.of(state);
-    String nameOf(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    String nameOf(String id) => playerNameIn(state, id);
     Widget entry(CapitalClaim claim) {
       final mine = claim.loser == me;
       final city = area.nameOf(claim.cityId);

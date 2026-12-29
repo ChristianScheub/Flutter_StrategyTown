@@ -42,7 +42,17 @@ dependencies:
   hooks: ^2.2.0
 
   vector_math: ^2.2.0
+  # The one purchase of the store builds (docs/store/monetarisierung.md); the web version never touches it.
+  in_app_purchase: ^3.3.2
+  # What only Google Play does (see lib/services/store/shop.dart).
+  in_app_purchase_android: ^0.5.5
+  in_app_purchase_platform_interface: ^1.4.0
+  audioplayers: ^6.8.1
+  url_launcher: ^6.3.3
+
 dev_dependencies:
+  # Stands in for a device that cannot store (test/store).
+  shared_preferences_platform_interface: ^2.4.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
@@ -59,6 +69,10 @@ flutter:
     - assets/i18n/translations.json
     # The licences of the fonts the app brings (copied from the Flutter SDK), for the licence page.
     - assets/licences/
+    # The figure on each campaign chapter card (rendered by tool/portraits).
+    - assets/chapters/
+    # The music (lib/services/music/music_tracks.dart); where it comes from: docs/music.md.
+    - assets/audio/
     - assets/models/manifest.json
     # The map files (terrain and region layers) of the scenarios; written by packages/game_world/tool/pack_maps.dart.
     - assets/maps/

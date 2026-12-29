@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><filter id="soft" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="22"/></filter></defs><rect x="0" y="0" width="1024" height="1024" rx="0" fill="#2f6f9e" /><ellipse cx="512" cy="884" rx="340" ry="44" fill="#173f5c" opacity="0.3" filter="url(#soft)"/>
+       <image href="tile-render.png" x="102" y="100" width="820" height="820"/></svg>

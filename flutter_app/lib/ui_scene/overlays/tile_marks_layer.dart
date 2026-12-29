@@ -55,6 +55,7 @@ class TileMarksLayer implements SceneLayer, AnimatedLayer {
       moves: map.validMovePositions,
       attacks: frame.input.attackTargets,
       selection: map.selectedTilePosition,
+      grouped: [for (final e in map.gather.entries) if (e.value) e.key],
       frame: _rectOf(frame.input.frame?.value),
       centre: frame.center,
       viewRadius: frame.viewRadius,

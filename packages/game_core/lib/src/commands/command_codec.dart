@@ -71,6 +71,18 @@ class CommandCodec {
           GiveUp() => <String, dynamic>{},
           StealTechnology() => {'spyId': c.spyId, 'techId': c.techId},
           Hack() => {'target': c.target},
+          AirAttack() => {
+              'unitIds': c.unitIds,
+              'x': c.target.x,
+              'y': c.target.y,
+              if (c.escortIds.isNotEmpty) 'escortIds': c.escortIds,
+            },
+          AirScout() => {'unitIds': c.unitIds, 'x': c.target.x, 'y': c.target.y},
+          AirPatrol() => {'unitIds': c.unitIds, 'x': c.centre.x, 'y': c.centre.y},
+          AirRelocate() => {'unitIds': c.unitIds, 'x': c.base.x, 'y': c.base.y},
+          AirJump() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
+          AirLift() => {'unitId': c.unitId, 'passengerIds': c.passengerIds, 'x': c.drop.x, 'y': c.drop.y},
+          BeginTurn() => <String, dynamic>{},
         },
       };
 
@@ -78,6 +90,14 @@ class CommandCodec {
     final type = _string(json, 'type');
     final player = _string(json, 'playerId');
     return switch (type) {
+      'airAttack' => AirAttack(player, _strings(json, 'unitIds'), _position(json),
+          escortIds: json['escortIds'] == null ? const [] : _strings(json, 'escortIds')),
+      'airScout' => AirScout(player, _strings(json, 'unitIds'), _position(json)),
+      'airPatrol' => AirPatrol(player, _strings(json, 'unitIds'), _position(json)),
+      'airRelocate' => AirRelocate(player, _strings(json, 'unitIds'), _position(json)),
+      'airJump' => AirJump(player, _string(json, 'unitId'), _position(json)),
+      'airLift' => AirLift(player, _string(json, 'unitId'), _strings(json, 'passengerIds'), _position(json)),
+      'beginTurn' => BeginTurn(player),
       'moveUnit' => MoveUnit(player, _string(json, 'unitId'), _position(json), covert: json['covert'] == true),
       'foundCity' => FoundCity(player, _string(json, 'unitId')),
       'buildWithUnit' => BuildWithUnit(
@@ -125,6 +145,12 @@ class CommandCodec {
       'hack' => Hack(player, _string(json, 'target')),
       _ => throw CommandParseException('Unknown command type: $type'),
     };
+  }
+
+  static List<String> _strings(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value is List && value.every((e) => e is String)) return value.cast<String>();
+    throw CommandParseException('"$key" must be a list of strings');
   }
 
   static String _string(Map<String, dynamic> json, String key) {

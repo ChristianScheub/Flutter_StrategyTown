@@ -8,6 +8,8 @@ import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
+import '../../l10n/player_names.dart';
+import 'allies.dart';
 
 /// The ways to win a game that is not a mission.
 enum VictoryPath { conquest, alliance, research }
@@ -51,7 +53,7 @@ class _VictoryViewState extends State<VictoryView> {
   String get _me => _state.currentPlayerId;
 
   String _name(String id) {
-    final name = _state.playerManager.getPlayer(id)?.name ?? id;
+    final name = playerNameIn(_state, id);
     return id == _me ? context.t('stats:you', args: {'name': name}) : name;
   }
 
@@ -350,6 +352,11 @@ class _VictoryViewState extends State<VictoryView> {
         Text(context.t('campaign:$id.title'),
             style: const TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
+        if (objectives.battle == null && objectives.stages.length > 1)
+          Text(
+              context.t('campaign:part',
+                  args: {'number': objectives.stages.indexOf(stage) + 1, 'total': objectives.stages.length}),
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
         for (final g in stage.goals) _step(g.when.holds(view), context.t('campaign:$id.goal.${g.id}')),
         for (final g in objectives.stars)
           Padding(
@@ -365,7 +372,7 @@ class _VictoryViewState extends State<VictoryView> {
         if (hint != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(context.t('campaign:$id.hint.${hint.id}'),
+            child: Text(context.t('campaign:$id.${hint.done?.holds(view) ?? false ? 'hintDone' : 'hint'}.${hint.id}'),
                 style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontStyle: FontStyle.italic)),
           ),
       ])),
@@ -442,7 +449,7 @@ class _VictoryViewState extends State<VictoryView> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Flexible(
-                child: Text(_name(id),
+                child: Text(Allies.named(_state, _me, id, _name(id)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: HudStyle.text, fontSize: 14.5, fontWeight: FontWeight.w700)),

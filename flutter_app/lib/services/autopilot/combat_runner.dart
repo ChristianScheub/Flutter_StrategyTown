@@ -109,22 +109,18 @@ class CombatRunner extends ChangeNotifier {
     }
     _running = true;
     try {
-      final held = {..._excluded, ...rotating()};
-      for (final u in state.units) {
-        if (u.ownerID == me &&
-            (hasOrder(u.id) || u.actionsLeft < u.maxActions)) {
-          held.add(u.id);
-        }
-      }
-      final session = CombatSession(state, me, dispatch, held, defendOnly: _defending.contains(me));
-      final agent = _agents.putIfAbsent(
+      final session = playCombatTurn(
+        state,
         me,
-        () => RuleBasedAgent(profile: AiDifficulty.hardRules.profile),
+        agent: _agents.putIfAbsent(me, combatAgent),
+        dispatch: dispatch,
+        held: {..._excluded, ...rotating()},
+        hasOrder: hasOrder,
+        defendOnly: _defending.contains(me),
       );
-      agent.playTurn(session);
       _reportedPlayer = me;
       final n = session.accepted.values.fold<int>(0, (a, b) => a + b);
-      final attacks = session.accepted['attack'] ?? 0;
+      final attacks = (session.accepted['attack'] ?? 0) + (session.accepted['airAttack'] ?? 0);
       final done = (orders: tr('combatRunner:orders', count: n), attacks: tr('combatRunner:attacks', count: attacks));
       _tally = tr('combatRunner:tally', args: {'orders': done.orders, 'attacks': done.attacks});
       _report = tr('combatRunner:report', args: {'turn': state.turn, 'orders': done.orders, 'attacks': done.attacks});

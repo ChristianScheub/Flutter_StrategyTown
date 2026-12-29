@@ -1,3 +1,5 @@
+import '../rules/air/air_bases.dart';
+import '../rules/city_names.dart';
 import 'package:game_world/game_world.dart' show Maps;
 
 import 'leaders.dart';
@@ -48,12 +50,16 @@ abstract final class ScenarioStart {
   /// Builds the game of [plan] on the world made from [worldSeed]. Throws a `MapNotLoadedError` if the map or the region
   /// layer of the scenario is not built in or loaded (the adapter loads them first), and a [StateError] if a faction cannot
   /// found a city at any of its sites.
-  static StartedGame build(StartPlan plan, {required int worldSeed}) => switch (plan) {
-        SitePlan() => _siteStart(plan, plan.start, worldSeed),
-        CirclePlan() => _circleStart(plan, worldSeed),
-        // A mission is the same map at every start.
-        PlacedPlan() => _placedStart(plan, plan.start),
-      };
+  static StartedGame build(StartPlan plan, {required int worldSeed}) {
+    final game = switch (plan) {
+      SitePlan() => _siteStart(plan, plan.start, worldSeed),
+      CirclePlan() => _circleStart(plan, worldSeed),
+      // A mission is the same map at every start.
+      PlacedPlan() => _placedStart(plan, plan.start),
+    };
+    // The cities of the start are named together, once all of them stand.
+    return StartedGame(state: CityNames.assign(game.state), profiles: game.profiles, focus: game.focus);
+  }
 
   /// A generated world and one settler per player on a circle (the free game and the games of the tools).
   static StartedGame _circleStart(CirclePlan plan, int worldSeed) {
@@ -212,6 +218,7 @@ abstract final class ScenarioStart {
     };
     state = LandFiller.fill(state, territory, [for (final f in factions) playerOf[f.id]], (i) => profileOf(factions[i]).land,
         allied: (a, b) => alliedFactions.contains((a, b)));
+    state = _raised(state, {for (final f in factions) playerOf[f.id]!: profileOf(f).extraLevels ?? 0});
 
     // A faction that starts in a later era knows what that era's start knows (its libraries keep it, see `CityPreset`), and the
     // alliances and wars of the scenario stand from the first round.
@@ -251,6 +258,21 @@ abstract final class ScenarioStart {
     return StartedGame(state: state, profiles: profiles, focus: focus);
   }
 
+  /// Every building but the city centres [extra] levels of its owner higher, where its type has so many.
+  static GameState _raised(GameState state, Map<String, int> extra) {
+    if (extra.values.every((n) => n == 0)) return state;
+    return state.copyWith(buildings: [
+      for (final b in state.buildings)
+        if (b.type != BuildingType.cityCenter && (extra[b.ownerID] ?? 0) > 0) _higher(b, extra[b.ownerID]!) else b,
+    ]);
+  }
+
+  static Building _higher(Building b, int levels) {
+    final wanted = b.level + levels;
+    final max = b.maxLevel;
+    return CityBuilder.leveled(b, max == null || wanted < max ? wanted : max);
+  }
+
   /// [owner] knows [techs] (for a start in an era: see [EraPresets]); the free mastery levels of the era it starts in are
   /// not given again at the end of the first round (`giftEra`). Only units without a fight value exist yet (the settlers), so
   /// there is nothing to shape: the units made later are shaped by `ResearchRules.shapeNewUnit` as ever.
@@ -288,7 +310,8 @@ abstract final class ScenarioStart {
       final owner = playerOf.values.elementAt(i++);
       if (side.role != null) seats[owner] = side.role!;
       if (side.techs.isNotEmpty) {
-        if (!side.pieces.any((p) => p.building == BuildingType.library)) {
+        // A scripted side never researches: it only fights with what it knows, so it needs no library.
+        if (side.role == null && !side.pieces.any((p) => p.building == BuildingType.library)) {
           throw StateError('${scenario.id}: ${side.seat.name} has technologies but no library');
         }
         state = _seedResearch(state, owner, side.techs);
@@ -322,6 +345,8 @@ abstract final class ScenarioStart {
         if (owner == humanId) focus ??= at;
       }
     }
+    // Aircraft stand on their base, wherever the mission drew them.
+    state = AirBases.station(state, [for (final u in state.units) u.id]);
     state = _relate(state, scenario, playerOf);
 
     // The head start of the level, as in every game.

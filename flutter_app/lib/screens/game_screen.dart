@@ -1,6 +1,16 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
+import '../ui3d/render/place_signs.dart';
+import '../ui3d/hud/group_quota.dart';
+import '../ui3d/hud/foreign_card_3d.dart';
+import '../ui3d/hud/air_lift_bar.dart';
+import '../ui3d/hud/air_preview_card.dart';
+import '../ui3d/hud/hangar_section.dart';
+import '../ui3d/hud/waiting_units.dart';
 import '../l10n/app_texts.dart';
+import '../services/air/air_draft.dart';
+import '../services/music/music_director.dart';
+import '../services/known_game.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../services/rally/rally_provider.dart';
 import '../services/rally/rally_runner.dart';
@@ -10,10 +20,17 @@ import '../widgets/rally_ui.dart';
 import '../services/settings_service.dart';
 import '../ui3d/hud/research_tree_model.dart';
 import '../ui3d/hud/mission_panel.dart';
+import '../ui3d/hud/battle_moments.dart';
+import '../ui3d/hud/battle_view.dart';
+import 'store/full_version_window.dart';
+import 'start/removed_mission_dialog.dart';
+import 'start/campaign_common.dart';
 import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
+import '../ui3d/render/air_bases_view.dart';
 import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui3d/codex/codex_window.dart';
 import '../ui3d/widgets/map_still.dart';
@@ -24,10 +41,12 @@ import '../widgets/map_controller.dart';
 import '../widgets/map_description.dart';
 import '../ui3d/hud/action_panel_3d.dart';
 import '../ui3d/hud/border_prompt.dart';
+import '../ui3d/hud/gather_panel_3d.dart';
 import '../services/blueprint/blueprint_runner.dart';
 import '../ui3d/blueprint/blueprint_card.dart';
+import '../ui3d/blueprint/blueprint_dock.dart';
 import '../ui3d/blueprint/blueprint_ui.dart';
-import '../ui3d/hud/combat_3d.dart' show CombatPreview;
+import '../ui3d/hud/combat_3d.dart' show Clash, CombatPreview;
 import '../ui3d/hud/nuclear_launch_dialog.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/era_gift.dart';
@@ -43,17 +62,21 @@ import '../ui3d/hud/tech_tree_3d.dart';
 import '../services/research_news.dart';
 import '../ui3d/hud/selection_bar.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
+import '../ui3d/hud/air_flights_overlay.dart';
 import '../ui3d/hud/round_report.dart';
 import '../ui3d/hud/weather_report.dart';
 import '../ui3d/render/city_zones.dart';
+import '../ui3d/hud/reach_legend.dart';
 import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/event_marks.dart';
 import '../ui3d/render/land_signs.dart';
 import '../ui3d/render/territory_view.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
+import '../ui3d/troops/gather.dart';
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
 import '../services/save_game_service.dart';
+import '../services/developer_mode.dart';
 import '../services/recording/auto_saver.dart';
 import '../services/recording/recording_save.dart';
 import '../services/recording/recording_session.dart';
@@ -76,12 +99,15 @@ import '../services/autopilot/combat_runner.dart';
 import '../ui3d/hud/cyber_panel.dart';
 import '../ui3d/hud/plan_panel.dart';
 import '../ui3d/hud/mode_chip.dart';
+import '../ui3d/hud/part_news.dart';
+import '../ui3d/hud/part_stamp.dart';
 import '../ui3d/hud/round_digest_sheet.dart';
 import '../services/autopilot/round_digest.dart';
 import '../services/autopilot/mode_provider.dart';
 import '../services/autopilot/hub_settings.dart' show ControlMode;
 import '../services/autopilot/architect_sites.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
+import '../l10n/engine_labels.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
 import '../services/wall_chain.dart';
@@ -107,6 +133,7 @@ import 'package:game_core/game_core.dart';
 import '../ui3d/hud/territory_layer.dart';
 import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/hud_nav.dart';
+import '../ui3d/hud/save_load_3d.dart';
 import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
@@ -115,12 +142,16 @@ import '../ui_scene/map_renderer.dart';
 import '../ui_scene/map_style.dart';
 import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/engine_texts.dart';
+import '../l10n/player_names.dart';
+import '../ui3d/hud/allies.dart';
+import '../ui3d/hud/arrival_news.dart';
 
 part 'game_screen_army.dart';
+part 'game_screen_gather.dart';
 part 'game_screen_give_up.dart';
 
 /// The name [playerId] is shown by (its id only if it has none).
-String playerName(GameState state, String playerId) => state.playerManager.getPlayer(playerId)?.name ?? playerId;
+String playerName(GameState state, String playerId) => playerNameIn(state, playerId);
 
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key});
@@ -130,6 +161,14 @@ class GameScreen extends ConsumerStatefulWidget {
 }
 
 class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObserver {
+  late final MusicDirector _music = ref.read(musicProvider);
+
+  /// The game shown is a great battle of the campaign: it has its own music.
+  static bool _greatBattle(GameState state) {
+    final scenario = state.scenario;
+    return scenario?.objectives != null && ObjectiveLibrary.of(scenario!.id).battle != null;
+  }
+
   // Create a controller
   final GameMapController _gameMapController = GameMapController();
 
@@ -138,9 +177,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The game that entered was over already (a load): its end is shown without the show.
   bool _loadedFinished = false;
-
-  /// The finished game is in the saves (it was loaded, or saved from the end screen).
-  bool _finishedSaved = false;
 
   /// What the player has seen (for the mini map).
   final ExploredArea _explored = ExploredArea();
@@ -201,20 +237,30 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final BlockedAreas _mapBlocked = BlockedAreas();
   final ValueNotifier<bool> _holdView = ValueNotifier(false);
 
-  /// The game saves itself every 15 minutes (and when the app goes to the
-  /// background), with its recording.
+  /// The game saves itself after every round and when the app goes to the background, with its recording. The player
+  /// is told only if that fails, and once for a game.
   late final AutoSaver _autoSaver = AutoSaver(
     read: () => ref.read(gameStateProvider),
+    beside: AutoHarvestSave.fingerprint,
     save: (state) async {
       final ok = await SaveGameService.autoSave(state);
-      if (ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.t('gameScreen:autosaved')), duration: const Duration(seconds: 2)));
+      if (!ok && mounted && !_saveFailureTold) {
+        _saveFailureTold = true;
+        _say(SaveGameService.saveMessage(false, ''));
       }
       return ok;
     },
   );
   Timer? _autoSaveTimer;
+  bool _saveFailureTold = false;
+
+  /// After a round: saved once the new round is on the screen.
+  void _saveRound() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_autoSaver.tick());
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
 
   /// Kept for [dispose], where `ref` may no longer be used.
   late final StateController<MapJumpTarget?> _mapControllerHolder;
@@ -223,12 +269,22 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// out once per destination.
   final TravelRoutes _draftRoutes = TravelRoutes();
 
+  /// An architect sent to build walks the way of the fewest tiles (its blueprint does), so that is what its draft shows.
+  final TravelRoutes _blueprintRoutes = TravelRoutes(plain: true);
+
   /// 3D: the selected troop, as long as its leading unit stays selected.
   _TroopFocus? _troop;
 
   /// 3D: the troop attack being looked at before it is given, and the state
   /// it was worked out on.
   TroopAttack? _troopAttack;
+
+  /// 3D: units gathered over several tiles (see [_GatherCommand]), the attack of theirs being looked at with the state it
+  /// was worked out on, and the tile a move of theirs asks about.
+  _Group? _group;
+  TroopAttack? _groupAttack;
+  GameState? _groupAttackOn;
+  Position? _groupMove;
 
   /// C5: other troops that join the attack being looked at (by tile and kind).
   final Set<(Position, UnitType)> _joined = {};
@@ -265,8 +321,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// ones (newest first, at most 3) and whether it is open.
   GameState? _reportBase;
   RoundReport? _report;
+
+  /// The flights being shown over the map now, and those of the others' turns that wait for the report to be closed.
+  List<AirFlightRecord> _flying = const [], _flightsToShow = const [];
   final List<RoundReport> _earlierReports = [];
   bool _reportOpen = false;
+
+  /// The report closed with its X (by round and player): its chip stays away until it is opened again.
+  (int, String)? _reportClosed;
 
   /// An era reached: the era each player had when last seen (a first sight
   /// or a loaded game is no news), the banner shown for a new one, and
@@ -274,22 +336,52 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final Map<String, int> _eraKnown = {};
   EraMoment? _eraMoment;
 
+  /// A great battle: the act the player has been shown, the one the open act screen shows, and the flight of the
+  /// enemy army (waiting for the player, then on the screen; true: its general fell). A loaded game is no news.
+  int? _actSeen;
+  final ValueNotifier<BattleView?> _actView = ValueNotifier(null);
+  Route<void>? _actRoute;
+  Timer? _actTimer;
+
+  /// The next part of a mission waiting to be shown, and its full screen while it is up.
+  PartNews? _partDue;
+  Timer? _partTimer;
+  Route<void>? _partRoute;
+
+  /// The arrivals of a mission whose card was closed or used.
+  final Set<String> _toldArrivals = {};
+
+  /// The waiting unit the player asked about (its trigger; null: none).
+  String? _askedWaiting;
+
+  /// The waiting unit the last tap on the map was near.
+  Position? _nearWaiting;
+  bool? _fledDue, _fled;
+
+  /// The place a tapped goal of a great battle points at, marked on the map for a moment.
+  Position? _spot;
+  Timer? _spotTimer;
+
+  /// How long the map's animations of a move of the player take at most (see [SceneMotion]).
+  static const Duration _ownMoveShown = Duration(milliseconds: 1100);
+
   /// The target the fight verdict is about (the map rings it).
   Position? _focusTarget;
 
   /// The target whose attack card is open (see [GameHud3D.verdictAt]).
   final ValueNotifier<Position?> _verdictAt = ValueNotifier(null);
 
-  /// A short banner for promotions of my units (null: none).
-  String? _promoText;
-  Position? _promoAt;
-
-  /// A short banner for research finished in the round ([_doneText]).
-  String? _doneText;
+  /// A short banner for promotions of the round, and one for research finished in it. Each waits under the player it is
+  /// for, so that nobody else is shown it and what comes while it waits is added to it.
+  final Map<String, ({String text, Position at})> _promos = {};
+  final Map<String, String> _done = {};
 
   /// The hint about ranks (shown with the first promotion, until "Understood").
   bool _rankTip = false;
   bool _rankTipSeen = true;
+
+  /// The one-time hint where the aircraft are (seen until loaded).
+  bool _airTipSeen = true;
 
   /// Whether "How to win? Open Empire" is still to be shown.
   bool _victoryHint = false;
@@ -312,6 +404,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   GameState? _knownOf;
   GameState? _knownState;
   Vision? _knownVision;
+  final KnownGame _knownGame = KnownGame();
 
   /// The name signs of the lands the player knows, while the borders and the names are shown (empty: none).
   List<LandSign> _landSigns(GameState gameState) {
@@ -324,7 +417,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   GameState _known(GameState state) {
     if (!state.fogOfWar) return Perception.of(state, state.currentPlayerId); // the game itself, less the units concealed from the player (6.2.2 rule 7)
     if (!identical(_knownOf, state)) {
-      _knownState = Perception.of(state, state.currentPlayerId);
+      _knownState = _knownGame.of(state);
       _knownVision = Vision.of(state, state.currentPlayerId, reveal: true);
       _knownOf = state;
     }
@@ -417,7 +510,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ref.watch(landNamesProvider),
       ref.watch(mapStyleProvider),
       _mapRevision,
-      GameHud3D.mapInsetsFor(context),
+      GameHud3D.mapInsetsFor(context, gameState),
     );
     final madeFor = (gameState.turn, view);
     final held = _heldMap;
@@ -435,10 +528,42 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MapStill(still: run, child: map);
   }
 
+  Position? get _liftChosen {
+    final draft = ref.watch(airDraftProvider);
+    return draft != null && draft.picking && draft.passengers.isNotEmpty ? draft.liftAt : null;
+  }
+
+  /// The map with the flights of aircraft over it. Those of the others' turns wait until the report is closed.
+  Widget _mapWithFlights(GameState gameState, ResolvedSelection selection) {
+    if (_flightsToShow.isNotEmpty && !_reportUp(gameState) && gameState.isCurrentPlayerHuman) {
+      final waiting = _flightsToShow;
+      _flightsToShow = const [];
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fly(waiting));
+    }
+    // The colours as on the map: from what the player knows, and once per owner, not in every frame of a flight.
+    final colors = {
+      for (final owner in {for (final f in _flying) f.owner}) owner: ForeignCard3D.colorOf(_known(gameState), owner),
+    };
+    return Stack(fit: StackFit.expand, children: [
+      _mapWhileRounds(gameState, selection),
+      if (_flying.isNotEmpty)
+        AirFlightsOverlay(
+          key: ObjectKey(_flying),
+          flights: _flying,
+          me: gameState.currentPlayerId,
+          friendly: (owner) => AirBaseView.friendly(gameState, gameState.currentPlayerId, owner),
+          colorOf: (owner) => colors[owner]!,
+          pointOf: _gameMapController.pointOf,
+          onDone: () => setState(() => _flying = const []),
+        ),
+    ]);
+  }
+
   /// The map in the style the player chose (More > Settings): the classic 3D map
   /// or the realistic one. Both are made from the same description, and
   /// the realistic one shows the classic map if it cannot start.
   Widget _mapOf(MapDescription map, GameState gameState, ResolvedSelection selection) {
+    final aiming = ref.watch(airDraftProvider)?.flyers(gameState) != null;
     final input = MapRenderInput(
         map: map,
         ghost: _ghost,
@@ -448,10 +573,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         covered: _mapCover,
         blocked: _mapBlocked,
         holdView: _holdView,
+        // (while an order of aircraft waits for its target only its reach is drawn, not that of the selection; the
+        // defence view stays as the player set it)
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
-            selected: selection.selectedBuilding,
+            selected: aiming ? null : selection.selectedBuilding,
             all: _defenseView,
-            unit: selection.selectedUnit,
+            unit: aiming ? null : selection.selectedUnit,
+            tile: aiming ? null : selection.selectedTilePosition,
             moves: map.validMovePositions),
         cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
             unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
@@ -465,16 +593,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         landSigns: _landSigns(gameState),
         onLandTint: () => ref.read(landTintProvider.notifier).update((on) => !on),
         onLandNames: () => ref.read(landNamesProvider.notifier).update((on) => !on),
-        focusTarget: selection.selectedUnit == null ? null : _focusTarget,
-        attackTargets: selection.selectedUnit == null
-            ? const {}
-            : CombatPreview.targets(gameState, selection.selectedUnit!),
+        // (a gold ring also round the tile an airlift takes its troops from, once one is chosen)
+        focusTarget: _liftChosen ?? (selection.selectedUnit == null ? null : _focusTarget),
+        attackTargets: _attackTargets(gameState, selection),
         onTroopTap: (at, type) {
-          if (!_rallyTapped(at)) _selectTroop(at, type);
+          if (!_rallyTapped(at) && !_gatherTap(at) && !_orderGroup(at)) _selectTroop(at, type);
         },
         concealed: {for (final u in map.units) if (u.spec.stealth != null && !StealthRules.isExposed(gameState, u)) u.id},
         passengers: {for (final list in gameState.cargo.values) ...list},
-        controlsInsets: GameHud3D.mapInsetsFor(context),
+        controlsInsets: GameHud3D.mapInsetsFor(context, gameState),
         showPosition: false,
         factions: ref.read(factionViewProvider),
         onFallback: (reason) {
@@ -564,6 +691,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void initState() {
     super.initState();
     _mapControllerHolder = ref.read(mapJumpTargetProvider.notifier);
+    _music.enterGame(this, battle: _greatBattle(ref.read(gameStateProvider)));
     WidgetsBinding.instance.addObserver(this);
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _blueprint.addListener(_onBlueprint);
@@ -579,6 +707,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       showBlueprintNotices(_dialogContext, notices);
     };
     SettingsService.loadCoachSeen('rank').then((seen) => _rankTipSeen = seen);
+    SettingsService.loadCoachSeen('air').then((seen) {
+      if (mounted) setState(() => _airTipSeen = seen);
+    });
     SettingsService.loadCoachSeen('victory').then((seen) {
       if (!seen && mounted) setState(() => _victoryHint = true);
     });
@@ -596,12 +727,29 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
         _newGame(cancellable: false);
       } else {
-        // The game was started or loaded before this screen was opened, so its generation was not heard here: begin
-        // its recording (and take over what a loaded game brought) now.
+        // The game was started or loaded before this screen was opened, so neither its states nor its generation were
+        // heard here: begin its recording (and take over what a loaded game brought) now. The orders and autopilots
+        // outlive the screen and begin again for this game, after its blueprints are in place (a loaded save's
+        // architects give up their trip for them).
         final state = ref.read(gameStateProvider);
+        _endPicks();
         _onNewGame(state);
+        _automationOnGameChanged(null, state);
       }
     });
+  }
+
+  /// Orders and autopilots on a change of the game ([before] null: a game this screen has not seen before).
+  void _automationOnGameChanged(GameState? before, GameState next) {
+    autoHarvestOnGameChanged(ref.read(autoHarvestProvider), before, next);
+    autoUpgradeOnGameChanged(ref.read(autoUpgradeProvider), before, next);
+    autopilotHubOnGameChanged(
+        ref.read(autopilotHubProvider),
+        before == null ||
+            next.turn < before.turn ||
+            next.map.seed != before.map.seed ||
+            next.playerManager.playerIds.length != before.playerManager.playerIds.length);
+    autopilotAreasOnGameChanged(ref, before, next);
   }
 
   /// What belongs to one game begins again: the picture of what was seen (a loaded game brings what it had seen), the
@@ -614,27 +762,55 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.read(buildSitePickProvider.notifier).state = null;
     ref.read(sendBuildDraftProvider.notifier).state = null;
     ref.read(planSitePickProvider.notifier).state = null;
+    ref.read(airDraftProvider.notifier).state = null;
     _marchPick = null;
     _waterPick = null;
   }
 
   void _onNewGame(GameState game) {
+    _toldArrivals.clear();
+    // (a loaded game says again what still holds, as its arrivals do)
+    _missionNotices.clear();
+    if (game.scenario?.objectives case final progress? when progress.verdict == null) {
+      final view = ObjectiveView(game, progress, game.turn);
+      _missionNotices.addAll([for (final n in missionNotices(game.scenario!.id)) if (n.when.holds(view)) n.id]);
+    }
+    _askedWaiting = null;
+    // The report of the game before is gone with it.
+    _reportOpen = false;
+    _reportClosed = null;
+    _report = null;
+    _flying = _flightsToShow = const [];
+    _earlierReports.clear();
+    _promos.clear();
+    _done.clear();
+    _actSeen = BattleView.of(game)?.act;
+    _dropBattleNews();
+    _dropPartNews();
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
     _autoSaver.reset();
-    if (!game.isGameOver) RecordingSession.start(game, previous: loadedRecording);
+    _saveFailureTold = false;
+    if (!DeveloperMode.instance.value) {
+      RecordingSession.stop();
+    } else if (!game.isGameOver) {
+      RecordingSession.start(game, previous: loadedRecording);
+    }
     _explored.clear();
     // Another game: there is no give-up of this one to take back.
     ref.read(giveUpUndoProvider.notifier).state = null;
+    SaveGameService.enterGame(game);
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
+    _explored.restoreViewed(SaveGameService.pendingViewed);
+    SaveGameService.pendingViewed = null;
     // The blueprints of this game replace the ones before, at once (a loaded game's show before its first change), and
     // what was being drawn for the game before is dropped.
     _blueprint.discard();
     ref.read(blueprintProvider).enterGame(ref.read(gameGenerationProvider), AutoHarvestSave.takeBlueprint());
     _seeNow(game);
-    _loadedFinished = _finishedSaved = game.isGameOver;
+    _loadedFinished = game.isGameOver;
     // A finished game shows its end at once.
     if (game.isGameOver) _showGameOverSoon();
   }
@@ -683,9 +859,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   
   @override
   void dispose() {
+    _music.leaveGame(this);
     _verdictAt.dispose();
+    _actTimer?.cancel();
+    _partTimer?.cancel();
+    _spotTimer?.cancel();
+    _actView.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
+    _autoSaver.close();
     _heldTimer?.cancel();
     // Clean up: the provider only after this frame (it must not change while the tree is torn down),
     // and only if no newer game screen has taken it over.
@@ -703,27 +885,102 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-  /// Back to the start screen. The game is saved first (an autosave) so nothing is lost, and the
-  /// player is asked before leaving a game that is running.
-  Future<void> _leaveToMenu() async {
-    if (ref.read(gameStateProvider).isGameOver) {
-      if (await _confirmFinished(_dialogContext, newGame: false) && mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+  /// Loads the last autosave (or Quick Save) in place of the game on the screen; a running one is asked about and kept.
+  Future<void> _loadLastAutosave() async {
+    // The newest save the game made by itself or the Quick Save.
+    final latest = await SaveGameService.latestAutoOrQuickSave();
+    if (latest != null) {
+      if (!mounted) return;
+      final title = context.t('gameScreen:loadAutosaveTitle');
+      final (state: gameState, :stayed) =
+          await loadInPlace(_dialogContext, latest['key'], () => _keepRunningGame(title));
+      // (left for the main menu while the save was read: nothing of it may wait for the next game)
+      if (!mounted) return SaveGameService.dropLoaded();
+      if (stayed) return;
+      if (gameState != null) {
+        // Update the game state - use prefixed provider
+        ref.read(gameStateProvider.notifier).loadGameState(gameState);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
+          );
+        }
+      } else if (mounted && SaveGameService.lastLoadProblem != LoadProblem.needsFullVersion) {
+        if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
+          await RemovedMissionDialog.showInGame(_dialogContext, ref);
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SaveGameService.loadMessage(context.t('gameScreen:loadFailed')))),
+        );
       }
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.t('gameScreen:noAutosave'))),
+      );
+    }
+  }
+
+  /// Before a save takes the place of a running game: asks, then keeps that game as an autosave. False: stay with it
+  /// (the player said so, or it could not be saved). A finished game is let go without a question.
+  Future<bool> _keepRunningGame(String title) async {
+    if (ref.read(gameStateProvider).isGameOver) return true;
+    if (!await _askToGo(title, context.t('gameScreen:loadAutosaveText'), context.t('gameScreen:load'))) return false;
+    if (!mounted) return false;
+    // (a round that ran meanwhile may have ended the game: there is nothing left to keep)
+    if (ref.read(gameStateProvider).isGameOver) return true;
+    final saved = await _autoSaver.tick(force: true);
+    if (!saved && mounted) _say(SaveGameService.saveMessage(false, ''));
+    return saved && mounted;
+  }
+
+  /// The question before the running game is left or replaced: [go] does it, "Stay" (the default) does not.
+  Future<bool> _askToGo(String title, String text, String go) async =>
+      await showDialog<bool>(
+        context: _dialogContext,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: Text(text),
+          actions: [
+            OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: Text(dialogContext.t('gameScreen:stay'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(go)),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// What Back does before it closes things as Esc does: nothing while rounds are running (no way past them), and a
+  /// blueprint being drawn is left as by its "X" (Esc would start building).
+  bool _backFirst() {
+    if (ref.read(turnRunningProvider) || ref.read(modeRunnerProvider).running) return true;
+    if (!_blueprint.planning) return false;
+    unawaited(leaveBlueprint(_dialogContext, _blueprint));
+    return true;
+  }
+
+  /// The question or the save of [_leaveToMenu] is under way.
+  bool _leaving = false;
+
+  Future<void> _leaveToMenu() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      await _askAndLeave();
+    } finally {
+      _leaving = false;
+    }
+  }
+
+  /// Back to the start screen. A running game asks first and is then saved (an autosave) so nothing is lost; a
+  /// finished one is just left.
+  Future<void> _askAndLeave() async {
+    // A finished game is left without a question: there is nothing left to play.
+    if (ref.read(gameStateProvider).isGameOver) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
       return;
     }
-    final leave = await showDialog<bool>(
-      context: _dialogContext,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.t('gameScreen:leaveTitle')),
-        content: Text(dialogContext.t('gameScreen:leaveText')),
-        actions: [
-          OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: Text(dialogContext.t('gameScreen:stay'))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(dialogContext.t('gameScreen:mainMenu'))),
-        ],
-      ),
-    );
-    if (leave != true || !mounted) return;
+    final leave = await _askToGo(context.t('gameScreen:leaveTitle'), context.t('gameScreen:leaveText'), context.t('gameScreen:mainMenu'));
+    if (!leave || !mounted) return;
     await _autoSaver.tick(force: true);
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
@@ -815,6 +1072,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final scenarioId = state.scenario?.id;
     final mission = scenarioId == null ? null : Campaign.byId(scenarioId);
     final verdict = mission == null ? null : state.scenario!.objectives?.verdict;
+    // (none of its saves is one to continue with)
+    unawaited(SaveGameService.markEnded());
     var next = mission;
     if (verdict != null && verdict.won) {
       SettingsService.saveMissionStars(mission!.id, verdict.stars);
@@ -822,9 +1081,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     final data = GameEndData.of(state);
     final loaded = _loadedFinished;
-    final label = next == null
-        ? context.t('gameOver3d:newGame')
-        : context.t(next.id == mission?.id ? 'campaign:again' : 'campaign:next');
+    // The last mission of a chapter leads on to the next chapter, the last chapter nowhere.
+    final chapters = Campaign.chapters;
+    final done = verdict != null && verdict.won ? chapters.indexWhere((c) => c.missions.last.id == mission!.id) : -1;
+    final nextChapter = done >= 0 && done + 1 < chapters.length ? chapters[done + 1] : null;
+    final label = done >= 0
+        ? (nextChapter == null ? null : context.t('campaignScreens:nextChapter'))
+        : next == null
+            ? context.t('gameOver3d:newGame')
+            : context.t(next.id == mission?.id ? 'campaign:again' : 'campaign:next');
     setState(() => _ending = true);
     await GameEndScreen.show(
         _dialogContext,
@@ -835,13 +1100,22 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               primaryLabel: label,
               onFlight: _flyHome,
               onUndo: ref.read(giveUpUndoProvider) == null ? null : _undoGiveUp,
-              onPrimary: (route) => _leaveEnd(route,
-                  newGame: true, then: next == null ? _newGame : () => _playMission(next!)),
+              onPrimary: (route) async {
+                // A locked next chapter is offered over the end screen; "Not now" leaves the player there.
+                if (nextChapter != null && !await FullVersionWindow.require(route, (a) => a.chapter(nextChapter.id))) return;
+                if (!route.mounted) return;
+                _leaveEnd(route,
+                    then: nextChapter != null
+                        ? () => _openChapter(nextChapter)
+                        : next == null
+                            ? _newGame
+                            : () => _playMission(next!));
+              },
               onStats: (route) {
                 Stats3D.show(route, tab: StatsTab.timeline, onLeave: () => Navigator.of(route).pop());
               },
               onMenu: (route) =>
-                  _leaveEnd(route, newGame: false, then: () => Navigator.of(context).popUntil((r) => r.isFirst)),
+                  _leaveEnd(route, then: () => Navigator.of(context).popUntil((r) => r.isFirst)),
             ));
     // (the Results button of the bar may have opened it again already)
     if (mounted && !GameEndScreen.showing) setState(() => _ending = false);
@@ -866,9 +1140,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         duration: animate ? const Duration(milliseconds: 1700) : null);
   }
 
-  /// Leaves the end screen for another game or the main menu, after asking about saving the finished one.
-  Future<void> _leaveEnd(BuildContext route, {required bool newGame, required VoidCallback then}) async {
-    if (!await _confirmFinished(route, newGame: newGame) || !mounted || !route.mounted) return;
+  /// Leaves the end screen for another game or the main menu.
+  void _leaveEnd(BuildContext route, {required VoidCallback then}) {
+    if (!mounted || !route.mounted) return;
     final end = ModalRoute.of(route);
     // The back button may have closed the end meanwhile (its page stays mounted while it fades): then stay, for
     // popping "down to it" would close everything.
@@ -879,46 +1153,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     then();
   }
 
-  /// A finished game is not saved automatically: false when the player stays.
-  Future<bool> _confirmFinished(BuildContext over, {required bool newGame}) async {
-    if (_finishedSaved) return true;
-    final save = await showDialog<bool>(
-      context: over,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.t(newGame ? 'gameEnd:notSavedTitle' : 'gameScreen:leaveTitle')),
-        content: Text(dialogContext.t('gameEnd:notSaved')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('gameScreen:stay'))),
-          OutlinedButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(dialogContext.t(newGame ? 'gameOver3d:newGame' : 'gameScreen:mainMenu'))),
-          FilledButton(
-              autofocus: true,
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(dialogContext.t('gameEnd:saveFirst'))),
-        ],
-      ),
-    );
-    if (save == null || !mounted) return false;
-    if (!save) return true;
-    final saved = await SaveGameService.saveGame(ref.read(gameStateProvider), name: 'Quick Save');
-    if (!mounted) return false;
-    final message = SaveGameService.saveMessage(saved, context.t('gameScreen:gameQuickSaved'));
-    if (saved) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-    } else if (over.mounted) {
-      // A snack bar would lie under the end screen.
-      await showDialog<void>(
-        context: over,
-        builder: (dialogContext) => AlertDialog(content: Text(message), actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('common:close'))),
-        ]),
-      );
-    }
-    // A game that could not be saved is not left.
-    _finishedSaved = saved;
-    return saved;
+  /// The campaign at the card of [chapter]; a mission chosen there is played.
+  Future<void> _openChapter(Chapter chapter) async {
+    final mission = await Navigator.of(context)
+        .push<Scenario>(campaignRoute(context, (_) => CampaignScreen(showChapter: chapter.id)));
+    if (mission != null && mounted) await StartFlow.startMission(context, ref, mission);
   }
 
   Future<void> _playMission(Scenario mission) async {
@@ -949,9 +1188,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // With fog of war: only what the player saw before and sees now.
     final me = next.currentPlayerId;
     final seen = Perception.of(next, me);
-    final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains);
+    final flown = AirFlightsOverlay.news(base, next, me);
+    final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains, flights: flown);
     // The research screen marks what is new because of what was just finished.
     ref.read(researchNewsProvider.notifier).record(base, next, me);
+    _flightsToShow = [
+      for (final f in flown)
+        if (f.owner != me) f,
+    ];
     final report = RoundReport(raw.turn, raw.player, [
       // An empty city in reach of an enemy: the first thing to see.
       for (final n in ArmyOverview.emptyCities(seen, visible: _explored.contains))
@@ -964,7 +1208,23 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (_earlierReports.length > 3) _earlierReports.removeLast();
     }
     _report = report;
+    _reportClosed = null;
     _reportOpen = report.urgent;
+  }
+
+  /// Opens the round report, also one that was closed (inside a `setState`).
+  void _openReport() {
+    _reportOpen = true;
+    _reportClosed = null;
+  }
+
+  /// The X of the round report (Esc and back count as it).
+  void _closeReport() {
+    final state = ref.read(gameStateProvider);
+    setState(() {
+      _reportOpen = false;
+      _reportClosed = (state.turn, state.currentPlayerId);
+    });
   }
 
   /// Whether the Combat AI is playing for [player] and only defends.
@@ -1027,8 +1287,172 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     });
   }
 
-  /// How many entries the round report of this round has (null: no report).
-  int? _reportCount(GameState state) => _withGift(state, _report)?.entries.length;
+  /// A great battle moves on: a new act is shown full screen, a broken army as a message on the map. Both wait until
+  /// the player is to move (after the enemy's turn, not in the middle of it), after a move of their own until the map
+  /// has shown it, and until rounds that run on their own stop. Shown only; nothing is changed.
+  void _trackBattle(GameState? previous, GameState next) {
+    final battle = BattleView.of(next);
+    if (battle == null) {
+      _actSeen = null;
+      _dropBattleNews();
+      return;
+    }
+    final before = previous?.scenario?.id == battle.id ? BattleView.of(previous) : null;
+    _actSeen ??= before?.act ?? battle.act;
+    if (battle.progress.verdict != null) {
+      // The end of the game says it all.
+      _actSeen = battle.act;
+      _dropBattleNews();
+      return;
+    }
+    if (before != null && !before.broken && battle.broken) _fledDue = battle.generalFell;
+    if (_fledDue == null && battle.act <= _actSeen!) return;
+    final side = battle.progress.side;
+    final ownMove = previous != null && previous.currentPlayerId == side && next.currentPlayerId == side && previous.turn == next.turn;
+    _actTimer?.cancel();
+    if (ownMove) {
+      _actTimer = Timer(_ownMoveShown, _showBattleNews);
+    } else {
+      _actTimer = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showBattleNews());
+    }
+  }
+
+  /// Shows what waits of a great battle, if this is the moment: the flight of the army and the latest act (one act
+  /// screen only, a later act takes its place).
+  void _showBattleNews() {
+    if (!mounted || (_actTimer?.isActive ?? false)) return;
+    final battle = BattleView.of(ref.read(gameStateProvider));
+    if (battle == null || battle.progress.verdict != null || battle.state.currentPlayerId != battle.progress.side) return;
+    if (ref.read(modeRunnerProvider).running) return;
+    if (_fledDue case final fled?) {
+      _fledDue = null;
+      setState(() => _fled = fled);
+    }
+    if (battle.act <= (_actSeen ?? battle.act)) return;
+    _actSeen = battle.act;
+    _actView.value = battle;
+    if (_actRoute != null) return;
+    final route = RawDialogRoute<void>(
+      barrierDismissible: false,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (dialogContext, _, _) => ValueListenableBuilder<BattleView?>(
+        valueListenable: _actView,
+        builder: (context, view, _) =>
+            view == null ? const SizedBox() : ActStamp(battle: view, onDone: () => Navigator.of(dialogContext).maybePop()),
+      ),
+    );
+    _actRoute = route;
+    Navigator.of(_dialogContext, rootNavigator: true).push(route).whenComplete(() {
+      if (identical(_actRoute, route)) _actRoute = null;
+    });
+  }
+
+  /// Forgets what waits and takes down what is shown (another game, the end of this one).
+  void _dropBattleNews() {
+    _actTimer?.cancel();
+    _actTimer = null;
+    _fledDue = _fled = null;
+    _spotTimer?.cancel();
+    _spot = null;
+    final route = _actRoute;
+    _actRoute = null;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+  }
+
+  /// A mission in parts moves on: a full screen says what was done and what is to do now. Like a new act it waits for
+  /// the player's turn and, after a move of their own, until the map has shown it; and it waits for whatever else is
+  /// on the screen, so that two are never shown at once.
+  void _trackPart(GameState? previous, GameState next) {
+    final progress = next.scenario?.objectives;
+    if (progress == null || progress.verdict != null || previous?.scenario?.id != next.scenario?.id) {
+      _dropPartNews();
+      return;
+    }
+    var news = PartNews.between(previous, next, known: _known(next));
+    if (news == null) return;
+    // (one not shown yet is told together with the new one)
+    if (_partDue case final waiting? when waiting.mission == news.mission) news = news.after(waiting);
+    _partDue = news;
+    final side = progress.side;
+    final ownMove = previous!.currentPlayerId == side && next.currentPlayerId == side && previous.turn == next.turn;
+    _waitForPart(ownMove ? _ownMoveShown : const Duration(milliseconds: 50));
+  }
+
+  void _waitForPart(Duration wait) {
+    _partTimer?.cancel();
+    _partTimer = Timer(wait, _showPartNews);
+  }
+
+  void _showPartNews() {
+    final news = _partDue;
+    if (!mounted || news == null || _partRoute != null) return;
+    final state = ref.read(gameStateProvider);
+    final progress = state.scenario?.objectives;
+    if (progress == null || progress.verdict != null) return;
+    final free = state.currentPlayerId == progress.side &&
+        !ref.read(modeRunnerProvider).running &&
+        _eraMoment == null &&
+        !_noticeUp(state) &&
+        !_reportUp(state) &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    if (!free) return _waitForPart(const Duration(milliseconds: 500));
+    _partDue = null;
+    final route = RawDialogRoute<void>(
+      barrierDismissible: false,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (dialogContext, _, _) => PartStamp(
+        news: news,
+        onDone: () => Navigator.of(dialogContext).maybePop(),
+        onShow: news.place == null
+            ? null
+            : () {
+                Navigator.of(dialogContext).maybePop();
+                _showGoal(news.place!);
+              },
+      ),
+    );
+    _partRoute = route;
+    Navigator.of(_dialogContext, rootNavigator: true).push(route).whenComplete(() {
+      if (identical(_partRoute, route)) _partRoute = null;
+      if (mounted && _partDue != null) _waitForPart(const Duration(milliseconds: 50));
+    });
+  }
+
+  void _dropPartNews() {
+    _partTimer?.cancel();
+    _partTimer = null;
+    _partDue = null;
+    final route = _partRoute;
+    _partRoute = null;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+  }
+
+  /// A goal of a great battle was tapped: the map goes there and marks the place for a moment.
+  void _showGoal(Position p) {
+    (_gameMapController.show ?? _gameMapController.jumpToPosition)?.call(p);
+    _spotTimer?.cancel();
+    setState(() => _spot = p);
+    _spotTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) setState(() => _spot = null);
+    });
+  }
+
+  /// Where the enemy general of a great battle stands, as far as the player knows.
+  Position? _generalAt(GameState state) {
+    final battle = BattleView.of(state);
+    final ids = battle?.progress.tags[battle.battle.general];
+    if (ids == null) return null;
+    return _known(state).units.where((u) => ids.contains(u.id)).firstOrNull?.position;
+  }
+
+  /// How many entries the round report of this round has (null: no report; a round with only weather news has an empty
+  /// one, see [_reportWidget]).
+  int? _reportCount(GameState state) =>
+      _withGift(state, _report)?.entries.length ??
+      (state.isCurrentPlayerHuman && !state.isGameOver && WeatherSection.hasNews(state, state.currentPlayerId) ? 0 : null);
 
   /// The report with the era gift that waits for a choice as a line that needs
   /// the player (the gift can be settled after the report was made).
@@ -1063,8 +1487,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
-          _promoText = text;
-          _promoAt = Position(x: fresh.first.x, y: fresh.first.y);
+          final held = _promos[me]?.text;
+          _promos[me] = (text: held == null ? text : '$held, $text', at: Position(x: fresh.first.x, y: fresh.first.y));
           if (!_rankTipSeen) _rankTip = true;
         });
       }
@@ -1082,47 +1506,273 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final names = [for (final id in done) if (TechTree.standard.byId(id) case final t?) t.nameIn(context)];
     if (names.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _doneText = names.join(', '));
+      if (mounted) setState(() => _done[me] = [?_done[me], names.join(', ')].join(', '));
     });
+  }
+
+  /// Whether the round report lies open over the screen.
+  bool _reportUp(GameState state) =>
+      _reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId));
+
+  /// Whether a notice of promotions or research stands under the top bar.
+  bool _noticeUp(GameState state) =>
+      state.isCurrentPlayerHuman &&
+      !_reportUp(state) &&
+      (_promos.containsKey(state.currentPlayerId) || _done.containsKey(state.currentPlayerId));
+
+  /// The mission's own cards (see `Notice`) that came up and are still to be read, the oldest first.
+  final List<String> _missionNotices = [];
+
+  /// A card comes up when what it tells begins to hold; rounds that run on their own stop for it.
+  void _trackNotices(GameState? previous, GameState next) {
+    final progress = next.scenario?.objectives;
+    final before = previous?.scenario?.objectives;
+    if (progress == null || before == null || previous!.scenario!.id != next.scenario!.id || progress.verdict != null) {
+      _missionNotices.clear();
+      return;
+    }
+    final was = ObjectiveView(previous, before, previous.turn), now = ObjectiveView(next, progress, next.turn);
+    for (final notice in missionNotices(next.scenario!.id)) {
+      if (_missionNotices.contains(notice.id) || notice.when.holds(was) || !notice.when.holds(now)) continue;
+      _missionNotices.add(notice.id);
+      if (ref.read(modeRunnerProvider).running) ref.read(modeRunnerProvider).stopAfterRound();
+    }
+  }
+
+  Widget? _missionBanner(GameState state) {
+    final progress = state.scenario?.objectives;
+    if (progress == null || _missionNotices.isEmpty || state.currentPlayerId != progress.side) return null;
+    if (_reportUp(state) || ref.read(modeRunnerProvider).running) return null;
+    final id = state.scenario!.id;
+    // What a card tells must still be so; the newest one stands in front.
+    final view = ObjectiveView(state, progress, state.turn);
+    final notices = missionNotices(id);
+    final notice = [
+      for (final queued in _missionNotices.reversed)
+        ...notices.where((n) => n.id == queued && n.when.holds(view)),
+    ].firstOrNull;
+    if (notice == null) return null;
+    void told() => setState(() => _missionNotices.remove(notice.id));
+    // A card about a group none of which may be lost: the app words it, and shows one of them where it stands now.
+    final quota = GroupQuota.of(view).where((q) => q.tag == quotaOfNotice(notice)).firstOrNull;
+    final at = quota?.units.firstOrNull?.position ?? notice.at;
+    return NoticeBanner(
+      key: ValueKey('notice-${notice.id}'),
+      leading: const Icon(Icons.warning_amber, color: HudStyle.gold, size: 32),
+      title: context.t('campaign:$id.title'),
+      text: quota == null
+          ? context.t('campaign:$id.notice.${notice.id}')
+          : context.t('campaign:quotaLast', args: {'name': quota.nameIn(context, id), 'n': quota.left}),
+      stay: const Duration(days: 1),
+      onClose: told,
+      showLabel: context.t('campaign:showOnMap'),
+      onShow: at == null
+          ? null
+          : () {
+              _showGoal(at);
+              told();
+            },
+    );
+  }
+
+  /// A new notice ends rounds that run on their own: it is read before the units are there.
+  void _trackArrivals(GameState? previous, GameState next) {
+    final runner = ref.read(modeRunnerProvider);
+    if (previous == null || !runner.running || previous.scenario?.id != next.scenario?.id) return;
+    final before = {for (final c in Coming.of(previous)) c.trigger};
+    if (Coming.of(next).any((c) => !before.contains(c.trigger))) runner.stopAfterRound();
+  }
+
+  /// What is on its way and was not told yet, at a moment that may tell it (none otherwise).
+  List<Coming> _arrivalNews(GameState state) {
+    final progress = state.scenario?.objectives;
+    if (progress == null || progress.verdict != null || state.currentPlayerId != progress.side) return const [];
+    // The word that an army fled stands in the middle of the screen: the card comes after it.
+    if (_reportUp(state) || _fled != null || ref.read(modeRunnerProvider).running) return const [];
+    final coming = Coming.of(state);
+    // What has arrived is forgotten.
+    _toldArrivals.removeWhere((id) => !coming.any((c) => c.trigger == id));
+    return [for (final c in coming) if (!_toldArrivals.contains(c.trigger)) c];
+  }
+
+  /// The card of those: one for all of them, a line for each kind.
+  Widget? _arrivalBanner(GameState state) {
+    final news = _arrivalNews(state);
+    if (news.isEmpty) return null;
+    // A line for each kind and number of rounds: nothing is marked as told that was not said.
+    final lines = [
+      for (final kind in ArrivalKind.values)
+        for (final rounds in {for (final c in news) if (c.kind == kind) c.rounds})
+          context.t('campaign:arrive.${kind.name}', count: rounds, args: {'count': rounds}),
+      // What a mission has to say with an arrival (`campaign:<mission>.arrival.<trigger>`).
+      for (final trigger in {for (final c in news) c.trigger})
+        if (context.t('campaign:${state.scenario!.id}.arrival.$trigger', fallback: '') case final text when text.isNotEmpty) text,
+    ];
+    void told() => setState(() => _toldArrivals.addAll([for (final c in news) c.trigger]));
+    return NoticeBanner(
+      key: ValueKey('arrivals-${news.map((c) => c.trigger).join(',')}'),
+      leading: const Icon(Icons.groups, color: HudStyle.gold, size: 32),
+      title: context.t('campaign:arrive.title'),
+      text: lines.join('\n'),
+      // It stays until it is closed or used.
+      stay: const Duration(days: 1),
+      onClose: told,
+      showLabel: context.t('campaign:showOnMap'),
+      onShow: () {
+        _showGoal(news.first.place);
+        told();
+      },
+    );
+  }
+
+  /// What waited and is handed over now: the tile it stands on, in the player's colour, is marked for a moment. A game
+  /// that is loaded hands nothing over.
+  void _trackWaiting(GameState? previous, GameState next) {
+    if (_askedWaiting != null &&
+        previous != null &&
+        (previous.turn != next.turn || previous.currentPlayerId != next.currentPlayerId)) {
+      _askedWaiting = null;
+    }
+    final progress = next.scenario?.objectives;
+    if (previous == null || progress == null || previous.scenario?.id != next.scenario?.id || progress.verdict != null) return;
+    final still = {for (final w in WaitingUnit.of(next)) w.id};
+    final gone = WaitingUnit.of(previous).where((w) => !still.contains(w.id)).firstOrNull;
+    if (gone == null) return;
+    // It may have appeared beside its tile, where that was taken.
+    final old = {for (final u in previous.units) u.id};
+    final made = [
+      for (final u in next.units)
+        if (!old.contains(u.id) && u.ownerID == progress.side && u.type == gone.type) u.position,
+    ]..sort((a, b) => a.manhattanDistance(gone.place).compareTo(b.manhattanDistance(gone.place)));
+    final at = made.firstOrNull ?? gone.place;
+    final game = ref.read(gameGenerationProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(gameGenerationProvider) != game) return;
+      _spotTimer?.cancel();
+      setState(() => _spot = at);
+      _spotTimer = Timer(const Duration(milliseconds: 2500), () {
+        if (mounted) setState(() => _spot = null);
+      });
+    });
+  }
+
+  /// A tap on a waiting unit's tile asks about it. With a unit or troop selected the tap is their order (the caller
+  /// sees to that); whatever else was selected makes way for the card.
+  bool _waitingTapped(Position at) {
+    final state = ref.read(gameStateProvider);
+    final hit = state.units.any((u) => u.position == at) || state.buildings.any((b) => b.position == at)
+        ? null
+        : WaitingUnit.of(state).where((w) => w.place == at).firstOrNull;
+    if (hit != null) ref.read(gameControllerProvider).clearSelection();
+    setState(() => _askedWaiting = hit?.id);
+    return hit != null;
+  }
+
+  /// The card of the waiting unit asked about: its name, that it waits and the goal it is needed for. No commands.
+  Widget? _waitingCard(GameState state) {
+    final asked = _askedWaiting;
+    final progress = state.scenario?.objectives;
+    if (asked == null || progress == null || state.currentPlayerId != progress.side) return null;
+    // Not over the round report, not while rounds run, and gone as soon as something else is chosen.
+    final selection = ref.read(selectionProvider);
+    if (_troop != null ||
+        selection.unitId != null ||
+        selection.buildingId != null ||
+        selection.tile != null ||
+        ref.read(modeRunnerProvider).running ||
+        _reportUp(state)) {
+      return null;
+    }
+    final id = state.scenario?.id;
+    final unit = WaitingUnit.of(state, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: ''))
+        .where((w) => w.id == asked)
+        .firstOrNull;
+    if (unit == null || id == null) return null;
+    final goal = unit.goal;
+    return NoticeBanner(
+      key: ValueKey('waiting-$asked'),
+      leading: const Icon(Icons.hourglass_empty, color: HudStyle.text, size: 30),
+      title: unit.name.isEmpty ? unit.type.nameIn(context) : unit.name,
+      text: [
+        context.t('campaign:waitingHere'),
+        if (goal != null)
+          context.t('campaign:$id.goal.$goal')
+        else if (unit.byRound case final round?)
+          context.t('campaign:waitingByRound', args: {'round': round}),
+      ].join('\n'),
+      stay: const Duration(days: 1),
+      onClose: () => setState(() => _askedWaiting = null),
+    );
+  }
+
+  /// A tap on the mark of units on their way brings their card back.
+  bool _arrivalTapped(Position at) {
+    final state = ref.read(gameStateProvider);
+    final side = state.scenario?.objectives?.side;
+    // What stands there is what the tap is for.
+    if (state.units.any((u) => u.position == at && u.ownerID == side) ||
+        state.buildings.any((b) => b.position == at && b.ownerID == side)) {
+      return false;
+    }
+    final triggers = [for (final c in Coming.of(state)) if (c.place == at) c.trigger];
+    if (triggers.isEmpty || !_toldArrivals.any(triggers.contains)) return false;
+    // (a building or tile chosen before makes way for the card, as for any other tap)
+    ref.read(gameControllerProvider).clearSelection();
+    // (an open card of a waiting unit would stand in front of this one)
+    setState(() {
+      _askedWaiting = null;
+      _toldArrivals.removeAll(triggers);
+    });
+    return true;
   }
 
   /// The banner of a new era under the top bar.
   Widget? _eraBanner(GameState state) {
+    // What was asked about comes first: it is the answer to a tap.
+    if (_eraMoment == null) {
+      if (_waitingCard(state) case final card?) return card;
+    }
     final moment = _eraMoment;
-    if (moment == null && _promoText != null && state.isCurrentPlayerHuman) {
+    // A notice waits while the round report is open, so it does not lie over it; it comes once the report is closed.
+    // (one card at a time: what the mission says comes before what is on its way)
+    if (moment == null && state.isCurrentPlayerHuman && !_noticeUp(state)) return _missionBanner(state) ?? _arrivalBanner(state);
+    final me = state.currentPlayerId;
+    final promo = _promos[me];
+    final done = _done[me];
+    // Units on their way are told once the other notices are through: none of them is lost.
+    if (moment == null && promo == null && done == null) return _missionBanner(state) ?? _arrivalBanner(state);
+    if (moment == null && promo != null && state.isCurrentPlayerHuman) {
       final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
       return NoticeBanner(
         key: ValueKey('promo-${state.turn}'),
         leading: const RankMark(UnitRank.elite, size: 34),
         title: context.t('gameScreen:promotions'),
-        text: _promoText!,
-        onClose: () => setState(() => _promoText = null),
-        onShow: _promoAt == null
-            ? null
-            : () {
-                _gameMapController.jumpToPosition?.call(_promoAt!);
-                setState(() => _promoText = null);
-              },
+        text: promo.text,
+        onClose: () => setState(() => _promos.remove(me)),
+        onShow: () {
+          _gameMapController.jumpToPosition?.call(promo.at);
+          setState(() => _promos.remove(me));
+        },
         onReport: hasReport
             ? () => setState(() {
-                  _promoText = null;
-                  _reportOpen = true;
+                  _promos.remove(me);
+                  _openReport();
                 })
             : null,
       );
     }
-    if (moment == null && _doneText != null && state.isCurrentPlayerHuman) {
+    if (moment == null && done != null && state.isCurrentPlayerHuman) {
       final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
       return NoticeBanner(
         key: ValueKey('done-${state.turn}'),
         leading: const Icon(Icons.science, color: HudStyle.gold, size: 32),
         title: context.t('gameScreen:researchCompleteTitle'),
-        text: _doneText!,
-        onClose: () => setState(() => _doneText = null),
+        text: done,
+        onClose: () => setState(() => _done.remove(me)),
         onReport: hasReport
             ? () => setState(() {
-                  _doneText = null;
-                  _reportOpen = true;
+                  _done.remove(me);
+                  _openReport();
                 })
             : null,
       );
@@ -1142,7 +1792,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onReport: hasReport
           ? () => setState(() {
                 _eraMoment = null;
-                _reportOpen = true;
+                _openReport();
               })
           : null,
     );
@@ -1248,7 +1898,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               setState(() => _reportOpen = false);
               lookAt(p);
             },
-            onClose: () => setState(() => _reportOpen = false),
+            onClose: _closeReport,
             onResearch: () {
               setState(() => _reportOpen = false);
               _showResearchDialog();
@@ -1260,7 +1910,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ),
       );
     }
-    void open() => setState(() => _reportOpen = true);
+    // Closed with its X: no chip for this round, "More" still opens it.
+    if (_reportClosed == (state.turn, state.currentPlayerId)) return null;
+    void open() => setState(_openReport);
+    // In large text the two icons of the chip itself give their room to the counts (no word breaks in a narrow chip).
+    final roomy = MediaQuery.textScalerOf(context).scale(10) <= 13;
+    // A phone held sideways, with little room left beside the mission goals: icons and numbers instead of words.
+    final size = MediaQuery.sizeOf(context);
+    final low = size.width > size.height && size.height < 560;
 
     return Material(
       key: const ValueKey('roundReportChip'),
@@ -1271,16 +1928,28 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         borderRadius: BorderRadius.circular(22),
         onTap: open,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: HudStyle.touch),
+          constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.history, size: 18, color: HudStyle.gold),
-              const SizedBox(width: 6),
-              ReportChips(report: report, weather: WeatherSection.count(state, state.currentPlayerId)),
-              const SizedBox(width: 2),
-              const Icon(Icons.expand_more, size: 20, color: HudStyle.muted),
-            ]),
+            child: LayoutBuilder(builder: (context, room) {
+              // (320 with the chip's own padding) Then the words give way, and the two icons of the chip itself too.
+              // (large text needs more width for the same words)
+              final short = low && room.maxWidth < (roomy ? 300 : 340);
+              final icons = roomy && !short;
+              return Row(mainAxisSize: MainAxisSize.min, children: [
+                if (icons) ...[
+                  const Icon(Icons.history, size: 18, color: HudStyle.gold),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                    child: ReportChips(
+                        report: report!, weather: WeatherSection.count(state, state.currentPlayerId), short: short)),
+                if (icons) ...[
+                  const SizedBox(width: 2),
+                  const Icon(Icons.expand_more, size: 20, color: HudStyle.muted),
+                ],
+              ]);
+            }),
           ),
         ),
       ),
@@ -1298,7 +1967,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (mounted) {
       setState(() {
         _report = next;
-        if (entries.any((e) => e.needs && e.color == HudStyle.bad)) _reportOpen = true;
+        if (entries.any((e) => e.needs && e.color == HudStyle.bad)) _openReport();
       });
     }
     return true;
@@ -1317,7 +1986,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             nothingSelected: selection.selectedUnit == null && selection.selectedBuilding == null && selection.selectedTilePosition == null)
         : null;
     final enemyCity = _knowsEnemyCity(gameState);
-    final troop = _activeTroop(gameState, selection);
+    final group = _activeGroup(gameState, selection);
+    final troop = group == null ? _activeTroop(gameState, selection) : null;
     final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
     // While a tile is chosen on the map only the bar that says so stands on it; after a first choice that still has to be
     // confirmed (what to build there, the march) its sheet does, without the preview and the report.
@@ -1334,12 +2004,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             gameState: gameState,
             bare: _ending,
             selection: selection,
-            map: _mapWhileRounds(gameState, selection),
+            map: _mapWithFlights(gameState, selection),
             picking: pickBar != null,
             verdictAt: _verdictAt,
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: _blueprint.planning ? null : const ModeChip(),
-            showCombatOdds: troop == null && !choosing,
+            showCombatOdds: troop == null && group == null && !choosing,
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
             cover: _mapCover,
@@ -1348,14 +2018,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             // While a blueprint is drawn or a tile is chosen nothing else lies over the map.
             banner: planSheet == null && !choosing ? _armyBanner(gameState) : null,
             report: choosing ? null : _reportWidget(gameState),
+            reportOpen: _reportOpen,
             eraBanner: choosing ? null : _eraBanner(gameState),
             onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
-            coach: choosing
+            // (a tip would lie over the buttons of a notice: it comes once that is gone)
+            // (the first-promotion tip also waits for the round report to be closed; it is not seen until then)
+            coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty || _missionBanner(gameState) != null || _waitingCard(gameState) != null))
                 ? null
                 : _rankTip && gameState.isCurrentPlayerHuman
-                ? CoachCard(
+                ? _reportUp(gameState)
+                    ? null
+                    : CoachCard(
                     title: context.t('gameScreen:firstPromotion'),
                     text: context.t('gameScreen:promotionCoach', args: {
                       'veteran': VeteranRules.veteranXp,
@@ -1367,6 +2042,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                         _rankTip = false;
                         _rankTipSeen = true;
                       });
+                    })
+                : !_airTipSeen && gameState.isCurrentPlayerHuman && !_reportUp(gameState) && _hasParked(gameState)
+                ? CoachCard(
+                    title: context.t('air:hintTitle'),
+                    text: context.t('air:hint'),
+                    onUnderstood: () {
+                      SettingsService.saveCoachSeen('air');
+                      setState(() => _airTipSeen = true);
                     })
                 : _eraCoachOpen && gameState.isCurrentPlayerHuman
                 ? EraCoach(
@@ -1384,6 +2067,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 _sendBuildSheet(gameState) ??
                 orphanPanel ??
                 _marchCard(gameState) ??
+                _groupPanel(gameState, selection) ??
                 _troopPanel(gameState, troop) ??
                 _unitMarchPanel(gameState, troop == null ? selection.selectedUnit : null) ??
                 _withTileStrip(gameState, selection, ActionPanel3D(
@@ -1391,6 +2075,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               known: _known(gameState),
               selection: selection,
               details: _actionPanel(_known(gameState), selection),
+              hangar: _hangar(gameState, selection),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
@@ -1417,8 +2102,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               preview: _ghost,
               buildNote: _settlerNote(gameState, selection.selectedUnit),
               foundNote: _settlerFoundNote(selection.selectedUnit),
+              addAll: _addAllCount(gameState, selection),
+              onAddAll: _addAll,
               quietTiles: selection.selectedUnitId != null && plans.has(selection.selectedUnitId!),
-              unitTitle: _architectName(gameState, selection.selectedUnit, plans),
+              unitTitle: _architectName(gameState, selection.selectedUnit, plans) ?? _missionName(gameState, selection.selectedUnit),
               topBanner: _rallyBanner(gameState, selection.selectedUnit),
               buildingExtra: _rallyRow(gameState, selection.selectedBuilding),
               // (the running blueprint; "Blueprint" itself is a button of the bar, see [_blueprintButtons])
@@ -1437,6 +2124,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                       gameState: gameState,
                       unit: selection.selectedUnit!)
                   : null,
+              statusWaits: _travelAsks(gameState, selection.selectedUnit),
               travelButtons: [
                 ..._blueprintButtons(gameState, selection.selectedUnit, plans),
                 if (_travels(gameState, selection.selectedUnit)) TravelBarButtons(unit: selection.selectedUnit!),
@@ -1462,13 +2150,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onJumpToFirstCity: controller.jumpToFirstCity,
             onDefenseView: _toggleDefenseView,
             defenseView: _defenseView,
+            // Not beside a card (the blueprint's stands without a selection), and not over the strip of a run.
+            legend: orphanPanel != null || ref.watch(modeRunnerProvider).running ? null : _reachLegend(gameState, selection),
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
             onStats: _showEmpire,
             // A mission shows its goals there; other games the countdowns of captured capitals.
             missionPanel: Campaign.byId(gameState.scenario?.id ?? '') != null
-                ? MissionPanel(state: gameState)
+                ? MissionPanel(
+                    state: gameState, known: _known(gameState), game: ref.watch(gameGenerationProvider), onLookAt: _showGoal)
                 : gameState.isCurrentPlayerHuman && CapitalPanel.claimsOf(gameState, gameState.currentPlayerId).isNotEmpty
                     ? CapitalPanel(
                         state: gameState,
@@ -1476,12 +2167,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                         onLookAt: (p) => _gameMapController.jumpToPosition?.call(p),
                         onOptions: SurrenderRules.canGiveUp(gameState, gameState.currentPlayerId) ? _giveUpOptions : null)
                     : null,
+            notice: _fled == null ? null : FleeMessage(generalFell: _fled!, onClose: () => setState(() => _fled = null)),
             calm: ref.watch(modeRunnerProvider).quiet,
             autoplay: const AutoplayStrip(),
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onCancelPick: () => _cancelPick(troop != null),
+            deciding: _troopAttack != null || _troopMove != null || _groupAttack != null || _groupMove != null || _march != null,
             onCloseOverlay: _closeOverlay,
+            onBack: _backFirst,
+            onLeave: Navigator.of(context).canPop() ? _leaveToMenu : null,
             onFoundCity: _foundCityByKey,
             onWorldMap: _openWorldMap,
             onArmy: _openArmyOverview,
@@ -1526,16 +2221,29 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ref.read(rallyPickProvider.notifier).state = null;
       return true;
     }
+    if (ref.read(airDraftProvider) != null) {
+      ref.read(airDraftProvider.notifier).state = null;
+      return true;
+    }
     if (ref.read(sendBuildDraftProvider) != null || ref.read(travelPickProvider) != null) {
       ref.read(sendBuildDraftProvider.notifier).state = null;
       ref.read(travelPickProvider.notifier).state = null;
       ref.read(buildSitePickProvider.notifier).state = null;
       _draftRoutes.clear();
+      _blueprintRoutes.clear();
       return true;
     }
     if (_march != null) {
       setState(() => _march = null);
       _draftRoutes.clear();
+      _blueprintRoutes.clear();
+      return true;
+    }
+    if (_groupAttack != null || _groupMove != null) {
+      setState(() {
+        _groupAttack = null;
+        _groupMove = null;
+      });
       return true;
     }
     if (hasTroop && (_troopAttack != null || _troopMove != null)) {
@@ -1552,7 +2260,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// needs the player. False when none of them is open.
   bool _closeOverlay() {
     if (_reportOpen && _reportWidget(ref.read(gameStateProvider)) != null) {
-      setState(() => _reportOpen = false);
+      _closeReport();
       return true;
     }
     if (_gameMapController.closeOverlay?.call() ?? false) return true;
@@ -1566,12 +2274,23 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return false;
   }
 
+  /// What the looks of the defence view mean, while nothing is chosen (a card
+  /// says it for what is).
+  Widget? _reachLegend(GameState gameState, ResolvedSelection selection) {
+    if (!_defenseView ||
+        selection.selectedUnit != null ||
+        selection.selectedBuilding != null ||
+        selection.selectedTilePosition != null) {
+      return null;
+    }
+    final areas = DefenseView.allAreas(_known(gameState), gameState.currentPlayerId);
+    return areas.isEmpty ? null : ReachLegend(areas: areas, fog: gameState.fogOfWar);
+  }
+
   void _toggleDefenseView() {
     final gameState = ref.read(gameStateProvider);
     setState(() => _defenseView = !_defenseView);
-    final n = gameState.buildings
-        .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
-        .length;
+    final n = DefenseView.ownSources(gameState, gameState.currentPlayerId);
     _say(_defenseView
         ? (n == 0 ? context.t('gameScreen:defenceNoTowers') : context.t('gameScreen:defenceReach', count: n))
         : context.t('gameScreen:defenceOff'));
@@ -1585,17 +2304,25 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MoreMenuData(
       onAction: (key) => _menuAction(key),
       canLeaveToMenu: Navigator.of(context).canPop(),
+      beforeLoad: () => _keepRunningGame(context.t('gameScreen:loadSaveTitle')),
+      over: gameState.isGameOver,
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
-      defenseView: _defenseView,
-      onDefenseView: _toggleDefenseView,
+      // (the units "Find settler" picks from; never an AI's on its turn)
+      hasSettler: gameState.isCurrentPlayerHuman && gameState.currentPlayerUnits.any((u) => u.type == UnitType.settler),
       onWorldMap: () {
         final now = ref.read(gameStateProvider);
-        WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
+        WorldOverview.show(_dialogContext, now, _known(now), _explored,
+            factions: ref.read(factionViewProvider), onJump: (p) {
+          // Near enough to see the place: far out a jump would not move an endless world.
+          final controller = ref.read(gameMapControllerProvider);
+          controller?.setZoom?.call(1.0);
+          controller?.jumpToPosition?.call(p);
+        });
       },
       onJumpToFirstCity: ref.read(gameControllerProvider).jumpToFirstCity,
       onJumpToSettler: ref.read(gameControllerProvider).jumpToFirstSettler,
       onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,
-      onReport: reportCount == null ? null : () => setState(() => _reportOpen = !_reportOpen),
+      onReport: reportCount == null ? null : () => setState(() => _reportOpen ? _reportOpen = false : _openReport()),
       reportCount: reportCount,
       onNeeds: _openArmyOverview,
       needs: needs,
@@ -1612,8 +2339,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ref.read(gameStateProvider),
               name: 'Quick Save'
             );
-            // A finished game saved by hand needs no question when it is left.
-            if (success && ref.read(gameStateProvider).isGameOver) _finishedSaved = true;
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(SaveGameService.saveMessage(success, context.t('gameScreen:gameQuickSaved')))),
@@ -1621,28 +2346,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             }
             break;
           case 'load_autosave':
-            // The newest save the game made by itself or the Quick Save.
-            final latest = await SaveGameService.latestAutoOrQuickSave();
-            if (latest != null) {
-              final gameState = await SaveGameService.loadGame(latest['key']);
-              if (gameState != null) {
-                // Update the game state - use prefixed provider
-                ref.read(gameStateProvider.notifier).loadGameState(gameState);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
-                  );
-                }
-              } else if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(SaveGameService.loadMessage(context.t('gameScreen:loadFailed')))),
-                );
-              }
-            } else if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.t('gameScreen:noAutosave'))),
-              );
-            }
+            await _loadLastAutosave();
             break;
           case 'switch_player':
             _switchToNextPlayer();
@@ -1651,10 +2355,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             ref.read(mapStyleProvider.notifier).toggle();
             break;
           case 'new_game':
-            if (ref.read(gameStateProvider).isGameOver &&
-                !await _confirmFinished(_dialogContext, newGame: true)) {
-              break;
-            }
             _newGame();
             break;
           case 'research':
@@ -1783,6 +2483,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           text: context.t('gameScreenArmy:tapWhere', count: march.length),
           onCancel: () => setState(() => _marchPick = null));
     }
+    if (_airPickBar(state) case final bar?) return bar;
     // "Send to…" (after a first tap of a builder its sheet asks what to build instead).
     final picked = ref.watch(travelPickProvider);
     final unit = picked == null || ref.watch(sendBuildDraftProvider) != null ? null : GameState.unitById(state.units, picked);
@@ -1792,12 +2493,192 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         icon: Icons.touch_app,
         text: site != null
             ? context.t('gameScreen:tapCityTile', args: {'name': site.nameIn(context)})
-            : context.t('travelButton:tapDestination', args: {'name': unit.type.nameIn(context)}),
+            : context.t('travelButton:tapDestination', args: {'name': unitNameIn(context, state, unit)}),
         onCancel: () {
           ref.read(travelPickProvider.notifier).state = null;
           ref.read(buildSitePickProvider.notifier).state = null;
         });
   }
+
+  /// What the map marks red: the targets of an air strike that waits, else what the selected unit could attack.
+  Set<Position> _attackTargets(GameState state, ResolvedSelection selection) {
+    if (_group case final group? when selection.selectedUnitId == group.leadId) {
+      return CombatPreview.targetsOfAll(state, _groupUnits(state, group)).toSet();
+    }
+    final draft = ref.read(airDraftProvider);
+    if (draft != null && draft.order == AirOrder.attack && draft.flyers(state) != null) {
+      return draft.targets(_known(state)).toSet();
+    }
+    return selection.selectedUnit == null ? const {} : CombatPreview.targets(state, selection.selectedUnit!);
+  }
+
+  /// Shows [flights] over the map; not at all where motion is to be reduced.
+  void _fly(List<AirFlightRecord> flights) {
+    if (flights.isEmpty || !mounted || MediaQuery.disableAnimationsOf(context)) return;
+    setState(() => _flying = flights);
+  }
+
+  /// While an order of aircraft waits for its target, and then for the confirm button: the bar says what to tap; a
+  /// relocation confirms in it, a flight in its preview card.
+  Widget? _airPickBar(GameState state) {
+    final draft = ref.watch(airDraftProvider);
+    if (draft == null || draft.flyers(state) == null || !state.isCurrentPlayerHuman) return null;
+    void close() => ref.read(airDraftProvider.notifier).state = null;
+    void send() {
+      final command = draft.command(_known(ref.read(gameStateProvider)));
+      close();
+      if (command == null) return;
+      final flown = ref.read(gameStateProvider).events.airFlights;
+      final r = ref.read(gameControllerProvider).dispatch(command);
+      if (!r.ok && r.error != null) _say(actionErrorText(r.error!));
+      _fly(AirFlightsOverlay.since(flown, ref.read(gameStateProvider).events.airFlights, ref.read(gameStateProvider).turn));
+    }
+
+    if (draft.picking) return _airLiftBar(_known(state), draft, close);
+    final chosen = draft.target != null;
+    final relocates = draft.order == AirOrder.relocate;
+    if (chosen && !relocates) {
+      return AirPreviewCard(
+          known: _known(state),
+          draft: draft,
+          onConfirm: send,
+          onClose: close,
+          onEscorts: (count) => ref.read(airDraftProvider.notifier).state = draft.withEscorts(count));
+    }
+    final String text;
+    if (chosen) {
+      text = context.t(
+          AirBases.airfieldAt(state, draft.playerId, draft.target!) != null
+              ? 'air:relocateToAirfield'
+              : 'air:relocateToCarrier',
+          count: draft.unitIds.length);
+    } else if (relocates) {
+      text = context.t(draft.targets(state).isEmpty ? 'air:noBase' : 'air:pickBase');
+    } else if (draft.order == AirOrder.jump) {
+      text = context.t('air:pickLanding', args: {'radius': draft.radius(state)});
+    } else if (draft.order == AirOrder.airlift) {
+      text = context.t('air:pickDrop');
+    } else {
+      final none = draft.order == AirOrder.attack && draft.targets(_known(state)).isEmpty;
+      text = context.t(none ? 'air:noTarget' : 'air:pickTile');
+    }
+    return MapPickBar(
+        icon: Icons.flight,
+        text: text,
+        confirm: chosen ? context.t('air:confirm.${draft.order.name}') : null,
+        onConfirm: chosen ? send : null,
+        onCancel: close,
+        cross: true);
+  }
+
+  /// The first step of an airlift: whom to take. The units of the tapped tile stand in the bar to be chosen.
+  Widget _airLiftBar(GameState known, AirDraft draft, VoidCallback close) {
+    final liftable = draft.liftable(known);
+    final seats = draft.seats(known);
+    void set(AirDraft next) => ref.read(airDraftProvider.notifier).state = next;
+    final here = draft.liftAt == null ? const <Unit>[] : [for (final u in liftable) if (u.position == draft.liftAt) u];
+    return AirLiftBar(
+        here: here,
+        chosen: draft.passengers,
+        seats: seats,
+        none: liftable.isEmpty,
+        onToggle: (id) => set(draft.withPassengers(draft.passengers.contains(id)
+            ? [for (final p in draft.passengers) if (p != id) p]
+            : [...draft.passengers, id])),
+        onNext: draft.passengers.isEmpty ? null : () => set(draft.withAllAboard()),
+        onCancel: close);
+  }
+
+  /// A tap on the map while an order of aircraft waits: a tile it can go to becomes its target, any other says why not
+  /// (only ✕ closes the order). False when nothing waits.
+  bool _airTargetTapped(Position position) {
+    final draft = ref.read(airDraftProvider);
+    if (draft == null) return false;
+    final state = ref.read(gameStateProvider);
+    final squad = draft.flyers(state);
+    if (squad == null) {
+      ref.read(airDraftProvider.notifier).state = null;
+      return false;
+    }
+    final known = _known(state);
+    void aim() => ref.read(airDraftProvider.notifier).state = draft.aimedAt(position);
+    if (draft.picking) {
+      // One unit there is taken (or put back) at once; of several the player chooses in the bar.
+      final here = [for (final u in draft.liftable(known)) if (u.position == position) u.id];
+      var taken = draft.passengers;
+      if (taken.isNotEmpty && !here.any(taken.contains)) {
+        // (they stand on one tile: another tile starts anew)
+        taken = const [];
+      }
+      if (here.length == 1) taken = taken.contains(here.first) ? const [] : here;
+      if (here.isNotEmpty) ref.read(airDraftProvider.notifier).state = draft.lookingAt(position).withPassengers(taken);
+    } else if (draft.order != AirOrder.relocate) {
+      final result = draft.preview(known, position)?.$1;
+      if (result == null) return true;
+      if (result.ok) {
+        aim();
+      } else if (result.error != null) {
+        _say(actionErrorText(result.error!));
+      }
+    } else if (draft.targets(state).contains(position)) {
+      aim();
+    } else if (position != draft.base && AirBases.hasBaseAt(state, draft.playerId, position)) {
+      // An own base that cannot take them says why.
+      final full = AirBases.freeSeatsAt(state, draft.playerId, position) < squad.length;
+      final error = full
+          ? (AirBases.airfieldAt(state, draft.playerId, position) != null
+              ? ActionError.airfieldFull
+              : ActionError.carrierFull)
+          : squad.map((u) => AirOrders.cannotRelocate(state, u, position)).nonNulls.firstOrNull;
+      if (error != null) _say(actionErrorText(error));
+    }
+    return true;
+  }
+
+  /// The aircraft of the selected base, for its card (null: the selection is no own base or aircraft on one).
+  Widget Function(VoidCallback showTiles)? _hangar(GameState state, ResolvedSelection selection) {
+    if (!state.isCurrentPlayerHuman) return null;
+    final me = state.currentPlayerId;
+    final building = selection.selectedBuilding, unit = selection.selectedUnit;
+    Position? base;
+    if (unit != null) {
+      if (unit.ownerID == me && (unit.spec.hangar > 0 || AirBases.isBased(unit))) base = unit.position;
+    } else if (building != null && building.ownerID == me && building.type == BuildingType.airfield) {
+      base = building.position;
+    }
+    if (base == null || !AirBases.hasBaseAt(state, me, base)) return null;
+    final at = base;
+    final trains = building != null &&
+        unit == null &&
+        AirBases.freeSeatsAt(state, me, at) > 0;
+    final carrier = AirBases.carrierAt(state, me, at);
+    return (showTiles) => HangarSection(
+      key: ValueKey('hangar-$at'),
+      state: state,
+      base: at,
+      onBuild: trains ? showTiles : null,
+      initialType: unit != null && AirBases.isBased(unit) ? unit.type : null,
+      exploring: {
+        for (final u in AirBases.aircraftAt(state, me, at))
+          if (ref.read(autoHarvestProvider).orderOf(u.id)?.isExplore ?? false) u.id,
+      },
+      onOrder: (order, ids) {
+        ref.read(airDraftProvider.notifier).state =
+            AirDraft(playerId: me, order: order, unitIds: ids, base: at);
+      },
+      onUnit: ref.read(gameControllerProvider).selectUnit,
+      // (also without moves left: the way then begins next round)
+      onMove: carrier == null
+          ? null
+          : () {
+              ref.read(gameControllerProvider).selectUnit(carrier.id);
+              ref.read(travelPickProvider.notifier).state = carrier.id;
+            },
+    );
+  }
+
+  static bool _hasParked(GameState state) => state.units.any((u) =>
+      u.ownerID == state.currentPlayerId && AirBases.isBased(u) && AirBases.hasBaseAt(state, u.ownerID, u.position));
 
   Widget? _rallyPickCard(GameState state) {
     final pick = ref.watch(rallyPickProvider);
@@ -1900,22 +2781,101 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final _enemyUnits = _Filtered<Unit>((u, me) => u.ownerID != me);
   final _enemyBuildings = _Filtered<Building>((b, me) => b.ownerID != me);
 
+  /// The names on the map: the places the mission names and the cities the player knows of.
+  List<PlaceSign> _signs(GameState state) {
+    final places = PlaceSigns.of(state, (mission, place) => context.t('campaign:$mission.place.$place', fallback: ''),
+        explored: _explored.contains);
+    return [...places, ...PlaceSigns.cities(state, _known(state).buildings, state.currentPlayerId, places: places)];
+  }
+
+  /// While "Send to…" asks where to: the own ships [unit] can walk to and board in this turn, lit like the land it reaches.
+  List<Position> _shipsToBoard(GameState state, Unit unit) {
+    if (ref.watch(travelPickProvider) != unit.id || _sitePick(state) != null || !unit.canAct) return const [];
+    final known = _known(state);
+    // Only ships near enough to be boarded this turn are asked for a way: the screen asks at every rebuild, and a search
+    // for a ship across the sea floods the map.
+    final near = MovementRules.maxReach(state, unit) + 1;
+    return [
+      for (final ship in state.units)
+        if (ship.isNaval &&
+            unit.position.manhattanDistance(ship.position) <= near &&
+            ship.ownerID == unit.ownerID &&
+            NavalRules.capacity(ship.type) > 0 &&
+            AutoTravelService.hasRoom(state, ship) &&
+            AutoTravelService.check(state, unit, ship.position) == null &&
+            AutoTravelService.boardingTurns(known, unit, ship) == 0)
+          ship.position,
+    ];
+  }
+
+  /// A tap, with a passenger selected, on a tile it cannot step off to: the player hears why. A tap on an own unit or
+  /// building stays what it was.
+  bool _noteLanding(Position position) {
+    final state = ref.read(gameStateProvider);
+    final unit = ref.read(resolvedSelectionProvider).selectedUnit;
+    if (unit == null || unit.ownerID != state.currentPlayerId || !state.isEmbarked(unit.id)) return false;
+    if (MovementRules.validMoves(state, unit).contains(position)) return false;
+    if (state.units.any((u) => u.position == position && u.ownerID == unit.ownerID) ||
+        state.buildings.any((b) => b.position == position && b.ownerID == unit.ownerID)) {
+      return false;
+    }
+    var error = NavalRules.disembark(state, unit.ownerID, unit.id, position).error;
+    // For a unit that drops farther than the next tile, "not next to it" would be wrong: it is out of range.
+    if (unit.spec.dropRange > 1 && (error == null || error == ActionError.notAdjacent)) error = ActionError.outOfRange;
+    if (error == null) return false;
+    _say(actionErrorText(error));
+    return true;
+  }
+
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
-    final moves = water ??
-        (selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : <Position>[]);
+    // (an order whose aircraft are gone, or of another player, lights nothing)
+    final draft = ref.watch(airDraftProvider);
+    final order = draft?.flyers(gameState) == null ? null : draft;
+    final moves = (order == null
+            ? null
+            : switch (order.order) {
+                AirOrder.relocate => order.targets(gameState),
+                AirOrder.airlift when order.picking => order.targets(_known(gameState)),
+                AirOrder.jump when order.target != null => order.landing(_known(gameState), order.target!),
+                _ => const <Position>[],
+              }) ??
+        water ??
+        (selection.selectedUnit != null
+            ? [...MovementRules.validMoves(gameState, selection.selectedUnit!), ..._shipsToBoard(gameState, selection.selectedUnit!)]
+            : <Position>[]);
+    final (ownUnits, ownBases) =
+        AirBaseView.split(gameState, _ownUnits.of(gameState.units, gameState.currentPlayerId), own: true);
+    final (enemyUnits, enemyBases) =
+        AirBaseView.split(gameState, _enemyUnits.of(_known(gameState).units, gameState.currentPlayerId), own: false);
     return MapDescription(
+      patrolAreas: AirBaseView.patrolAreas(_known(gameState), gameState.currentPlayerId),
+      airBases: order?.order == AirOrder.relocate
+          ? AirBaseView.seats(
+              gameState, [...ownBases, ...enemyBases], order!.flyers(gameState)!, context.t('air:full'))
+          : [...ownBases, ...enemyBases],
+      flight: order != null && order.radius(gameState) > 0 ? (order.base, order.radius(gameState)) : null,
       eras: BuildingEras.current = BuildingEras.of(gameState),
       controller: _gameMapController,
       map: gameState.map,
-      units: _ownUnits.of(gameState.units, gameState.currentPlayerId),
+      units: ownUnits,
       buildings: _ownBuildings.of(gameState.buildings, gameState.currentPlayerId),
       cameraPosition: gameState.cameraPosition,
       explored: _explored,
       rallyFlags: _rallyFlags(gameState),
+      arrivals: Coming.of(gameState),
+      goalAreas: PartNews.goalAreas(gameState),
+      signs: _signs(gameState),
+      unitName: (type, units) => nameOfUnits(context, gameState, type, units, count: units.length),
+      named: WaitingUnit.named(gameState,
+          (mission, tag, count) => context.t('campaign:$mission.unit.$tag', count: count, fallback: '')),
+      waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
       rallyPath: _rallyPath(gameState, selection),
+      airAim: order?.order == AirOrder.attack ? null : order?.target,
       travelDestinations: [
+        // (the target of an air strike carries a flag besides the red crosshair; others have the light crosshair)
+        if (order?.order == AirOrder.attack) ?order?.target,
         for (final e in ref.read(autoHarvestProvider).orders.entries)
           // (a way to a rally point ends at the rally flag)
           if (e.value.isTravel && !e.value.rally && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
@@ -1935,15 +2895,24 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ref.read(settlerAutopilotProvider).routeOf(gameState, unit),
       ],
       selectedUnitId: selection.selectedUnitId,
+      picksTile: ref.watch(travelPickProvider) != null ||
+          ref.watch(sendBuildDraftProvider) != null ||
+          order != null,
+      boards: _boards,
+      gathers: _gathers,
+      onTapAt: _noteBlockedShip,
       selectedBuildingId: selection.selectedBuildingId,
       // A selected troop's tile is outlined: the whole troop, not one figure.
-      selectedTilePosition: _troop?.at ?? selection.selectedTilePosition,
+      selectedTilePosition: _troop?.at ?? (_group != null ? selection.selectedUnit?.position : selection.selectedTilePosition),
+      gather: _gatherMarks(gameState, selection),
       // Wenn eine Einheit ausgewählt ist, übergebe die gültigen Bewegungspositionen
-      validMovePositions: moves,
+      // (a group moves as a whole: the single moves of its lead would say nothing)
+      validMovePositions: _group != null ? const [] : moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
       exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
       settlerSites: _settlerSites(gameState),
-      eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
+      eventMarks: EventMarks.withBattle(EventMarks.of(gameState, gameState.currentPlayerId),
+          general: _generalAt(gameState), spot: _spot),
       territoryOn: ref.watch(territoryLayerProvider),
       onTerritory: () => ref.read(territoryLayerProvider.notifier).update((on) => !on),
       onOverview: _openWorldMap,
@@ -1952,38 +2921,49 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .keys
           .map(GameState.mineKeyPosition)
           .toList(),
+      onNearWaiting: (place) => _nearWaiting = place,
       onTileTap: (position) {
+        final near = _nearWaiting;
+        _nearWaiting = null;
+        if (_airTargetTapped(position)) return;
         if (_rallyTapped(position)) return;
         if (_planSiteTapped(position)) return;
         if (_orphanTapped(position)) return;
         if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
+        if (_gatherTap(position) || _orderGroup(position)) return;
         if (_offerNuclearLaunch(position)) return;
         if (_crossBorderTapped(position)) return;
         if (_orderTroop(position)) return;
         if (_keepTroopOnMiss(position)) return;
         if (_openVerdict(position)) return;
+        // With something selected the tap is for it (a move, a strike).
+        if (selection.selectedUnit == null && _troop == null && _arrivalTapped(position)) return;
+        if (selection.selectedUnit == null && _troop == null && _waitingTapped(near ?? position)) return;
+        if (_noteLanding(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {
         final at = GameState.unitById(gameState.units, unitId)?.position;
-        if (at != null && _rallyTapped(at)) return;
+        if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
+        if (at != null && (_gatherTap(at) || _orderGroup(at))) return;
         if (at != null && _openVerdict(at)) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
-        if (at != null && _rallyTapped(at)) return;
+        if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
+        if (at != null && (_gatherTap(at) || _orderGroup(at))) return;
         if (at != null && _openVerdict(at)) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
       // Everything that belongs to another player is drawn as an opponent
       // With fog of war: only what the player sees now, and the buildings it
       // remembers (faded where it does not see now).
-      enemyUnits: _enemyUnits.of(_known(gameState).units, gameState.currentPlayerId),
+      enemyUnits: enemyUnits,
       enemyBuildings: _enemyBuildings.of(_known(gameState).buildings, gameState.currentPlayerId),
       inSight: _inSight(gameState),
     );
@@ -2000,6 +2980,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (_march != null) {
       setState(() => _march = null);
       _draftRoutes.clear();
+      _blueprintRoutes.clear();
     }
     _verdictAt.value = position;
     return true;
@@ -2055,11 +3036,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Selects all my units of [type] on [at] (the map asks for it). Tapping
   /// the selected troop again keeps how many go.
   void _selectTroop(Position at, UnitType type) {
+    // (picked from a list or the map: that is the selection, not a group that happens to share its lead)
+    if (_group != null) setState(_dropGroup);
     final state = ref.read(gameStateProvider);
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final controller = ref.read(gameControllerProvider);
     final lead = troop.lead;
-    if (lead == null || troop.size == 1 || !lead.isCombatUnit || lead.spec.nuclearBlast) {
+    // Aircraft on their base have no troop card: one of them is selected, and the base's hangar shows.
+    if (lead == null ||
+        troop.size == 1 ||
+        !lead.isCombatUnit ||
+        lead.spec.nuclearBlast ||
+        AirBaseView.parked(state).contains(lead.id)) {
       // One unit (or only units on board a ship): select it as before.
       // Workers are given their orders one by one: the first that can still
       // act is selected, the strip over the panel steps on to the others.
@@ -2103,7 +3091,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       context: context,
     );
     final at = selection.selectedUnit?.position ?? selection.selectedBuilding?.position;
-    final all = [...items, if (at != null) ..._rallyChips(state, at)];
+    // Sideways on a phone the aircraft of a base need the height the chips would take.
+    // (only where it is this tight: elsewhere the chips stay, they are the way to the others on the tile)
+    final low = MediaQuery.sizeOf(context).height < 360 &&
+        MediaQuery.textScalerOf(context).scale(10) > 15 &&
+        _hangar(state, selection) != null;
+    final all = low ? <TileStripItem>[] : [...items, if (at != null) ..._rallyChips(state, at)];
     if (all.isNotEmpty) return PanelWithStrip(strip: TileStrip3D(items: all), panel: panel);
     return PanelWithStrip(strip: firstCityHint(state, selection), panel: panel);
   }
@@ -2140,7 +3133,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _openWorldMap() {
     final now = ref.read(gameStateProvider);
-    WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
+    WorldOverview.show(_dialogContext, now, _known(now), _explored,
+            factions: ref.read(factionViewProvider), onJump: (p) {
+          // Near enough to see the place: far out a jump would not move an endless world.
+          final controller = ref.read(gameMapControllerProvider);
+          controller?.setZoom?.call(1.0);
+          controller?.jumpToPosition?.call(p);
+        });
   }
 
   /// The game (map and player) whose start the camera was taken to.
@@ -2163,6 +3162,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Keeps the troop on [at] selected after an order (its lead may have
   /// changed), or ends it when nothing of it is left there.
   void _refocusTroop(Position at, UnitType type, int? count) {
+    if (_group != null) setState(_dropGroup);
     final state = ref.read(gameStateProvider);
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final lead = troop.lead;
@@ -2201,7 +3201,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _gameMapController.jumpToPosition?.call(position);
       return true;
     }
-    final movers = TroopMove.movers(state, chosen, position);
+    var movers = TroopMove.movers(state, chosen, position);
+    final carrier = TroopMove.carrierAt(state, chosen, position);
+    // A ship farther off: they walk there and board (those there is room for), and the card says how long that takes.
+    int? rounds;
+    if (carrier != null && carrier.isNaval && movers.isEmpty && _boards(position)) {
+      movers = chosen.take(TroopMove.room(state, carrier)).toList();
+      final known = _known(state);
+      rounds = 1;
+      for (final unit in movers) {
+        final n = AutoTravelService.boardingTurns(known, unit, carrier) ?? 1;
+        if (n > rounds!) rounds = n;
+      }
+    }
     // Beyond this turn's reach: a march there.
     if (movers.isEmpty) return _offerMarch(state, troop, chosen, position);
     final me = state.currentPlayerId;
@@ -2209,17 +3221,52 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final building = state.buildings.where((b) => b.position == position && b.ownerID == me).firstOrNull;
     // A large troop next to the enemy: a slip of the finger would cost much.
     final exposed = movers.length >= 10 && _nextToEnemy(_known(state), position);
-    final displaced = AirRules.displacedByTroop(state, movers, position);
-    if (movers.length < chosen.length || others.isNotEmpty || building != null || exposed || displaced.isNotEmpty) {
+    if (carrier != null || movers.length < chosen.length || others.isNotEmpty || building != null || exposed) {
       setState(() {
         _troopAttack = null;
         _troopMove = _PendingMove(position, movers.length, chosen.length, others,
-            building: building?.type.nameIn(context), exposed: exposed, displaced: displaced);
+            building: building?.type.nameIn(context), exposed: exposed,
+            carrier: carrier, rounds: rounds);
       });
       return true;
     }
     _moveTroop(position);
     return true;
+  }
+
+  /// Whether the selected troop can be sent to board an own ship on [at] farther off than it moves: with a free place, and land
+  /// beside it the troop has a way to. A troop with no move left is sent nowhere. Asked at a tap, so the way is searched only then.
+  bool _boards(Position at) {
+    final state = ref.read(gameStateProvider);
+    final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
+    final lead = troop?.walkers(_troop?.count).firstOrNull;
+    if (lead == null || lead.position.manhattanDistance(at) <= 1) return false;
+    final ship = AutoTravelService.shipAt(state, lead, at);
+    return ship != null && TroopMove.room(state, ship) > 0 && AutoTravelService.boardingTile(_known(state), lead, ship) != null;
+  }
+
+  /// A tap, with a troop that could move selected, on an own ship it cannot board: the tap selects as always, and the player hears
+  /// why nobody boards.
+  void _noteBlockedShip(Position at) {
+    final state = ref.read(gameStateProvider);
+    final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
+    final lead = troop?.walkers(_troop?.count).firstOrNull;
+    if (lead == null) return;
+    final ship = AutoTravelService.shipAt(state, lead, at);
+    if (ship == null) return;
+    if (TroopMove.room(state, ship) <= 0) {
+      _troopNotice(context.t('gameScreen:shipFull'));
+    } else if (AutoTravelService.boardingTile(_known(state), lead, ship) == null) {
+      _troopNotice(context.t('gameScreen:shipOutOfReach'));
+    }
+  }
+
+  /// Whether the sent [unit] waits for the player (an enemy, or an attack too risky).
+  bool _travelAsks(GameState state, Unit? unit) {
+    if (unit == null || !_travels(state, unit)) return false;
+    final runner = ref.read(autoHarvestProvider);
+    if (runner.orderOf(unit.id)?.destination == null) return false;
+    return runner.travelRisky(state, unit) || runner.travelWaitsFor(state, unit) != null;
   }
 
   /// Whether an opponent at war with me stands on a tile next to [p].
@@ -2240,7 +3287,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (focus == null || troop == null) return 0;
     final chosen = troop.walkers(focus.count);
     final controller = ref.read(gameControllerProvider);
-    final moved = TroopMove.execute(state, TroopMove.movers(state, chosen, to), to, controller.dispatch);
+    final carrier = TroopMove.carrierAt(state, chosen, to);
+    final movers = TroopMove.movers(state, chosen, to);
+    if (carrier != null && carrier.isNaval && movers.isEmpty && focus.at.manhattanDistance(to) > 1) {
+      return _sendTroopAboard(state, focus, chosen, carrier);
+    }
+    final moved = TroopMove.execute(state, movers, to, controller.dispatch);
     final left = Troop.of(ref.read(gameStateProvider), focus.at, focus.type, state.currentPlayerId);
     if (left.ready.isNotEmpty && moved < troop.ready.length) {
       _refocusTroop(focus.at, focus.type, null);
@@ -2248,13 +3300,59 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _refocusTroop(to, focus.type, null);
     }
     final taken = _capturedAt(state, ref.read(gameStateProvider), to);
-    if (taken != null) {
+    if (carrier != null && moved > 0 && ref.read(gameStateProvider).isEmbarked(movers.first.id)) {
+      final stay = chosen.length - moved;
+      _troopNotice([
+        context.t('gameScreen:boarded', count: moved, args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: moved)}),
+        if (stay > 0) context.t(carrier.isNaval ? 'gameScreen:stayAshore' : 'gameScreen:stayBehind', count: stay, args: {'carrier': carrier.type.nameIn(context)}),
+      ].join(' '));
+    } else if (moved == 0) {
+      _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: chosen.length)}));
+    } else if (taken != null) {
       _troopNotice(context.t('gameScreen:troopsCaptured', args: {
-        'moved': moved, 'troops': focus.type.nameIn(context, count: moved), 'place': taken}), good: true);
+        'moved': moved, 'troops': nameOfUnits(context, state, focus.type, chosen, count: moved), 'place': taken}), good: true);
     } else {
-      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': focus.type.nameIn(context, count: moved)}));
+      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': nameOfUnits(context, state, focus.type, chosen, count: moved)}));
     }
     return moved;
+  }
+
+  /// Sends as many of [chosen] to [ship] as it has places, to board it when they get there.
+  int _sendTroopAboard(GameState state, _TroopFocus focus, List<Unit> chosen, Unit ship) {
+    final runner = ref.read(autoHarvestProvider);
+    var boarded = 0, heading = 0;
+    var turns = 0;
+    for (final unit in chosen.take(TroopMove.room(state, ship))) {
+      if (runner.setTravel(unit.id, ship.position) != null) continue;
+      final now = ref.read(gameStateProvider);
+      final there = GameState.unitById(now.units, unit.id);
+      if (there == null) continue;
+      if (now.isEmbarked(unit.id)) {
+        boarded++;
+      } else if (runner.hasOrder(unit.id)) {
+        heading++;
+        final left = runner.travelTurns(now, there) ?? 0;
+        if (left > turns) turns = left;
+      }
+    }
+    _refocusTroop(focus.at, focus.type, null);
+    final sent = boarded + heading;
+    final stay = chosen.length - sent;
+    // One notice for the stack, over those of the single units.
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+    _troopNotice([
+      if (boarded > 0)
+        context.t('gameScreen:boarded', count: boarded, args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: boarded)}),
+      if (heading > 0)
+        context.t('gameScreen:headingAboard', count: heading, args: {
+          'troops': nameOfUnits(context, state, focus.type, chosen, count: heading),
+          'turns': context.t('gameScreen:turns', count: turns < 1 ? 1 : turns),
+        }),
+      if (sent == 0) context.t('gameScreen:shipOutOfReach'),
+      if (sent > 0 && stay > 0)
+        context.t('gameScreen:stayAshore', count: stay, args: {'carrier': ship.type.nameIn(context)}),
+    ].join(' '));
+    return sent;
   }
 
   /// "Computer's city" when walking onto [at] took an enemy city, else null.
@@ -2266,7 +3364,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (was == null) return null;
     final now = after.buildings.where((b) => b.id == was.id).firstOrNull;
     if (now == null || now.ownerID != me) return null;
-    final owner = before.playerManager.getPlayer(was.ownerID)?.name ?? tr('gameScreenExtra:theEnemy');
+    final owner = playerNameIn(before, was.ownerID, orElse: tr('gameScreenExtra:theEnemy'));
     return tr('gameScreenExtra:cityOf', args: {'owner': owner});
   }
 
@@ -2304,10 +3402,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       }
       plan = again;
     }
+    final selected = ref.read(resolvedSelectionProvider).selectedUnit?.id;
     final done = plan.execute(ref.read(gameControllerProvider).dispatch);
+    // The combat card is made from the same two states (see GameHud3D).
+    final card = Clash.between(state, ref.read(gameStateProvider), selected);
     _refocusTroop(focus.at, focus.type, focus.count);
     if (done < plan.attackers.length) {
       _troopNotice(context.t('gameScreen:attackStopped', args: {'done': done, 'total': plan.attackers.length}));
+    } else if (card != null && plan.toldBy(card)) {
+      // The card says it all: the note would only cover the top bar. A screen reader still hears it.
+      SemanticsService.sendAnnouncement(View.of(context), plan.summary, Directionality.of(context));
     } else {
       _troopNotice(plan.summary);
     }
@@ -2333,7 +3437,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final occupied = state.units.any((u) => u.position == position) ||
         state.buildings.any((b) => b.position == position);
     if (occupied) return false;
-    _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': troop.type.nameIn(context, count: troop.size)}));
+    _troopNotice(context.t('gameScreen:outOfReach',
+        args: {'troops': nameOfUnits(context, ref.read(gameStateProvider), troop.type, troop.units, count: troop.size)}));
     return true;
   }
 
@@ -2368,7 +3473,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         key: ValueKey('troop-attack-${plan.target}'),
         attack: plan,
         type: troop.type,
-        defenderName: defender == null ? context.t('gameScreen:target') : state.playerManager.getPlayer(defender)?.name ?? defender,
+        defenderName: defender == null ? context.t('gameScreen:target') : playerNameIn(state, defender),
         defenderColor: defender == null ? HudStyle.bad : _ownerColors(state).of(defender, own: false),
         onConfirm: _confirmTroopAttack,
         onCancel: () => setState(() => _troopAttack = null),
@@ -2390,12 +3495,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       return TroopMoveCard(
         key: ValueKey('troop-move-${move.to}'),
         type: troop.type,
+        kind: nameOfUnits(context, state, troop.type, troop.units, count: move.movers),
         movers: move.movers,
         chosen: move.chosen,
-        there: [for (final t in move.there) (t.type, t.size)],
+        there: [for (final t in move.there) (nameOfUnits(context, state, t.type, t.units, count: t.size), t.size)],
         building: move.building,
         exposed: move.exposed,
-        displaced: move.displaced,
+        carrier: move.carrier,
+        rounds: move.rounds,
         onMove: () => _moveTroop(move.to),
         onSelectThere: move.there.isEmpty ? null : () => _selectTroop(move.to, move.there.first.type),
         onCancel: () => setState(() => _troopMove = null),
@@ -2406,9 +3513,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final targets = _troopTargets(state, troop, focus);
     final card = TroopPanel3D(
       key: ValueKey('troop-${focus.at}-${focus.type}'),
+      status: _attackStatus(state, troop),
+      onStop: _attackStop(state, troop),
       targets: targets.length,
       onTargets: targets.isEmpty ? null : () => _orderTroop(targets.first),
       troop: troop,
+      kind: nameOfUnits(context, state, troop.type, troop.units, count: troop.size),
       count: focus.count,
       onCount: (count) => setState(() => _troop = focus.withCount(count)),
       onSingle: () => setState(() => _troop = null),
@@ -2416,11 +3526,43 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         setState(() => _troop = null);
         ref.read(gameControllerProvider).clearSelection();
       },
+      addAll: _addAllCount(state, ref.read(resolvedSelectionProvider)),
+      onAddAll: _addAll,
       mastery: _masteryOf(state, troop.type),
       lacksBoth: ResearchTree.lacksBoth(state, state.currentPlayerId),
       onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
     );
     return chips.isEmpty ? card : PanelWithStrip(strip: TileStrip3D(items: chips), panel: card);
+  }
+
+  /// The units of the troop under an attack order.
+  List<Unit> _attackersOf(Troop troop) {
+    final runner = ref.watch(autoHarvestProvider);
+    return [for (final u in troop.units) if (runner.orderOf(u.id)?.assault ?? false) u];
+  }
+
+  /// The attacker the troop's status shows: one that waits, if any. "Stop" goes for its attack.
+  Unit _shownAttacker(GameState state, List<Unit> attackers) {
+    final runner = ref.read(autoHarvestProvider);
+    return attackers.where((u) => runner.travelRisky(state, u) || runner.travelWaitsFor(state, u) != null).firstOrNull ??
+        attackers.first;
+  }
+
+  /// The attack order of the troop: the chip of one of its attackers (one that waits, if any). "Go anyway" goes for all who
+  /// attack that building. Null: none attacks.
+  Widget? _attackStatus(GameState state, Troop troop) {
+    final attackers = _attackersOf(troop);
+    if (attackers.isEmpty) return null;
+    final shown = _shownAttacker(state, attackers);
+    return TravelButton(key: ValueKey('travel-${shown.id}'), gameState: state, unit: shown);
+  }
+
+  /// "Stop" of the troop's attack: for all who attack that building. Null: none attacks.
+  VoidCallback? _attackStop(GameState state, Troop troop) {
+    final attackers = _attackersOf(troop);
+    if (attackers.isEmpty) return null;
+    final shown = _shownAttacker(state, attackers);
+    return () => ref.read(autoHarvestProvider).stopTravel(shown.id);
   }
 
   /// What the chosen units of the troop can attack now, the nearest first.
@@ -2536,6 +3678,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return true;
   }
 
+  /// The name a mission gives [unit], or its kind's.
+  String? _missionName(GameState state, Unit? unit) =>
+      unit == null ? null : nameOfUnits(context, state, unit.type, [unit]);
+
   /// "Architect 2" for one of the player's architects (null: not one).
   String? _architectName(GameState state, Unit? unit, BlueprintRunner blueprints) =>
       unit != null && unit.type == UnitType.architect && unit.ownerID == state.currentPlayerId
@@ -2632,17 +3778,33 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (unit != null) {
       // A way over land of a player at peace: the war question first, nothing is declared without a yes; with the war declared the order
       // goes on as it always does (the tap is taken again, the unit is still waiting for its destination).
-      final owners = AutoTravelService.warOwnersAfter(AutoTravelService.check(state, unit, position), state, [unit], position);
+      final owners = _travelOwners(state, unit, position);
       if (owners.isNotEmpty) {
         unawaited(_travelOverBorder(state, unit, position, owners, () => _sendPickedUnitTo(position)));
         return true;
       }
     }
+    // (onto an own ship a builder boards too: there is nothing to build there)
+    final boarding = unit != null && !AutoTravelService.canStandOn(state, unit, position) && AutoTravelService.shipAt(state, unit, position) != null;
+    if (unit != null && boarding) {
+      final refused = AutoTravelService.check(state, unit, position);
+      if (refused != null) {
+        // The destination is still waited for (and an open "what to build" sheet stays).
+        _say(TravelButton.refusalText(unitNameIn(context, ref.read(gameStateProvider), unit), refused));
+        return true;
+      }
+      ref.read(buildSitePickProvider.notifier).state = null;
+      draftCtl.state = null;
+      pickCtl.state = null;
+      final text = TravelButton.sendTo(ref.read(autoHarvestProvider), state, unit.id, position);
+      if (text != null) _say(text);
+      return true;
+    }
     if (unit != null && (draft != null || SendBuild.isBuilder(state, unit))) {
       final refused = AutoTravelService.check(state, unit, position);
       if (refused != null) {
         if (draft != null && position == draft.destination) return true;
-        _say(TravelButton.refusalText(unit.type.nameIn(context), refused));
+        _say(TravelButton.refusalText(unitNameIn(context, ref.read(gameStateProvider), unit), refused));
         // A wrong first tap keeps waiting for the destination.
         return true;
       }
@@ -2684,7 +3846,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   TravelRoute? _draftRoute(GameState state) {
     final d = _draft(state);
     if (d == null) return null;
-    return AutoTravelService.plannedRoute(state, d.$2, d.$1.destination, _draftRoutes);
+    final blueprint = d.$2.type == UnitType.architect && d.$1.build != null;
+    // As the player knows the game: what it cannot see does not bend the line.
+    return AutoTravelService.plannedRoute(_known(state), d.$2, d.$1.destination, blueprint ? _blueprintRoutes : _draftRoutes);
   }
 
   /// "Send to…" for a builder: what to build at the destination, then send.
@@ -2713,10 +3877,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onCancel: () {
         ctl.state = null;
         _draftRoutes.clear();
+        _blueprintRoutes.clear();
       },
       onSend: () {
         ctl.state = null;
         _draftRoutes.clear();
+        _blueprintRoutes.clear();
         // "Send to… and build" of an architect is the first step of the blueprint.
         final unit = GameState.unitById(ref.read(gameStateProvider).units, draft.unitId);
         final build = draft.build;
@@ -2820,7 +3986,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final selection = ref.watch(resolvedSelectionProvider);
     // The factions of the scenario for the mini map and the overview (read where the map is built; watched here), and their
     // colours for everything that is coloured by its owner.
-    OwnerColors.assigned = ref.watch(factionViewProvider)?.playerColours ?? const {};
+    OwnerColors.assigned =
+        Allies.colours(gameState, endViewer(gameState), ref.watch(factionViewProvider)?.playerColours ?? const {});
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
@@ -2828,6 +3995,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The computer player's digest of a round, and the hand-back of the full mode.
     ref.listen(modeRunnerProvider, (prev, next) {
       if (!mounted) return;
+      // What a great battle held back while rounds ran on their own.
+      if (!next.running) WidgetsBinding.instance.addPostFrameCallback((_) => _showBattleNews());
       // (the notifier is the same object before and after: remember what was shown)
       if (next.pending != null && !identical(next.pending, _shownDigest)) {
         _shownDigest = next.pending;
@@ -2850,6 +4019,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(autopilotHubProvider);
     ref.watch(rallyProvider);
     ref.watch(rallyPickProvider);
+    ref.listen(gameStateProvider.select(_greatBattle), (_, battle) => _music.updateGame(this, battle: battle));
     ref.listen(rallyProvider, (_, _) => _mapRevision++);
     ref.listen(rallyPickProvider, (_, _) => _mapRevision++);
     // What the player picks for the map counts as a change of it, also while rounds run.
@@ -2857,11 +4027,20 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.listen(planSitePickProvider, (_, _) => _mapRevision++);
     ref.listen(buildSitePickProvider, (_, _) => _mapRevision++);
     ref.listen(sendBuildDraftProvider, (_, _) => _mapRevision++);
+    ref.listen(airDraftProvider, (_, _) => _mapRevision++);
     ref.listen(autoHarvestProvider, (_, _) => _mapRevision++);
     ref.listen(blueprintProvider, (_, _) => _mapRevision++);
 
     // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
     // states of the start, so the screen reads the finished game.)
+    ref.listen(selectionProvider, (_, next) {
+      if (_askedWaiting != null && (next.unitId != null || next.buildingId != null || next.tile != null)) {
+        _askedWaiting = null;
+      }
+    });
+    ref.listen<bool>(turnRunningProvider, (before, running) {
+      if (before == true && !running) _saveRound();
+    });
     ref.listen<int>(gameGenerationProvider, (_, _) {
       _endPicks();
       _onNewGame(ref.read(gameStateProvider));
@@ -2874,21 +4053,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackRound(previous, next);
       _trackReport(previous, next);
       _trackEra(previous, next);
+      _trackBattle(previous, next);
+      _trackPart(previous, next);
+      _trackArrivals(previous, next);
+      _trackNotices(previous, next);
+      _trackWaiting(previous, next);
       _trackPromotions(previous, next);
       _trackResearchDone(previous, next);
       _trackEvents(previous, next);
       if (previous != null) _announceFinishedResearch(previous, next);
-      autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
-      autoUpgradeOnGameChanged(ref.read(autoUpgradeProvider), previous, next);
-      autopilotHubOnGameChanged(
-          ref.read(autopilotHubProvider),
-          previous == null ||
-              next.turn < previous.turn ||
-              next.map.seed != previous.map.seed ||
-              next.playerManager.playerIds.length != previous.playerManager.playerIds.length);
-      autopilotAreasOnGameChanged(ref, previous, next);
+      _automationOnGameChanged(previous, next);
       if (previous == null || previous.turn != next.turn || previous.currentPlayerId != next.currentPlayerId) {
         ref.read(rallyPickProvider.notifier).state = null;
+        ref.read(airDraftProvider.notifier).state = null;
       }
       // Another player is at the screen: an "Undo" of the one before is not theirs.
       if (previous != null && previous.currentPlayerId != next.currentPlayerId) {
@@ -2956,7 +4133,11 @@ class _PendingMove {
   /// A large troop would stand next to the enemy.
   final bool exposed;
 
-  final List<Unit> displaced;
 
-  const _PendingMove(this.to, this.movers, this.chosen, this.there, {this.building, this.exposed = false, required this.displaced});
+  /// The ship or transport the units board there (null: an ordinary move), and the rounds the way to a ship farther off takes.
+  final Unit? carrier;
+  final int? rounds;
+
+  const _PendingMove(this.to, this.movers, this.chosen, this.there,
+      {this.building, this.exposed = false, this.carrier, this.rounds});
 }

@@ -3,7 +3,7 @@
 /// Small values, read from the rules: no number is typed in here again.
 library;
 
-import '../../rules/air_rules.dart';
+import '../../rules/air/air_defence.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/era_rules.dart';
@@ -14,7 +14,6 @@ import '../buildings/barracks.dart';
 import '../buildings/building.dart';
 import '../buildings/building_abilities.dart';
 import '../buildings/defensive_tower.dart';
-import '../buildings/flak_tower.dart';
 import '../buildings/harbour.dart';
 import '../map/position.dart';
 import '../research/technology.dart';
@@ -42,7 +41,11 @@ enum LevelStat {
   /// Percent more yield of the buildings it serves.
   yieldBonus,
   people,
-  fuelRange,
+  /// Further seats for aircraft of an airfield.
+  seats,
+
+  /// Tiles a flak tower reaches, without research.
+  range,
   cityRadius,
   peopleNeeded,
   claimRadius,
@@ -207,14 +210,16 @@ abstract final class CodexBuildings {
       case BuildingType.harbour:
         stats[LevelStat.trainingDiscount] = ((b as Harbour).boatDiscount * 100).round();
       case BuildingType.airfield:
-        stats[LevelStat.fuelRange] = AirRules.fuelBonus(b);
+        stats[LevelStat.seats] = b.effectiveLevel - 1;
       case BuildingType.defensiveTower || BuildingType.fortress:
         // A fortress fires like a tower of its level.
         final tower = _at(BuildingType.defensiveTower, level) as DefensiveTower;
         stats[LevelStat.attack] = tower.attackValue;
         stats[LevelStat.shots] = tower.shots;
       case BuildingType.flakTower:
-        stats[LevelStat.attack] = (b as FlakTower).attackValue;
+        stats[LevelStat.attack] = AirDefence.attackOfLevel(level);
+        stats[LevelStat.shots] = AirDefence.shotsOfLevel(level);
+        stats[LevelStat.range] = AirDefence.rangeOfLevel(level);
       case BuildingType.mill || BuildingType.sawmill || BuildingType.masonsLodge:
         final share = ResearchRules.bonusPerBuilding + ResearchRules.bonusPerLevel * (level - 1);
         stats[LevelStat.yieldBonus] = (share * 100).round();

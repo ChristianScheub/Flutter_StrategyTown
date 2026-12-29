@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
+import '../../l10n/player_names.dart';
 
 /// What happened to the player when a round ended (not what the computer logic
 /// did): research finished, units promoted, an era reached. Pure.
@@ -219,7 +220,7 @@ class RoundDigest {
       final a = before.diplomacy.status(me, other), b = after.diplomacy.status(me, other);
       if (a != b) {
         diplomacy.add(tr('digestLines:relation',
-            args: {'name': after.playerManager.getPlayer(other)?.name ?? other, 'from': a.inSentence, 'to': b.inSentence}));
+            args: {'name': playerNameIn(after, other), 'from': a.inSentence, 'to': b.inSentence}));
       }
     }
 
@@ -239,7 +240,7 @@ class RoundDigest {
       if (u.ownerID == me || !u.isCombatUnit) continue;
       if (after.diplomacy.status(me, u.ownerID) != DiplomaticStatus.war) continue;
       if (cities.any((c) => c.manhattanDistance(u.position) <= nearCity)) {
-        final name = after.playerManager.getPlayer(u.ownerID)?.name ?? u.ownerID;
+        final name = playerNameIn(after, u.ownerID);
         threats[name] = (threats[name] ?? 0) + 1;
       }
     }

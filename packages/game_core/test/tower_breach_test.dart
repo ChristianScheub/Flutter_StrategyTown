@@ -297,10 +297,15 @@ void main() {
 
     test('canAttack says yes for every combat unit in range of a tower, no for a worker', () {
       final t = tower(5);
-      for (final type in [UnitType.soldierTroop, UnitType.musketeer, UnitType.cannon, UnitType.fighter, UnitType.warship]) {
+      for (final type in [UnitType.soldierTroop, UnitType.musketeer, UnitType.cannon, UnitType.warship]) {
         final u = unit(type, pos(1, 0));
         expect(CombatRules.canAttack(world(buildings: [t], units: [u]), u, pos(0, 0)), isTrue, reason: type.name);
       }
+      // An aircraft with a base attacks only by its air order.
+      final plane = unit(UnitType.fighter, pos(1, 0));
+      final flying = world(buildings: [t], units: [plane]);
+      expect(CombatRules.canAttack(flying, plane, pos(0, 0)), isFalse);
+      expect(executeCommand(flying, Attack('p1', plane.id, pos(0, 0))).error, ActionError.wrongUnitType);
       final farmer = unit(UnitType.farmer, pos(1, 0));
       expect(CombatRules.canAttack(world(buildings: [t], units: [farmer]), farmer, pos(0, 0)), isFalse);
     });
