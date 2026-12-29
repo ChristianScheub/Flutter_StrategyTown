@@ -1980,7 +1980,9 @@ roughly fits" means:
 
 - Unit tests:
   - `OrderRules`: first match, groups, `when`, `until` before and after the latch (no AI needed).
-  - Over all missions: ids of orders are unique; no implied trigger holds in the first state; every `Fired` names an existing trigger.
+  - Over all missions: ids of orders are unique; no implied trigger holds in the first state; every `Fired` names an existing trigger;
+    a directed side has a level of its own and, with an economy, a stock of its own; no ship of it is told to go where there is no water, and no
+    missile of it is under an order. A directed mission saved in any round of its model solution and loaded tells every side the same.
   - Level changed in a running mission (D-37): it holds from the next turn on, and after loading. A directed side without a city plays a turn on the
     Adaptive AI without an error of the agent (errors are caught per player, so nobody would notice).
   - `SideStruck`, `EnemyNear`: own and foreign allies, stealth unit, damaged wall, own march into the enemy.
