@@ -101,7 +101,7 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 | `memory/` | `AiMemory` (one per player) with its parts `PlannerMemory`, `HuntMemory`, `FortMemory`, `AirIntel` |
 | `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
-| `actions/` | `BuildHelper`, `UpgradeBatch`, `March` |
+| `actions/` | `BuildHelper`, `UpgradeBatch`, `Engagement`, `March` |
 | `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
 | `orders/` | `DirectiveReader`, `DirectedTurn`, `ScriptedAgent` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |

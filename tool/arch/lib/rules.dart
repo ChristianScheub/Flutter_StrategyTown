@@ -597,11 +597,12 @@ const aiStaticState = <String, Set<String>>{
     'LandField._reachSeeds', 'LandField._reachFound', 'LandField._cell', 'LandField._steps', 'LandField._runs',
   },
   'modules/army/military_module': {
-    'MilitaryModule._nearBuf', 'MilitaryModule._fieldsTurn', 'MilitaryModule._fieldsMap', 'MilitaryModule._searched',
+    'MilitaryModule._fieldsTurn', 'MilitaryModule._fieldsMap', 'MilitaryModule._searched',
     'MilitaryModule._searchedBefore', 'MilitaryModule._searchedSince', 'MilitaryModule._searchMap',
-    'MilitaryModule._searchBuildings', 'MilitaryModule._searchDams', '_UnitGrid._found',
+    'MilitaryModule._searchBuildings', 'MilitaryModule._searchDams',
   },
   'analysis/tactics': {'Tactics._hitBuf'},
+  'actions/engagement': {'Engagement._nearBuf', '_UnitGrid._found'},
   // Set by a tool or a trainer, empty or off in play.
   'session/ai_timing': {'AiTiming.measure'},
   'agents/network/neural_agent': {'neuralOverride'},

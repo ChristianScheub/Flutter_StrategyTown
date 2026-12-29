@@ -3,6 +3,7 @@
 library;
 
 export 'src/actions/build_helper.dart';
+export 'src/actions/engagement.dart';
 export 'src/actions/march.dart';
 export 'src/actions/upgrade_batch.dart';
 export 'src/agents/ai_forecast.dart';

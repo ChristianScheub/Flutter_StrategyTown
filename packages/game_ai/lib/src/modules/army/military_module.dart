@@ -2,14 +2,13 @@ import '../ai_module.dart';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
-import '../../analysis/event_outlook.dart';
+import '../../actions/engagement.dart';
 import '../../dials/ai_levels.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart' show Posture;
 import '../../perception/ai_view.dart';
 import '../../analysis/counter_picker.dart';
-import '../../perception/grid/cell_index.dart';
 import 'front_builder.dart';
 import '../../perception/land/land_parts.dart';
 import '../../analysis/tactics.dart';
@@ -22,6 +21,11 @@ base class MilitaryModule extends AiModule {
   final AiPlan plan;
 
   MilitaryModule(super.t) : plan = t.plan!;
+
+  /// The strike of the army, which an ordered unit makes too. A free unit hits a tower only when the army can bring it down,
+  /// or when it can be had anyway.
+  late final Engagement _engagement =
+      Engagement(s, plan.profile, mayBreak: (tower) => _canBreak(tower) || takenAnyway(tower));
 
   /// Whether the army is worth sending against a tower, worked out once per
   /// tower and turn (the army moves and strikes while it is asked).
@@ -529,24 +533,11 @@ base class MilitaryModule extends AiModule {
     }
   }
 
-  Tactics? _tactics;
-  int _tacticsUnits = -1;
+  /// The battlefield arithmetic of the strikes; every level uses it to keep single units out of a stronger group's reach.
+  Tactics get _tac => _engagement.tactics;
 
-  /// The battlefield arithmetic, rebuilt when units died or appeared since it
-  /// was made. Every level uses it to keep single units out of a stronger
-  /// group's reach; how much more depends on its tactics (see [_focus]).
-  Tactics get _tac {
-    var t = _tactics;
-    if (t == null || _tacticsUnits != s.state.units.length) {
-      t = _tactics = Tactics(s.state, s.playerId, turnOrder: plan.fullTactics);
-      _tacticsUnits = s.state.units.length;
-    }
-    return t;
-  }
-
-  /// The arithmetic for focused fire and closing in (standard tactics and up);
-  /// null when the units simply hit the nearest enemy.
-  Tactics? get _focus => plan.focusedFire ? _tac : null;
+  /// The arithmetic for focused fire and closing in, or null (see [Engagement.focus]).
+  Tactics? get _focus => _engagement.focus;
 
   /// The improved logic does not walk single units into the reach of a
   /// stronger enemy group (see [Tactics.safeAdvance]).
@@ -1006,17 +997,6 @@ base class MilitaryModule extends AiModule {
 
   static final Expando<Set<int>> _tilesOf = Expando();
 
-  /// Whether one of my melee units that can take [tower] over is within a
-  /// few moves of it.
-  bool _meleeNear(Building tower) {
-    for (final u in s.state.units) {
-      if (u.ownerID == s.playerId && CombatRules.isMeleeCapturer(u) && u.position.manhattanDistance(tower.position) <= 3 * MovementRules.fullReach(s.state, u)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   /// Whether [unit], a siege or ranged unit, can hit a tower of the enemy
   /// this turn that the army is out to break.
   bool _firesOnTower(Unit unit, AiView v) {
@@ -1111,14 +1091,7 @@ base class MilitaryModule extends AiModule {
   bool _inStrikeReach(Unit unit, Position target, int range) {
     final d = unit.position.manhattanDistance(target);
     if (d <= MovementRules.reachBudget(s.state, unit, reserve: 1) + range) return true;
-    return d <= MovementRules.maxReach(s.state, unit, reserve: 1) + range && _overOwnLand(unit, target, range);
-  }
-
-  bool _overOwnLand(Unit unit, Position target, int range) {
-    for (final p in PathFinder.reachable(s.state, unit, unit.actionsLeft - 1).keys) {
-      if (p.manhattanDistance(target) <= range) return true;
-    }
-    return false;
+    return d <= MovementRules.maxReach(s.state, unit, reserve: 1) + range && _engagement.overOwnLand(unit, target, range);
   }
 
   List<Building>? _breachFrom;
@@ -1204,195 +1177,15 @@ base class MilitaryModule extends AiModule {
     return true;
   }
 
-  /// Attack the best target this unit can reach this turn. Returns true if it
-  /// attacked.
-  bool _engage(Unit unit, List<Unit> enemyUnits, List<Building> enemyBuildings,
-      {MapScan? scan}) {
-    final cap = unit.combatCapability;
-    if (cap == null) return false;
-    scan ??= MapScan(s.state);
-    // [reach] is as far as it can be over own land; past [near] the way is looked at.
-    final open = MovementRules.reachBudget(s.state, unit, reserve: 1) + cap.attackRange;
-    final reach = MovementRules.maxReach(s.state, unit, reserve: 1) + cap.attackRange;
-
-    Position? bestTarget;
-    var bestScore = -1e9;
-    final tac = _focus;
-    final hitsAir = unit.spec.hitsAir;
-    final ux = unit.position.x, uy = unit.position.y;
-    // The best score wins; of equal ones the first in the list (the place is
-    // compared, so the cells of a long list can be looked at in any order).
-    var bestAt = -1;
-    void consider(int i) {
-      final e = enemyUnits[i];
-      final d = (ux - e.position.x).abs() + (uy - e.position.y).abs();
-      if (d > reach) return;
-      if (!hitsAir && e.isAir) return; // e.g. aircraft (see CombatSystem.canHit)
-      if (d > open && !_overOwnLand(unit, e.position, cap.attackRange)) return;
-      var score = tac != null
-          ? tac.attackValue(unit, e)
-          : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
-      if (tac == null && e.combatCapability == null) score += 5;
-      score -= d * 0.1;
-      score += EventOutlook.targetBonus(s.state, s.playerId, e);
-      if (score > bestScore || (score == bestScore && i < bestAt)) {
-        bestScore = score;
-        bestAt = i;
-        bestTarget = e.position;
-      }
-    }
-
-    // A long list is looked at only near the unit (by grid cell). Enemies
-    // out of reach are passed over before [consider] is called (most are).
-    if (enemyUnits.length < 48) {
-      for (var i = 0; i < enemyUnits.length; i++) {
-        final p = enemyUnits[i].position;
-        if ((ux - p.x).abs() + (uy - p.y).abs() > reach) continue;
-        consider(i);
-      }
-    } else {
-      final grid = _gridOf(enemyUnits);
-      final found = grid.cellsNear(ux, uy, reach);
-      final cells = _UnitGrid._found, start = grid.start, items = grid.items;
-      for (var c = 0; c < found; c++) {
-        final slot = cells[c];
-        for (var k = start[slot], end = start[slot + 1]; k < end; k++) {
-          final i = items[k];
-          final p = enemyUnits[i].position;
-          if ((ux - p.x).abs() + (uy - p.y).abs() > reach) continue;
-          consider(i);
-        }
-      }
-    }
-    final ranged = cap.attackRange > 1;
-    // A long list of buildings (asked for again and again) is passed over by
-    // the numbers of their places: most are out of reach.
-    final places = _placesOf(enemyBuildings);
-    final buildingCount = enemyBuildings.length;
-    // (Those within reach are picked in a loop of their own, small enough to
-    // keep its numbers in registers; the others are not looked at again.)
-    // By grid cell, so not in list order: of equal scores the first in the list wins, by its place.
-    final candidates = places == null ? buildingCount : _withinReach(places, ux, uy, reach);
-    final near = _nearBuf;
-    var bestBuilding = -1;
-    for (var q = 0; q < candidates; q++) {
-      final j = places == null ? q : near[q];
-      final b = enemyBuildings[j];
-      if (ranged && !unit.isSiege && b is! Wall && !CombatRules.fallsByDamage(b)) continue; // archers cannot capture
-      final d = unit.position.manhattanDistance(b.position);
-      if (d > reach || d > open && !_overOwnLand(unit, b.position, cap.attackRange)) continue;
-      var score = b.type == BuildingType.cityCenter ? 8.0 : (b is Wall ? 1.0 : 4.0);
-      // Towers fall by damage. A tower in breach is taken by a
-      // melee unit that reaches it (it fires for me then); one that is not
-      // is only worth hitting when the army can bring it down within a few
-      // rounds, else the units would only be shot at (docs/tower-breach.md).
-      if (CombatRules.fallsByDamage(b)) {
-        if (CombatRules.inBreach(b)) {
-          if (CombatRules.isMeleeCapturer(unit)) {
-            score = 9.0;
-          } else if (!unit.isSiege && !unit.isAir) {
-            continue;
-          } else if (_breachFirst && _meleeNear(b)) {
-            continue; // a melee unit takes it over (levels halved) rather than losing it
-          } else {
-            score = 8.0;
-          }
-        } else if (b.type == BuildingType.flakTower) {
-          score = 2.0;
-        } else if (!_canBreak(b) && !takenAnyway(b)) {
-          continue;
-        } else {
-          score = unit.isSiege || ranged ? 9.0 : 5.0;
-        }
-      }
-      score -= d * 0.1;
-      if (score > bestScore || (score == bestScore && j < bestBuilding)) {
-        bestScore = score;
-        bestTarget = b.position;
-        bestBuilding = j;
-      }
-    }
-    final target = bestTarget;
-    if (target == null) return false;
-
-    final stand = tac != null && plan.fullTactics && cap.attackRange > 1 && AiExperiment.on('kite')
-        ? tac.standFor(unit, target, cap.attackRange, danger: scan.danger)
-        : scan.tileToAttackFrom(unit, target, cap.attackRange);
-    if (stand == null) return false;
-    if (stand != unit.position && !s.move(unit.id, stand)) return false;
+  /// Strikes the best target [unit] can reach ([Engagement.strike]). Returns true if it attacked.
+  bool _engage(Unit unit, List<Unit> enemyUnits, List<Building> enemyBuildings, {MapScan? scan}) {
+    final struck = _engagement.strike(unit, enemyUnits, enemyBuildings, scan: scan);
+    if (struck == Struck.none) return false;
     _struck = true;
     _stack.clear();
-    return s.attack(unit.id, target);
+    return struck == Struck.hit;
   }
 
-  /// The places of the buildings of a list as numbers, for the list asked
-  /// for last, once it has been asked for twice in a row (short lists and
-  /// lists made for one question are not worth it): null otherwise.
-  _Places? _placesOf(List<Building> list) {
-    if (list.length < 32) return null;
-    final kept = _keptPlaces;
-    if (kept != null && identical(kept.list, list)) return kept;
-    if (!identical(_placesAsked, list)) {
-      _placesAsked = list;
-      return null;
-    }
-    final n = list.length;
-    final xs = Int32List(n), ys = Int32List(n);
-    for (var i = 0; i < n; i++) {
-      final p = list[i].position;
-      xs[i] = p.x;
-      ys[i] = p.y;
-    }
-    return _keptPlaces = _Places(list, xs, ys);
-  }
-
-  _Places? _keptPlaces;
-  List<Building>? _placesAsked;
-
-  /// The places in the list (in [_nearBuf], by grid cell; how many) of the buildings of [places] within [reach] of
-  /// (x, y): only the cells that reach are looked at, not every building.
-  static int _withinReach(_Places places, int x, int y, int reach) {
-    final xs = places.xs, ys = places.ys, grid = places.grid;
-    var out = _nearBuf;
-    if (out.length < xs.length) out = _nearBuf = Int32List(xs.length * 2);
-    final cells = grid.cellsNear(x, y, reach);
-    final slots = _UnitGrid._found, start = grid.start, items = grid.items;
-    var found = 0;
-    for (var c = 0; c < cells; c++) {
-      final slot = slots[c];
-      for (var k = start[slot], end = start[slot + 1]; k < end; k++) {
-        final j = items[k];
-        if ((xs[j] - x).abs() + (ys[j] - y).abs() <= reach) out[found++] = j;
-      }
-    }
-    return found;
-  }
-
-  static Int32List _nearBuf = Int32List(256);
-
-  /// Grids of the last lists of enemies looked at (the views of one turn
-  /// share their lists while those enemies stay the same).
-  final List<_GridSlot> _gridSlots = [_GridSlot(), _GridSlot(), _GridSlot(), _GridSlot()];
-  var _gridNext = 0;
-
-  _UnitGrid _gridOf(List<Unit> units) {
-    final slots = _gridSlots;
-    for (var i = 0; i < slots.length; i++) {
-      final g = slots[i];
-      if (identical(g.units, units)) return g.grid!;
-    }
-    // A hit replaces an enemy by one on the same tile: the grid holds places
-    // and tiles only, so the last grid still holds for the new list.
-    // (Up to four lists kept, the oldest one replaced first.)
-    final last = slots[(_gridNext + 3) % 4];
-    final lastUnits = last.units;
-    final grid = lastUnits != null && _sameTiles(lastUnits, units) ? last.grid! : _UnitGrid(units);
-    final slot = slots[_gridNext];
-    slot.units = units;
-    slot.grid = grid;
-    _gridNext = (_gridNext + 1) % 4;
-    return grid;
-  }
   /// When the route search gives up (a long way
   /// round a river or a lake), the tile within reach this turn that is
   /// nearest [goal] by land. The plain step toward the goal led into the
@@ -1552,88 +1345,4 @@ final class _Field {
   /// The key of this search among the finished ones.
   final int radius, search;
   LandField? field;
-}
-
-/// A list of units and its grid (see [MilitaryModule._gridOf]).
-final class _GridSlot {
-  List<Unit>? units;
-  _UnitGrid? grid;
-}
-
-/// Whether [now] holds units on the tiles of [before], place by place.
-bool _sameTiles(List<Unit> before, List<Unit> now) {
-  if (before.length != now.length) return false;
-  final hint = ListChanges.between(before, now);
-  for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
-    final i = hint == null ? k : hint[k];
-    final a = before[i], b = now[i];
-    if (identical(a, b)) continue;
-    if (a.position.x != b.position.x || a.position.y != b.position.y) return false;
-  }
-  return true;
-}
-
-/// The places of a list of units by grid cell.
-class _UnitGrid {
-  static const _size = 8;
-  final CellIndex _index;
-
-  /// The places in each cell (see [CellIndex]).
-  Int32List get start => _index.start;
-  Int32List get items => _index.items;
-
-  _UnitGrid._(this._index);
-
-  factory _UnitGrid.at(Int32List xs, Int32List ys) => _UnitGrid._(CellIndex(xs.length, _size, xs, ys, null));
-
-  factory _UnitGrid(List<Unit> units) {
-    final n = units.length;
-    final xs = Int32List(n), ys = Int32List(n);
-    for (var i = 0; i < n; i++) {
-      final p = units[i].position;
-      xs[i] = p.x;
-      ys[i] = p.y;
-    }
-    return _UnitGrid._(CellIndex(n, _size, xs, ys, null));
-  }
-
-  static int _of(int v) => v >= 0 ? v ~/ _size : -((-v - 1) ~/ _size) - 1;
-
-  /// The cells of the square around ([x], [y]) that holds every tile within
-  /// [radius] steps, leaving out those wholly beyond reach or without units:
-  /// their numbers (see [start]) are written to the first entries of [_found]
-  /// (used again from call to call); returns how many.
-  int cellsNear(int x, int y, int radius) {
-    var out = _found;
-    var n = 0;
-    if (radius < 0) return 0;
-    final x1 = _of(x + radius), y0 = _of(y - radius), y1 = _of(y + radius);
-    final index = _index;
-    for (var cx = _of(x - radius); cx <= x1; cx++) {
-      final left = cx * _size, right = left + _size - 1;
-      final nearX = x < left ? left - x : (x > right ? x - right : 0);
-      for (var cy = y0; cy <= y1; cy++) {
-        final top = cy * _size, bottom = top + _size - 1;
-        final nearY = y < top ? top - y : (y > bottom ? y - bottom : 0);
-        if (nearX + nearY > radius) continue;
-        final slot = index.slotOf(cx, cy);
-        if (slot < 0) continue;
-        if (n == out.length) {
-          out = _found = Int32List(n * 2)..setRange(0, n, out);
-        }
-        out[n++] = slot;
-      }
-    }
-    return n;
-  }
-
-  static Int32List _found = Int32List(256);
-}
-
-/// The places of a list of buildings as numbers.
-final class _Places {
-  _Places(this.list, this.xs, this.ys);
-  final List<Building> list;
-  final Int32List xs, ys;
-  late final _UnitGrid grid = _UnitGrid.at(xs, ys);
 }

@@ -937,7 +937,9 @@ final class Engagement {
   searches for a tile (`MapScan.tileToAttackFrom`, `Tactics.standFor`) already take a filter of forbidden tiles (`danger`); `mayStand` goes
   in there, and nothing changes in them. The rule that siege units spare a breached tower for a comrade counts for free units only: the
   comrade may be under an order.
-- What the module keeps for itself (`_struck`, `_stack`, grids of the last lists) stays there; `Struck` tells it what happened.
+- What the module keeps of its own turn (`_struck`, `_stack`) stays there; `Struck` (none, refused, hit) tells it what happened. The grids of the last
+  lists and the battlefield arithmetic (`Tactics`, which the module also asks to keep a unit out of reach) are used by the strike, so they live in
+  `Engagement`.
 
 It is a move plus one branch the free game never takes, not a pure move. The slice needs the determinism check **and** the check of the speed (N-04),
 because this is one of the hottest places of the AI. `MilitaryModule` and `OrderExecutor` then differ in *which* targets and tiles they
