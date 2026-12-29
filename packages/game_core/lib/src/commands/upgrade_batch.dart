@@ -1,9 +1,40 @@
-import 'package:game_core/ai_support.dart';
+import '../models/buildings/building.dart';
+import '../models/game/game_state.dart';
+import '../models/game_rng.dart';
+import '../models/list_changes.dart';
+import '../rules/research_rules.dart';
+import '../rules/rule_helpers.dart';
+import '../rules/territory.dart';
+import '../rules/territory_expulsion.dart';
+import '../rules/territory_source.dart';
+import 'game_command.dart';
+import 'game_event_log.dart';
+import 'game_recorder.dart';
+
+/// What [UpgradeBatch] needs of whoever upgrades: the session of a turn.
+abstract interface class UpgradeHost {
+  /// The game itself, and as the player knows it.
+  GameState get real;
+  set real(GameState state);
+  GameState get state;
+  String get playerId;
+
+  /// Whether commands go straight into [real], so that a batch may write there.
+  bool get batches;
+  bool Function(GameCommand, String?)? get allowsPurchase;
+  Map<String, int> get accepted;
+
+  /// One [UpgradeBuilding] by the usual way.
+  bool upgrade(String buildingId);
+}
 
 /// A computer player's upgrades of one step of its turn, carried out with **one**
 /// copy of the building list and one look at the borders: the same states and
 /// recording as one [UpgradeBuilding] each, which copy the whole list (and patch
 /// the territory) every time.
+///
+/// The way to it is [UpgradeHost], which the session of a turn is: a host whose commands go elsewhere ([batches] false)
+/// gets one command each.
 ///
 /// [upgrade] pays at once (the session's stores are those after it), the
 /// buildings change at [commit]: until then ask [building] for one, not the
@@ -15,7 +46,7 @@ import 'package:game_core/ai_support.dart';
 class UpgradeBatch {
   UpgradeBatch(this.s);
 
-  final PlayerSession s;
+  final UpgradeHost s;
 
   /// The game before the first upgrade that waits.
   GameState? _start;
@@ -55,12 +86,12 @@ class UpgradeBatch {
     if (_claims) commit();
   }
 
-  /// [PlayerSession.upgrade]; true when accepted.
+  /// One upgrade, as the command would; true when accepted.
   bool upgrade(String id) {
     // A second upgrade of a building that waits: what may be bought is asked about the building in the list.
     if (s.allowsPurchase != null && _waiting.containsKey(id)) commit();
     final state = s.real;
-    final current = _batchable(state) ? building(id) : null;
+    final current = s.batches && _batchable(state) ? building(id) : null;
     if (current == null || current.type == BuildingType.cityCenter) {
       commit();
       return s.upgrade(id);

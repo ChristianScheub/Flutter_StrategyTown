@@ -3,7 +3,7 @@ import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'ai_covert_module_test.dart'
-    show Recording, planOf, world, unit, pos, me, other;
+    show recording, planOf, world, unit, pos, me, other;
 
 void main() {
   test('basic AI trains mobile flak when it sees a drone swarm', () {
@@ -16,7 +16,7 @@ void main() {
       done: {'anti_air'},
       war: true,
     );
-    final session = Recording(s, me);
+    final session = recording(s, me);
     TrainingModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.basic)))
         .run();
     expect(
@@ -39,7 +39,7 @@ void main() {
       war: true,
     );
     for (final skill in ArsenalSkill.values) {
-      final session = Recording(s, me);
+      final session = recording(s, me);
       AirModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).train();
       expect(
           session.real.units

@@ -477,14 +477,8 @@ List<String> aiEngineImports(Repo repo) {
 
 /// The session of the engine is the only way of a computer player into the game: it runs no command itself and sets no
 /// state.
-const aiStateWriters = {
-  // Pays for and raises several buildings at once, past the command, for speed: until it is a rule of the engine.
-  'packages/game_ai/lib/src/actions/upgrade_batch.dart',
-};
-
 List<String> aiOwnMoves(Repo repo) {
   final found = <String>{};
-  final used = <String>{};
   for (final file in repo.filesOf('game_ai')) {
     if (file.underSrc.firstOrNull == 'learning') continue;
     final t = file.tokens;
@@ -494,16 +488,8 @@ List<String> aiOwnMoves(Repo repo) {
         '.' when i + 2 < t.length && (t[i + 1] == 'state' || t[i + 1] == 'real') && t[i + 2] == '=' => '.${t[i + 1]} =',
         _ => null,
       };
-      if (what == null) continue;
-      if (aiStateWriters.contains(file.path)) {
-        used.add(file.path);
-      } else {
-        found.add('${file.path} -> $what');
-      }
+      if (what != null) found.add('${file.path} -> $what');
     }
-  }
-  for (final path in aiStateWriters) {
-    if (!used.contains(path)) found.add('aiStateWriters names $path, which writes nothing: remove the line');
   }
   return found.toList()..sort();
 }

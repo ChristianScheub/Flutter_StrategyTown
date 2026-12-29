@@ -88,8 +88,8 @@ what it needs of the `AiDirective` (economy, expansion, diplomacy) and when it r
 autopilot walks the same list with a directive that needs none of the three.
 
 A scripted side of a mission is played by `ScriptedAgent` in place of the rule-based one. The combat autopilot
-(`playCombatTurn`) plays the same agent through `DirectedTurn` with a `CombatSession`, which allows only fighting; the settler autopilot is
-`SettlerPilot`.
+(`playCombatTurn`) plays the same agent through `DirectedTurn` with a `CombatSession`, which allows only fighting; the
+settler autopilot is `SettlerPilot`.
 
 ## Map of the folders
 
@@ -101,7 +101,7 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 | `memory/` | `AiMemory` (one per player) with its parts `PlannerMemory`, `HuntMemory`, `FortMemory`, `AirIntel` |
 | `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
-| `actions/` | `BuildHelper`, `UpgradeBatch`, `Engagement`, `March` |
+| `actions/` | `BuildHelper`, `Engagement`, `March` |
 | `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
 | `orders/` | `DirectiveReader`, `DirectedTurn`, `ScriptedAgent` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |

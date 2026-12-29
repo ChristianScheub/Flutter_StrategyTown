@@ -2,7 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
-import 'ai_covert_module_test.dart' show planOf, Recording, world, unit, pos, me, other;
+import 'ai_covert_module_test.dart' show planOf, recording, world, unit, pos, me, other;
 
 void main() {
   setUp(() => GameRng.seed(1));
@@ -10,7 +10,7 @@ void main() {
   test('a recruit that finds a concealed enemy makes the training read the enemy army again', () {
     final partisan = unit(UnitType.partisan, 0, 1, other);
     final barracks = Building.create(BuildingType.barracks, pos(-1, 1), ownerID: me);
-    final session = Recording(world(units: [partisan], mine: [barracks], war: true), me);
+    final session = recording(world(units: [partisan], mine: [barracks], war: true), me);
     final module = TrainingModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced)));
     List<String> seen() => [for (final u in module.enemy(AiView(session.state, me)).army) u.id];
 

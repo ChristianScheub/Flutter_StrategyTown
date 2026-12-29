@@ -166,19 +166,25 @@ final Map<String, GameState Function()> states = {
 };
 
 /// A session that notes every accepted `TrainUnit`: type at building.
-class Recording extends PlayerSession {
-  final List<String> trained = [];
-  Recording(super.real, super.playerId);
-
-  @override
-  ActionResult issue(GameCommand command) {
-    final result = super.issue(command);
+/// A session that writes down what it trains, and where ([Trained.trained]).
+PlayerSession recording(GameState real, String playerId) {
+  final trained = <String>[];
+  final session = PlayerSession(real, playerId, send: (session, command) {
+    final result = PlayerSession.usualSend(session, command);
     if (command is TrainUnit && result.ok) {
-      final at = real.buildings.firstWhere((b) => b.id == command.buildingId).type.name;
+      final at = session.real.buildings.firstWhere((b) => b.id == command.buildingId).type.name;
       trained.add('${command.unitType.name}@$at');
     }
     return result;
-  }
+  });
+  _trained[session] = trained;
+  return session;
+}
+
+final _trained = Expando<List<String>>();
+
+extension Trained on PlayerSession {
+  List<String> get trained => _trained[this]!;
 }
 
 /// The golden choices: `state | level` to what the three modules train there, recorded from the unchanged modules
@@ -223,7 +229,7 @@ Map<String, List<String>> choices(GameState state, AiDifficulty level) {
   GameRng.seed(1);
   final out = <String, List<String>>{};
   for (final module in const ['fleet', 'air', 'land']) {
-    final session = Recording(state, me);
+    final session = recording(state, me);
     final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);
     final mem = AiMemory();
     switch (module) {
@@ -246,7 +252,7 @@ void main() {
       buildings: [building(BuildingType.barracks, -8, 3)],
       done: {...base, 'legions', 'war_elephants'},
     );
-    final session = Recording(s, me);
+    final session = recording(s, me);
     final mem = AiMemory();
     final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.easy.profile);
     TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
@@ -262,7 +268,7 @@ void main() {
       done: {...base, 'guerrilla_warfare'},
     );
     for (final skill in ArsenalSkill.values) {
-      final session = Recording(s, me);
+      final session = recording(s, me);
       final mem = AiMemory();
       final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
       TrainingModule(TurnContext.forPlan(session, mem, plan)).run();

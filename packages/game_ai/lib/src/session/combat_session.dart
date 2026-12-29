@@ -2,9 +2,23 @@ import 'package:game_core/ai_support.dart';
 
 /// The Hard player's ordinary combat orders, dispatched through the human
 /// controller. No speculative execution: a command must consume RNG only once.
-class CombatSession extends PlayerSession {
-  CombatSession(super.real, super.playerId, this.dispatch, Set<String> reserved, {this.defendOnly = false})
-      : reserved = Set.unmodifiable(reserved);
+///
+/// It is a [session] of the engine that holds the units of [reserved] locked, permits only what may be done in the
+/// player's name and sends through [dispatch].
+final class CombatSession {
+  CombatSession(GameState state, String playerId, this.dispatch, Set<String> reserved, {this.defendOnly = false})
+      : reserved = Set.unmodifiable(reserved) {
+    session = PlayerSession(state, playerId, levelSight: false, permits: _permits, send: _sendToController)
+      ..lock.lock(reserved);
+  }
+
+  /// What the agent plays on.
+  late final PlayerSession session;
+
+  GameState get real => session.real;
+  String get playerId => session.playerId;
+  Map<String, int> get accepted => session.accepted;
+  ActionResult issue(GameCommand command) => session.issue(command);
 
   /// "AI defends": the orders never start anything away from home. An enemy unit may still be hit wherever it is in reach, a
   /// building only when it stands on the player's land, and a missile is fired only at the player's land.
@@ -23,8 +37,8 @@ class CombatSession extends PlayerSession {
           u.isNaval ||
           u.type == UnitType.mobileRadar);
 
+  /// Whether the computer may steer the unit at all (the reserved ones are locked already).
   bool _available(String id) {
-    if (reserved.contains(id)) return false;
     final unit = GameState.unitById(real.units, id);
     return unit != null && unit.ownerID == playerId && supports(unit);
   }
@@ -81,18 +95,7 @@ class CombatSession extends PlayerSession {
         !_home(c.target);
   }
 
-  /// Every order goes through the controller, one by one.
-  @override
-  int moveAlike(List<String> unitIds, Position target) {
-    var done = 0;
-    while (done < unitIds.length && move(unitIds[done], target)) {
-      done++;
-    }
-    return done;
-  }
-
-  @override
-  ActionResult issue(GameCommand command) {
+  ActionError? _permits(PlayerSession _, GameCommand command) {
     final allowed = switch (command) {
       MoveUnit c => _freeGroup(c.unitId) && _freeToSail(c.unitId) && (!defendOnly || !_takesAbroad(c)),
       Attack c => _freeGroup(c.unitId) && (!defendOnly || _defensive(c.unitId, c.target)),
@@ -113,22 +116,20 @@ class CombatSession extends PlayerSession {
           !_sneaks([c.unitId], c.drop),
       _ => false,
     };
-    if (!allowed ||
-        command.playerId != playerId ||
-        real.currentPlayerId != playerId ||
-        !real.isHumanPlayer(playerId) ||
-        real.isGameOver) {
-      return ActionResult.fail(real, ActionError.cannotAct);
-    }
+    return !allowed ||
+            command.playerId != playerId ||
+            real.currentPlayerId != playerId ||
+            !real.isHumanPlayer(playerId) ||
+            real.isGameOver
+        ? ActionError.cannotAct
+        : null;
+  }
+
+  ActionResult _sendToController(PlayerSession _, GameCommand command) {
     // Never use the covert border exception on behalf of the player.
     final order = command is MoveUnit && command.covert
         ? MoveUnit(playerId, command.unitId, command.target)
         : command;
-    final result = dispatch(order);
-    if (result.ok) {
-      real = result.state;
-      accepted[order.type] = (accepted[order.type] ?? 0) + 1;
-    }
-    return result;
+    return session.adopt(order, dispatch(order));
   }
 }

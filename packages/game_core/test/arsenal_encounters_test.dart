@@ -48,7 +48,7 @@ void main() {
             Tile(position: sea.pos(x, y), type: TileType.grass),
       ]));
       final session =
-          sea.Recording(StealthRules.expose(game, [sub.id]), sea.me);
+          sea.recording(StealthRules.expose(game, [sub.id]), sea.me);
       final mem = AiMemory();
       final plan = sea.planOf(session, ArsenalSkill.advanced,
           phase: AiPhase.grow, target: null);
@@ -127,7 +127,7 @@ void main() {
       expect(fired, war && skill == ArsenalSkill.advanced,
           reason: 'gas seed $seed');
       if (fired) gas++;
-      final fieldTurn = sea.Recording(
+      final fieldTurn = sea.recording(
           war ? field : field.copyWith(diplomacy: peace), land.me);
       RuleBasedAgent(profile: level.profile).playTurn(fieldTurn, AiDirective.free);
       final gasOrders =
@@ -163,7 +163,7 @@ void main() {
                     ? prior && skill == ArsenalSkill.advanced
                     : skill.usesMissiles),
             reason: 'nuclear=$nuclear seed $seed');
-        final full = sea.Recording(
+        final full = sea.recording(
             state.copyWith(
                 diplomacy: diplomacy,
                 buildings: [

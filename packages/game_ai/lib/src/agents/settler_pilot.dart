@@ -159,7 +159,8 @@ class SettlerPilot {
     Iterable<Position> taken = const [],
   }) {
     if (real.currentPlayerId != me || !real.isHumanPlayer(me) || real.isGameOver) return const [];
-    final session = _SettlerSession(real, me, dispatch);
+    final refused = <String>{};
+    final session = _settlerSession(real, me, dispatch, refused);
     final settlers = {
       for (final u in real.units)
         if (u.ownerID == me && u.type == UnitType.settler) u.id: u,
@@ -216,7 +217,7 @@ class SettlerPilot {
         continue;
       }
       var outcome = SettlerOutcome.walking;
-      if (session.refused.contains(before.id) && before.actionsLeft >= 2) {
+      if (refused.contains(before.id) && before.actionsLeft >= 2) {
         // It stood on its site with all it takes and the game said no: never again there.
         _leave(before.id, before.position, real.cityGap > 6 ? real.cityGap ~/ 2 : 3, 1 << 30);
         _memory.settleTargets.remove(before.id);
@@ -252,27 +253,19 @@ class SettlerPilot {
       (_avoid[unitId] ??= []).add((at: at, radius: radius, until: until));
 }
 
-/// The pilot's commands: a move or a founding of the player's own, nothing else.
-class _SettlerSession extends PlayerSession {
-  _SettlerSession(super.real, super.playerId, this.dispatch);
-
-  final ActionResult Function(GameCommand) dispatch;
-
-  /// The settlers whose founding the game refused.
-  final Set<String> refused = {};
-
-  @override
-  ActionResult issue(GameCommand command) {
-    if (command.playerId != playerId || (command is! MoveUnit && command is! FoundCity)) {
-      return ActionResult.fail(real, ActionError.cannotAct);
-    }
-    final result = dispatch(command);
-    if (result.ok) {
-      real = result.state;
-      accepted[command.type] = (accepted[command.type] ?? 0) + 1;
-    } else if (command is FoundCity) {
-      refused.add(command.unitId);
-    }
-    return result;
-  }
-}
+/// The pilot's commands: a move or a founding of the player's own, nothing else, sent through the player's controller.
+/// The settlers whose founding the game refused are added to [refused].
+PlayerSession _settlerSession(
+        GameState state, String me, ActionResult Function(GameCommand) dispatch, Set<String> refused) =>
+    PlayerSession(
+      state,
+      me,
+      permits: (session, command) => command.playerId != session.playerId || (command is! MoveUnit && command is! FoundCity)
+          ? ActionError.cannotAct
+          : null,
+      send: (session, command) {
+        final result = session.adopt(command, dispatch(command));
+        if (!result.ok && command is FoundCity) refused.add(command.unitId);
+        return result;
+      },
+    );

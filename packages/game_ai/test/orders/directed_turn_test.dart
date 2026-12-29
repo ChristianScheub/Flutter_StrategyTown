@@ -111,6 +111,20 @@ void main() {
       expect(PathFinder.memoize, isFalse);
     });
 
+    test('the units with an order and the reserved ones are locked before the player plays', () {
+      final state = _start();
+      final session = PlayerSession(state, _foe);
+      final directive = DirectiveReader.of(state, _foe);
+      final id = directive.orders.keys.single;
+      DirectedTurn.play(_Told([]), session, directive,
+          carryOut: (s, d) => expect(s.lock.isEmpty, isTrue, reason: 'the orders are still to be carried out'));
+      expect(session.issue(MoveUnit(_foe, id, const Position(x: 11, y: 1))).error, ActionError.cannotAct);
+
+      final other = PlayerSession(state, _foe);
+      DirectedTurn.play(_Told([]), other, AiDirective.combat(reserved: {id}, defendOnly: false));
+      expect(other.issue(MoveUnit(_foe, id, const Position(x: 11, y: 1))).error, ActionError.cannotAct);
+    });
+
     test('until something can carry them out, orders are an error', () {
       final log = <String>[];
       final state = _start();

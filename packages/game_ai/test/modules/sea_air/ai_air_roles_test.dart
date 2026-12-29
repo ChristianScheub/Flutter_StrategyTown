@@ -51,22 +51,28 @@ const air = {'tools', 'flight', 'fighters', 'bombers', 'maritime_patrol'};
 /// The aircraft that the air module trains, in the order of the commands.
 List<UnitType> trained(GameState s, AiDifficulty level, {Set<String>? only}) {
   GameRng.seed(1);
-  final session = _Recording(s, me);
+  final session = _recording(s, me);
   final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);
   AirModule(TurnContext.forPlan(session, AiMemory(), plan)).train();
   return session.trained;
 }
 
-class _Recording extends PlayerSession {
-  final List<UnitType> trained = [];
-  _Recording(super.real, super.playerId);
-
-  @override
-  ActionResult issue(GameCommand command) {
-    final result = super.issue(command);
+/// A session that writes down what it trains ([_Trained.trained]).
+PlayerSession _recording(GameState real, String playerId) {
+  final trained = <UnitType>[];
+  final session = PlayerSession(real, playerId, send: (session, command) {
+    final result = PlayerSession.usualSend(session, command);
     if (command is TrainUnit && result.ok) trained.add(command.unitType);
     return result;
-  }
+  });
+  _trained[session] = trained;
+  return session;
+}
+
+final _trained = Expando<List<UnitType>>();
+
+extension _Trained on PlayerSession {
+  List<UnitType> get trained => _trained[this]!;
 }
 
 void main() {

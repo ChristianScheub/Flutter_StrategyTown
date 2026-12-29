@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'ai_covert_module_test.dart' show unit, pos, me, other;

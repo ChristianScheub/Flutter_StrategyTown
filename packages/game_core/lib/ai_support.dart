@@ -11,6 +11,7 @@ export 'src/rules/rules.dart';
 export 'src/ports/computer_players.dart';
 export 'src/ports/computer_round.dart';
 export 'src/ports/player_session.dart';
+export 'src/ports/unit_lock.dart';
 
 // What the three libraries above do not export.
 export 'src/models/buildings/buildings_by_owner.dart';

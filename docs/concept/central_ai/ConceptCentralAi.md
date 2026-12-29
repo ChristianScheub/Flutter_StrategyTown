@@ -333,6 +333,8 @@ march; aircraft fly a strike under Assault and else keep one patrol over their b
 nearest water they can fire from; units aboard a boat wait. When the ward of `Protect` is gone, the order no longer applies and the
 next one counts.
 
+`expansion` is always false for a directed side: it founds no city (R-08), and its brief has no field for it.
+
 #### 6.2.3 While, until, quiet start, release: one latch
 
 - `when: condition` – the order applies **while** the condition holds. It can come back. Exists today.
@@ -802,7 +804,7 @@ packages/game_ai/
       memory/         ai_memory  air_intel  fort_memory  (hunt, planner, stealth sightings)
       planning/       ai_threat  idle_army  doctrine -> doctrine_chooser  ai_plan  (purchase_guard)
       session/        combat_session  player_agent  ai_timing  (turn_context, ai_directive)
-      actions/        build_helper  march  upgrade_batch, until it is a rule (D-31)  (engagement)
+      actions/        build_helper  march  (engagement)
       modules/        (ai_module, the base)
         army/         military_module  front_builder  siege_module
         sea_air/      fleet_module  air_module  carrier_module
@@ -1032,10 +1034,14 @@ what it sees.)
 | `MoveUnit` | the unit, its cargo, aircraft based on it |
 | `Attack`, `Harvest`, `FoundCity`, `BuildWithUnit`, `BuildOnWater`, `UpgradeUnit`, `LayMine`, `Demolish`, `StealTechnology` (the spy) | the unit and its cargo |
 | `Embark` | the unit, its cargo, the boat and who is aboard already |
-| `Disembark` | the unit |
+| `Disembark` | the unit (and, as for every unit aboard, its boat) |
 | `AirAttack`, `AirLift` | all aircraft, escorts and passengers |
 | `AirScout`, `AirPatrol`, `AirRelocate`, `AirJump` | the aircraft |
 | all others (buildings, research, treaties, ...) | none |
+
+Every named unit counts with its group: what it carries and the boat it is aboard. So a free passenger does not step off a locked boat, as on
+autopilot today. The computation of several upgrades at once is `UpgradeBatch` in `commands/`; it writes into a session through `UpgradeHost`,
+and a session with a `send` of its own gets one command for each.
 
 Two things, not one: `actorOf(command)` names the single unit that acts, exactly the cases `executeCommand` has today (it refuses them for a unit
 aboard a boat, so `Disembark` must not be added there). The lock takes its single-unit rows from it and has the rows with several units and aircraft

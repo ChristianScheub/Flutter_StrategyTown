@@ -36,19 +36,25 @@ GameState world({List<Unit> units = const [], List<Building> mine = const [], Se
 }
 
 /// The commands that the module issues, in order.
-class Recording extends PlayerSession {
-  final List<GameCommand> issued = [];
-  Recording(super.real, super.playerId);
-
-  @override
-  ActionResult issue(GameCommand command) {
+/// A session that writes down every command it is asked about ([Issued.issued]).
+PlayerSession recording(GameState real, String playerId) {
+  final issued = <GameCommand>[];
+  final session = PlayerSession(real, playerId, permits: (session, command) {
     issued.add(command);
-    return super.issue(command);
-  }
+    return PlayerSession.usualPermits(session, command);
+  });
+  _issued[session] = issued;
+  return session;
+}
+
+final _issued = Expando<List<GameCommand>>();
+
+extension Issued on PlayerSession {
+  List<GameCommand> get issued => _issued[this]!;
 }
 
 /// A plan in the attack phase against [target] (the fields that the module reads; the rest as the decision for the state gives it).
-AiPlan planOf(Recording session, ArsenalSkill skill, {AiPhase phase = AiPhase.attack, String? target = other}) {
+AiPlan planOf(PlayerSession session, ArsenalSkill skill, {AiPhase phase = AiPhase.attack, String? target = other}) {
   final profile = AiProfile.balanced.copyWith(arsenal: skill);
   final base = AiPlan.decide(AiView(session.state, me), AiMemory(), profile);
   return AiPlan(
@@ -88,7 +94,7 @@ void main() {
     test('Very easy, Easy and Medium send no covert move and create no incident: the module does nothing below advanced', () {
       for (final skill in [ArsenalSkill.none, ArsenalSkill.basic]) {
         final sub = unit(UnitType.submarine, -8, 0, me).copyWith(actionsLeft: 24);
-        final session = Recording(world(units: [sub]), me);
+        final session = recording(world(units: [sub]), me);
         CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).run();
         expect(session.issued, isEmpty, reason: skill.name);
         expect(session.real.units.single.position, pos(-8, 0));
@@ -97,7 +103,7 @@ void main() {
 
     test('an advanced AI in the attack phase moves the submarine next to a city of its target with the covert flag, and declares no war', () {
       final sub = unit(UnitType.submarine, -12, 3, me).copyWith(actionsLeft: 24);
-      final session = Recording(world(units: [sub]), me);
+      final session = recording(world(units: [sub]), me);
       CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced))).run();
       final moves = session.issued.whereType<MoveUnit>().toList();
       expect(moves, hasLength(1));
@@ -112,7 +118,7 @@ void main() {
     test('outside the attack phase it keeps still while a detector that it sees covers the way', () {
       final sub = unit(UnitType.submarine, -12, 3, me).copyWith(actionsLeft: 24);
       final covered = world(units: [sub, unit(UnitType.destroyer, -4, 2, other)]);
-      var session = Recording(covered, me);
+      var session = recording(covered, me);
       CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced, phase: AiPhase.armUp))).run();
       expect(session.issued.whereType<MoveUnit>(), isEmpty, reason: 'the destroyer is in view and covers the way');
     });
@@ -120,7 +126,7 @@ void main() {
     test('an exposed submarine on closed land walks out of closed land with the flag', () {
       final sub = unit(UnitType.submarine, 2, 1, me).copyWith(actionsLeft: 24);
       var s = StealthRules.expose(world(units: [sub]), [sub.id]);
-      final session = Recording(s, me);
+      final session = recording(s, me);
       expect(TerritoryRules.isClosedAt(s, me, pos(2, 1)), isTrue);
       CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced, phase: AiPhase.grow, target: null))).run();
       final move = session.issued.whereType<MoveUnit>().single;
@@ -135,7 +141,7 @@ void main() {
       final city = Building.create(BuildingType.cityCenter, pos(-8, 8), ownerID: me);
       final real = world(mine: [city, harbour], done: {'naval_mines', 'steel_hulls', 'submarines', 'shipbuilding', 'navigation', 'fishing'});
       for (final skill in ArsenalSkill.values) {
-        final session = Recording(real, me);
+        final session = recording(real, me);
         FleetModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill, phase: AiPhase.found, target: null))).run();
         final subs = session.issued.whereType<TrainUnit>().where((c) => c.unitType == UnitType.submarine);
         expect(subs.length, skill == ArsenalSkill.advanced ? 1 : 0, reason: skill.name);
@@ -150,7 +156,7 @@ void main() {
       final seen = StealthRules.expose(real, [real.units.single.id]);
       for (final skill in ArsenalSkill.values) {
         final mem = AiMemory();
-        final session = Recording(seen, me);
+        final session = recording(seen, me);
         final plan = planOf(session, skill, phase: AiPhase.grow, target: null);
         CovertModule(TurnContext.forPlan(session, mem, plan)).note();
         expect(mem.stealthSeen, 40, reason: skill.name);
@@ -161,7 +167,7 @@ void main() {
       }
       // Nothing seen: no destroyer wish.
       final mem = AiMemory();
-      final session = Recording(real, me);
+      final session = recording(real, me);
       FleetModule(TurnContext.forPlan(session, mem, planOf(session, ArsenalSkill.advanced, phase: AiPhase.grow, target: null))).run();
       expect(session.issued.whereType<TrainUnit>().map((c) => c.unitType), isNot(contains(UnitType.destroyer)));
     });

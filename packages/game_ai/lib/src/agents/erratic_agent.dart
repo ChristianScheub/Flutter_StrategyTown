@@ -30,7 +30,7 @@ class ErraticAgent implements PlayerAgent {
   void playTurn(PlayerSession s, AiDirective directive) {
     final me = s.playerId;
     final others = [for (final id in s.state.activePlayerIds) if (id != me) id];
-    if (others.isNotEmpty && s.state.turn >= 15) {
+    if (directive.diplomacy && others.isNotEmpty && s.state.turn >= 15) {
       final other = others[rng.nextInt(others.length)];
       // Diplomacy on a whim.
       if (_chance(0.03)) s.issue(DeclareWar(me, other));

@@ -6,26 +6,29 @@ import 'game_event_log.dart';
 import '../models/game_rng.dart';
 import 'game_recorder.dart';
 
+/// The one unit that acts in [command], or null. A unit aboard a boat cannot act, so `Disembark` is not one of them.
+String? actorOf(GameCommand command) => switch (command) {
+      StealTechnology c => c.spyId,
+      MoveUnit c => c.unitId,
+      FoundCity c => c.unitId,
+      BuildWithUnit c => c.unitId,
+      Harvest c => c.unitId,
+      Attack c => c.unitId,
+      LayMine c => c.unitId,
+      Demolish c => c.unitId,
+      UpgradeUnit c => c.unitId,
+      BuildOnWater c => c.unitId,
+      AirJump c => c.unitId,
+      AirLift c => c.unitId,
+      _ => null,
+    };
+
 /// The single place where commands become rule calls. Everything that changes
 /// the game (UI, REST, AI) goes through here.
 ActionResult executeCommand(GameState state, GameCommand command) {
   final idsBefore = GameRng.idCalls;
   // A unit on board a boat can only be told to step off.
-  final actor = switch (command) {
-    StealTechnology c => c.spyId,
-    MoveUnit c => c.unitId,
-    FoundCity c => c.unitId,
-    BuildWithUnit c => c.unitId,
-    Harvest c => c.unitId,
-    Attack c => c.unitId,
-    LayMine c => c.unitId,
-    Demolish c => c.unitId,
-    UpgradeUnit c => c.unitId,
-    BuildOnWater c => c.unitId,
-    AirJump c => c.unitId,
-    AirLift c => c.unitId,
-    _ => null,
-  };
+  final actor = actorOf(command);
   if (actor != null && state.isEmbarked(actor)) {
     return ActionResult.fail(state, ActionError.embarked);
   }
