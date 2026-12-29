@@ -43,6 +43,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 6, The Persian Gates: `gates` is one directed side with `otherwise: Stand()`, no order; no test changed, no text changed (A) | 0765faa | game-scenarios (all), architecture green; determinism differs in `missions` for `alexander_05` only. Model solution 3 stars, round 20, 2 losses (before: round 20, 1); blunt 3 stars (before 3); idle never wins; units that never acted 4 (4) | open |
 | 2026-12-29 | 6, start of the pilot pull request: this log | (this commit) | text only | – |
 | 2026-12-29 | 4, the end: the whole branch with all fixes of both reviews | 294dc9514 | determinism identical to 8e4f6945 (123 games); speed `--no-slower 15` against 8e4f6945: +2.1 % (measured on 08e742001, the same code); architecture, game-core, game-ai, game-scenarios green | coordinator: no open point |
 | 2026-12-29 | 4, second review, the order path: an ordered ranged unit shoots a building in breach, gas picks no building it may not attack (free game too), a unit that dies on its way, walls beside the road (D-55); the trial of 21.1 with the finished code (A) | 6b7676bbb, 6047019ab, 08e742001; trial up to 294dc9514 | as the line above | coordinator: no open point |
