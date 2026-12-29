@@ -615,7 +615,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-45 | 2026-12-29 | The tag `before-central-ai` is set on the merge of pull request 1, not before it. | That pull request changes no game, and from there on the tag has the new sets and tools, so the later comparisons can use them on both sides. | Decided (coordinator) |
 | D-46 | 2026-12-29 | Commit `8e4f6945`, the merge of pull request 1, is the state before the rebuild; there is no tag. | The sessions may push branches but no tags, and a tag would only be a second name for the commit. Replaces the tag in D-45, the point in time stays. | Decided (coordinator) |
 | D-47 | 2026-12-29 | The package gets a folder for every layer and every topic in it, tests in the same folders, and a README as its map (11.1, "Folders"). One architecture review by an independent strong reviewer comes before the move. | Owner: a clean build-up and a clear, sensible folder structure, not the chaos of before. Before the move a change of the tree costs nothing, afterwards it is a second move. | Decided (owner); the tree is the coordinator's |
-| D-48 | 2026-12-29 | Inside the package the first level of folders is the **kind** of building block (model, view, memory, service, planner, module, agent), the topic comes second. Every kind has one job, a way to be named and things it must not do (11.1, "Kinds of building blocks"). The code is brought to these rules after the move, in commits of its own. | Owner: folders by topic alone are not yet an architecture. Counted at `f23985af`: sorted by kind, one import of all files points upwards, so the kinds are in the code already, only unnamed and mixed. | Decided (owner: by kind); the kinds are the coordinator's proposal until the review |
+| D-48 | 2026-12-29 | Inside the package the first level of folders is the **kind** of building block (model, session, perception, memory, analysis, planner, module, agent), the topic comes second. Every kind has one job, a way to be named and things it must not do (11.1, "Kinds of building blocks"). The code is brought to these rules after the move, in commits of its own. | Owner: folders by topic alone are not yet an architecture. Counted at `f23985af`: sorted by kind, one import of all files points upwards, so the kinds are in the code already, only unnamed and mixed. | Decided (owner: by kind); the kinds are the coordinator's proposal until the review |
 
 ## 10. Alternatives considered
 
@@ -645,6 +645,10 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | A-24 | One pull request per step (27) | Each is small, each has its own commit on `main`, a mistake is found and taken back quickly | 27 rounds of checks and reviews for sessions that work alone on it (D-38). The steps stay as commits, so most of the gain stays |
 | A-22 | Fix the level of the enemies in a mission (D-33) | Stars mean the same for everybody; the tuning holds | Who is stuck has no way on but to give up; the owner wants the way out |
 | A-23 | On Easy and Very easy enemies without an order stay on their posts (D-34) | A lower level would really help: 76 instead of 60 missions won in the trial | The owner wants nothing special for the switch. Can come later without touching anything else: one line in `DirectiveReader` |
+| A-25 | Folders by topic only ("feature first") | Usual for screens of an app: everything about one feature lies together | A module of the AI shares nearly everything with the others (view, memory, tactics); the shared part would have no home. Used one level lower, inside `modules/` |
+| A-26 | Folders by kind only, all 25 modules side by side | Simplest rule | That is the folder with 53 files again |
+| A-27 | Clean Architecture in full: an interface for every service, a container for dependencies | Well known, everything can be swapped | Nothing here has a second implementation but the player itself (`PlayerAgent`) and the port. Every interface more is a file to keep and a slower call in hot loops |
+| A-28 | Choose every action by a score (utility AI, as the candidate actions of Wesnoth) | One uniform loop, new behaviour is one more candidate | A new AI; the tuning of the old one would be lost (as A-03). Its best rule is taken over: who judges may only read, who acts may write |
 
 ## 11. Software architecture
 
@@ -776,48 +780,54 @@ Two imports point upwards today. After six cuts there are none, and no cycle is 
 | `idle_army` → `ai_plan` | the land search (about 440 of the 1,284 lines of `ai_plan.dart`) to `picture/land_field.dart` |
 | `air_module` → `rule_based_agent` | the static helper `timed` to `session/` |
 
-**Kinds of building blocks (proposal until the architecture review, D-47, D-48).** A turn of the computer player is one flow in one direction:
-**look → remember → judge → plan → act**. Each kind of building block does one of these, and only the last one changes the game.
+**Kinds of building blocks (proposal until the architecture review, D-47, D-48; reasons and sources in ADR-007).** A turn of the computer player is one
+flow in one direction: **look → remember → judge → plan → act**. Each kind of building block does one of these, and only the last one changes the game.
+From the bottom up; a folder imports itself and what stands above it in this table:
 
-| Kind (folder) | Known from Flutter as | Job | Must not | Name |
+| Kind (folder) | Known as | Job | Must not | Name |
 |---|---|---|---|---|
-| Model (`models/`) | model | A fixed value: level, dials, directive, plan of the turn, result of a judgement | change, look at the game, give commands | a noun |
-| Session (`session/`) | repository, gateway | The one door to the engine: reads the known state, takes commands, keeps locked units out | decide anything | `…Session` |
-| View (`views/`) | selector | Answers questions about the state and keeps the answers for the turn | give commands, write into the memory | `…View`, `…Field`, `…Index` |
-| Memory (`memory/`) | state, store | What one player knows from round to round; one part per topic, written by one owner | calculate, give commands | `…Memory` |
-| Service (`services/`) | service | Judges: same question, same answer (threat, counter table, tactics, ring of walls) | give commands, write into the memory | what it does: `CounterPicker`, `ThreatModel` |
-| Planner (`planning/`) | use case | Makes the plan of the turn from view, memory and services | give commands | `…Planner` |
-| Module (`modules/`) | use case, command handler | Acts in one field with one `run()`; **the only kind that gives commands** | make or ask another module; hold anything beyond the turn | `…Module` |
-| Agent (`agents/`) | controller | Puts a turn together: which modules in which order | contain rules of its own | `…Agent` |
+| `models/` | model | A fixed value: level, dials, directive, plan of the turn, result of a judgement | change, look at the game, give commands | a noun |
+| `session/` | repository, gateway | The one door to the engine: reads the known state, takes commands, keeps locked units out | decide anything | `…Session` |
+| `perception/` | sensors | Answers what is on the map and keeps the answers for the turn | give commands, write into the memory | `…View`, `…Field`, `…Index` |
+| `memory/` | state, blackboard | What one player knows from round to round; one part per topic with one owner | judge, give commands | `…Memory` |
+| `analysis/` | domain service, calculator | Judges: same question, same answer (threat, counter table, tactics, ring of walls) | give commands, write into the memory | what it does: `CounterPicker`, `ThreatModel` |
+| `planning/` | use case | Makes the plan of the turn from the four above | give commands | `…Planner` |
+| `modules/` | use case, manager | Acts in one field with one `run()`; **the only kind that gives commands** (with `orders/`, which acts for ordered units) | make or ask another module; keep anything beyond the turn | `…Module` |
+| `orders/` | command handler | Carries out what a mission orders | use the modules of the empire | – |
+| `agents/` | controller | Puts a turn together: which modules in which order | contain rules of its own | `…Agent` |
+| `learning/` | tool | Trains the network | be imported by anything else | – |
 
-There is no user interface in this package, so no widgets and no containers; those kinds live in the app (table at the top of 11.1).
+There is no user interface in this package, so no widgets, containers or view models; those kinds live in the app (first table of 11.1).
 
-**Folders.** Before: 53 files side by side in `agents/rule_based/`, 41 tests of the AI between 200 others.
+**Folders: by kind where a thing is shared, by topic where it belongs to one field.** Before: 53 files side by side in `agents/rule_based/`, 41
+tests of the AI between 200 others.
 
 ```
 packages/game_ai/
   README.md              the map: the kinds, how one turn runs, where a new thing goes, the rules
   lib/
-    game_ai.dart         for the app and the backend
+    game_ai.dart         for the app and the backend; exports name by name (`show`)
     internals.dart       for tests and tools only
     src/
       models/            ai_profile, ai_levels, level_dials, strategy_knobs, doctrine_dials, deal_policy, land_reach, directive, plan
       session/           agent_session, unit_lock, combat_session, player_agent, ai_timing
-      views/             ai_view, unit_places
+      perception/        ai_view, unit_places
         land/            land_field, land_parts, land_set
         grid/            cell_index and the grids that stand in ai_view today
-      memory/            ai_memory and one part per topic (air_intel, fort, hunt, settling, scouting, diplomacy)
-      services/          threat_model, counter_picker, tactics, ring_planner, farm_work, idle_army, doctrine_chooser
-      planning/          turn planner (today AiPlan.decide)
+      memory/            ai_memory and one part per topic (air_intel, fort_memory, hunt, settling, scouting, diplomacy)
+      analysis/          threat_model, counter_picker, tactics, ring_planner, farm_work, idle_army, doctrine_chooser
+      planning/          the planner of the turn (today AiPlan.decide)
       modules/
         combat/          engagement; army/, sea/, air/, defence/, covert/
         empire/          economy/, growth/, research/, recruiting/, diplomacy/, hunt/
       orders/            directed_turn, order_executor, march, directive_reader; scripted_agents until stage 8
       agents/            central_players, ai_insight, rule_based_agent, erratic_agent, settler_pilot, combat_turn
         network/         neural_agent, observation, legacy_techs, mlp, hard_weights
-      learning/          layer 9, called `training/` above: features, episode, extended_model, game_env
+      learning/          called `training/` above: features, episode, extended_model, game_env
   test/                  the same folders as lib/src; support/ and fixtures/ beside them
 ```
+
+All 70 files of today sorted into this tree: no import points upwards.
 
 - Nothing lies loose in `src/`, no folder holds more than about ten files, a file is called like its main class, tests mirror `lib/src/`.
 - `orders/` imports `modules/combat/` and below, never `modules/empire/`.
@@ -830,11 +840,11 @@ of its own with the comparison of moves and the check of the speed.
 |---|---|---|
 | Modules have no common shape | 25 modules, their parameters in three orders; some have `run()`, some `train()` and `fly()` | one base class with one context of the turn (session, memory, plan, profile) and one `run()` |
 | The agent holds the turn in one method | 160 lines, 24 times "is this the combat autopilot?" | a list of steps, each with its condition; the combat autopilot is a second, shorter list |
-| The agent has rules of its own | upgrades with the surplus, what may be bought while a capital is saved for | a module and a service |
-| Modules ask or make other modules | 4 make another one (hunt, air, settling, military), 5 ask one for knowledge, 14 different questions | knowledge moves to services or memory; what is left is a short list in `tool/arch` that may only shrink |
+| The agent has rules of its own | upgrades with the surplus, what may be bought while a capital is saved for | a module and an analysis |
+| Modules ask or make other modules | 4 make another one (hunt, air, settling, military), 5 ask one for knowledge, 14 different questions | knowledge moves to `analysis/` or `memory/`; what is left is a short list in `tool/arch` that may only shrink |
 | One memory for everything | about 90 fields in one class, written by 21 files, 69 writes by the hunt alone | one part per topic with one owner |
 | The planner writes | 14 writes into the memory | caches go to the view of the turn, the rest is handed back with the plan |
-| Four files over 1,000 lines | `ai_view` 2,740, `military_module` 1,666, `diplomacy_module` 1,432, `hunt_module` 1,304 | cut along topics they already have |
+| Four files over 1,000 lines | `ai_view` 2,740, `military_module` 1,666, `diplomacy_module` 1,432, `hunt_module` 1,304 | cut along topics they already have, into classes and files of their own, not with `part` |
 
 One rule goes beyond the order of the layers: `orders/` and `empire/` do not import each other (drawn side by side in 12.1). The executor
 needs `combat/` and below; a side without a city never needs the economy code.
@@ -1140,6 +1150,26 @@ the AI cannot reach the controller, the notifier, the selection or Riverpod even
 - **Consequences:** + a screen can be built and tested without the AI; + the AI can be exchanged without touching a screen; + both borders are short
   lists that CI compares. − One more file in the app; − a new question about a computer player takes two steps (answer in `AiInsight`, then the screen).
 - **Alternatives:** A-19 (all through the port), A-20 (as today).
+
+#### ADR-007: One flow through the package, one kind of building block per step
+
+- **Status:** Accepted (owner: a clear architecture by kinds, D-48); the details are open until the review (D-47)
+- **Date:** 2026-12-29
+- **Context:** The files are sorted by nothing at all today. The kinds exist in the code, but nobody can see them, and nothing stops a module from keeping a
+  memory or a planner from writing one.
+- **Decision:** *Functional core, imperative shell* with the flow that AIs of games commonly use (perceive, remember, judge, plan, act). Folders by kind
+  for what is shared, by topic inside `modules/`. `tool/arch` checks the direction of imports, that commands come from `modules/` and `orders/` only, and
+  that no module imports another one outside a list that may only shrink.
+- **What was looked at:**
+  - The Flutter team recommends classes by responsibility and *a combination* of folders by type (what is shared) and by feature (what one feature
+    owns), tests with the structure of `lib/`, helpers for tests apart. A domain layer is for complex logic only, because each layer costs something.
+  - The Dart team recommends many small libraries, usually one class per file, no `part`, code under `lib/src/`, one main library that exports it.
+  - *Battle for Wesnoth* separates evaluation, which may only read, from execution, which may write; its dials ("aspects") stand apart from both.
+  - *0 A.D.* (Petra) has a headquarters that decides, managers per field below it, and one place that shares out the resources between them.
+- **Two names avoided:** "view" is a widget in Flutter, and a "service" is the way to an outside source there and an entrance of the engine in `game_core`.
+- **Consequences:** + a new thing has one obvious place; + judgement can be tested without a turn; + orders and the free turn are two lists of the same
+  modules. − some passing of values that a module simply looked up before; − the cleaning takes steps of its own after the move.
+- **Alternatives:** A-25 to A-28.
 
 ## 12. UML and other diagrams
 
@@ -1976,7 +2006,7 @@ final review changed the order, and D-26 changed it again.
 
 | Date | Change |
 |---|---|
-| 2026-12-29 | Kinds of building blocks inside the package, with their rules and what breaks them today (D-48). |
+| 2026-12-29 | Kinds of building blocks inside the package, with their rules, what breaks them today and where the idea comes from (D-48, ADR-007). |
 | 2026-12-29 | Folders of the package, and an architecture review before the move (D-47). |
 | 2026-12-29 | The historian is asked when a mission changes what happened (D-44). |
 | 2026-12-29 | Everything goes into `main` as soon as it is finished, no branch for the missions (D-43). |
@@ -2005,7 +2035,13 @@ final review changed the order, and D-26 changed it again.
   `flutter_app/lib/services/autopilot/`, `tool/arch/lib/rules.dart`
 - Related docs: see the header; also [`docs/ai/levels-and-styles.md`](../../ai/levels-and-styles.md),
   [`docs/ai/measuring.md`](../../ai/measuring.md), [`docs/backlog.md`](../../backlog.md) (three missions with passive guards)
-- External (papers, games, articles): none used
+- External, for the structure of the package (ADR-007):
+  - Flutter: [guide to app architecture](https://docs.flutter.dev/app-architecture/guide),
+    [package structure of the case study](https://docs.flutter.dev/app-architecture/case-study#package-structure)
+  - Dart: [creating packages](https://dart.dev/tools/pub/create-packages), [package layout](https://dart.dev/tools/pub/package-layout)
+  - Wesnoth: [AI framework](https://wiki.wesnoth.org/Wesnoth_AI), [Lua API of the AI](https://wiki.wesnoth.org/LuaAPI/ai)
+    (read-only evaluation, read-write execution)
+  - 0 A.D.: [Petra bot](https://trac.wildfiregames.com/wiki/PetraBot?version=12)
 
 ## 21. Appendix
 
