@@ -18,15 +18,17 @@ final nightRaid = mission(
       .rows,
   sides: [
     player([
-      library(6, 10), airbase(8, 12), tower(12, 10),
-      unit(UnitType.commander, 7, 10, 'commander'),
+      library(6, 10), airbase(8, 12), Piece.building(BuildingType.defensiveTower, 12, 10, level: 2),
+      // Two steps back from the western shore: the raiding party goes for him first.
+      unit(UnitType.commander, 9, 10, 'commander'),
       for (final y in const [6, 10, 14]) Piece.unit(UnitType.destroyer, 15, y),
       Piece.unit(UnitType.warship, 16, 12),
       Piece.unit(UnitType.attackHelicopter, 8, 12), Piece.unit(UnitType.attackHelicopter, 8, 13),
       ...army(UnitType.marines, 10, 6, 8, wide: 2),
       Piece.unit(UnitType.samLauncher, 12, 9), Piece.building(BuildingType.harbour, 13, 16), Piece.unit(UnitType.samLauncher, 11, 11),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 0, iron: 600, food: 5000)),
-    scripted('league', 'Drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
+    // Whatever arrives attacks as soon as it is there.
+    directed('league', 'Drone boats', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['league']),
   objectives: Objectives(
@@ -43,8 +45,8 @@ final nightRaid = mission(
     ],
     triggers: [
       // Both waves come in from the open sea.
-      Trigger('wave1', const RoundReached(1), [Spawn('league', wave(UnitType.seaDrone, 33, 6, 5, wide: 2), tag: 'boats')], warning: 2),
-      Trigger('wave2', const RoundReached(2), [Spawn('league', wave(UnitType.seaDrone, 24, 20, 4), tag: 'boats')], warning: 2),
+      Trigger('wave1', const RoundReached(1), [Spawn('league', wave(UnitType.seaDrone, 33, 6, 4, wide: 2), tag: 'boats')], warning: 2),
+      Trigger('wave2', const RoundReached(2), [Spawn('league', wave(UnitType.seaDrone, 24, 20, 3), tag: 'boats')], warning: 2),
       // The raiding party lands on the western shore, behind the base, while the drone boats draw everybody east.
       Trigger('raid', const RoundReached(3), [Spawn('league', wave(UnitType.marines, 1, 9, 6, wide: 1), tag: 'raid')], warning: 2),
     ],
