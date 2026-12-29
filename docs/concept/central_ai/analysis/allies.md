@@ -15,6 +15,10 @@ The aim for every ally: it must neither win the battle for the player nor leave 
 - **`otherwise: Stand()`** for a side whose role is `guard` today: it is what the role does (stays, strikes what it
   reaches). **`otherwise: Assault()`** for `assault`. No ally is left `Free()`: a free side strikes where it likes and can
   take a goal for the player.
+- **`Stand()` is for a garrison, for a side that waits for its cue, and where an order covers every unit anyway.** An ally
+  that stands in the open field for more than a few rounds without an order gets `otherwise: Hold(its own ground, leash: 2)`
+  (or 3): it stays on its flank and still answers visibly an enemy one tile out of reach, as on the free map (owner:
+  nobody stands about for no reason).
 - Orders that exist today are kept, word for word, unless a row says otherwise. A `Hold` may now step inside its area to
   strike.
 - An ally that storms or advances wakes the quiet start of the enemy it comes near (`EnemyNear`): look at this where an
@@ -28,10 +32,10 @@ In the table: **Stand** / **Assault** is the `otherwise` of the brief; "as today
 |---|---|---|---|---|
 | `napoleon_04` | `desaix`: comes late, counter-attacks, must not win alone | assault, arrives (`napoleon/n04.dart:25`) | Assault | the `Rout` at half strength (`:52`) still keeps him from winning alone |
 | `napoleon_05` | `davout`: marches up and holds the right wing, does not roam | guard, arrives (`napoleon/n05.dart:42`, spawn `:91`) | Stand; `Hold(Area(18, 21, 24, 25), leash: 3)` so that he closes up to the wing | today he stays where he appears, rows 26 to 28 |
-| `napoleon_09` | `saxons`: stand until they turn in round 6 | guard (`napoleon/n09.dart:27`) | Stand | after `ChangeSide` they stand and strike the player beside them, as today |
+| `napoleon_09` | `saxons`: stand until they turn in round 6 | guard (`napoleon/n09.dart:27`) | `Hold(Area(14, 19, 23, 20), leash: 2)` | after `ChangeSide` they keep to their ground and strike the player beside them |
 | `napoleon_10` | `ney`: stands in act 1, attacks the centre in act 2, breaks in act 3; must not take it for the player | guard; `Advance` in stage `centre` (`napoleon/n10.dart:32`, `:108`) | Stand, as today | |
 | `napoleon_10` | `guard`: goes up late and breaks | guard; `Advance` in stage `home` (`napoleon/n10.dart:33`, `:109`) | Stand, as today | |
-| `napoleon_10` | `oldguard`: last squares by the inn road, no attack | guard, no order (`napoleon/n10.dart:34`) | Stand | |
+| `napoleon_10` | `oldguard`: last squares by the inn road, no attack | guard, no order (`napoleon/n10.dart:34`) | `Hold(Area(8, 16, 9, 17), leash: 2)` | history: no attack of their own; the leash stays short |
 | `hannibal_03` | `friend`: peaceful until the commander reaches the chief, then fights with him | guard; `Assault` when `friendship` (`hannibal/h03.dart:31`, `:49`) | Stand, as today | |
 | `hannibal_10` | `numidians`: hold the Roman allied horse on the southern wing, chase it; do not close the ring | assault, no order (`hannibal/h10.dart:42`) | Assault; `Hold(Area(22, 21, 32, 28), leash: 3)` | **changes the course**: today they storm whatever is nearest. Model solution and historian |
 | `alexander_01` | `father`: fights the Athenian side from the start, does not win the player's fight | assault, no order (`alexander/a01.dart:22`) | Assault | the briefing says he "watches": false today already, fix the text with the UX expert |
@@ -57,7 +61,7 @@ In the table: **Stand** / **Assault** is the `otherwise` of the brief; "as today
 | `caesar_07` | `allies`: stay on the wing, meet Pompey's horse, do not charge his line | assault, no order (`caesar/c07.dart:36`) | Stand; `Hold(Area(6, 19, 13, 23), leash: 3)` | **changes the course** (today they storm from round 1): model solution |
 | `caesar_08` | `mithridates`: arrives late from the land side and goes for Ptolemy's men | assault, arrives in round 22 (`caesar/c08.dart:32`) | Assault | |
 | `caesar_10` | `bogud`: comes round behind and threatens the camp, does not take it | `Hold(Area(34, 20, 38, 24))`, arrives (`caesar/c10.dart:49`, `:81`) | Stand, as today | |
-| `caesar_19` | `aedui`: stand along the short way, turn on the way back, do not follow | guard, no order (`caesar/m19.dart:42`) | Stand | after they turn they bar the short way and do not move |
+| `caesar_19` | `aedui`: stand along the short way, turn on the way back, do not follow | guard, no order (`caesar/m19.dart:42`) | `Hold(Area(12, 8, 17, 12), leash: 2)` | after they turn they bar the short way, do not follow to the town |
 | `frederick_01` | `horse`: runs when the charge comes | guard; `Flee` when `runs` (`frederick/f01.dart:20`, `:38`) | Stand, as today | |
 | `frederick_06` | `schwerin`: attacks over the ponds from round 1; can die | `Advance`, `Protect`, `Advance` (`frederick/f06.dart:25`, `:63` to `:65`) | Stand, as today | on a side with a brief the column goes on to the next order when Schwerin has fallen, instead of standing |
 | `frederick_10` | `zieten`: waits at the southern end for the march | `Assault` under its condition (`frederick/f10.dart:38`, `:92`) | Stand, as today | |
