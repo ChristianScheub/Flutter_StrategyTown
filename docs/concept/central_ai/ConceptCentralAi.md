@@ -365,6 +365,9 @@ The **quiet start** thus has no code of its own in the AI: while it lasts, `othe
 Conditions are checked after every command and at the end of a round, as today. A side that is attacked in the player's turn
 therefore reacts in the same round.
 
+The triggers the engine adds are made by `ImpliedTriggers` when the mission is registered; `ObjectiveLibrary` keeps them beside the definition, so
+`Objectives.triggers` holds only what the mission wrote down. A trigger of a mission may not use the names `until:` and `quiet:`.
+
 #### 6.2.4 What a mission sets for a side
 
 | Parameter | Default | Values |
@@ -894,7 +897,7 @@ final class Step {
 | `UnitLock` | engine, `ports/` | Knows for each command which units it moves (with cargo and carriers) and refuses it when one is locked. Filled from the directive: `reserved` at the start of the turn, the ordered units after the executor has run. So the executor needs no special right, and `CombatSession` keeps no list of its own. | taken out of `CombatSession` |
 | `CentralPlayers` | agents | Implements the port: one turn of one player; agents and their memory, errors, log | `TurnOrchestrator`. The class keeps that name until stage 3, because two files of `neural/` use it; this document says `CentralPlayers` throughout |
 | `AiInsight` | agents | What a screen may ask about a computer player: forecast of an answer, present style. `AiInsight.of(players)` takes the port and answers "not known" when somebody else than `CentralPlayers` fills it. | `DiplomacyModule.prognosis`, `ruleAgents` |
-| `OrderRules` | engine, `rules/objectives/` | State → which behaviour applies to which unit | `ScriptedAgent._orders` |
+| `OrderRules` | engine, `rules/objectives/` | State → which behaviour applies to which unit; lists only units under an order, a free one is not in it | `ScriptedAgent._orders` |
 | `ComputerRound` | engine, `ports/` | The round of the computer players: order, who is skipped, start of each turn (D-32) | `TurnOrchestrator.runAiPlayersSteps` |
 | `SideBrief` | engine, `rules/objectives/` | Parameters of a directed side | new |
 | `SideStruck`, `EnemyNear` | engine, `rules/objectives/conditions.dart` | The two conditions of the quiet start; missions may use them too | `GroupStruck`, `Units` as patterns |
@@ -2179,7 +2182,7 @@ solutions are written against the script AI and break easily, so a lost one does
 | Each unit finds its own wall to breach | `findBreach` per unit | `March` |
 | Ships ordered onto land take water they can fire from | `_firingWater` | `March` |
 | Aircraft: one patrol per base, strike under Assault, rest when badly damaged | `_fly`, `_strikeByAir` | executor |
-| Protect without a living ward falls back | to the role of the side | the order no longer applies, so the next one or `otherwise` counts (a wanted change: there is no role any more) |
+| Protect without a living ward falls back | to the role of the side | on a side with a brief the order no longer applies, so the next one or `otherwise` counts (a wanted change); a side of the script AI keeps falling back to its role until stage 8 |
 | Orders are read once per turn | `_orders` | `OrderRules`, called once |
 | Units aboard are left alone | `isEmbarked` | executor and lock |
 

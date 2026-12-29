@@ -1,0 +1,92 @@
+import 'package:game_core/game_core.dart';
+
+/// What is wrong with the orders and briefs of [mission]; empty when nothing is.
+List<String> orderProblems(Scenario mission) {
+  final objectives = mission.objectives!;
+  final problems = <String>[];
+  final ids = <String>{};
+  for (final order in objectives.orders) {
+    final id = order.id;
+    if (id != null && !ids.add(id)) problems.add('two orders with the id "$id"');
+  }
+  // (the engine gives the triggers it makes these names)
+  for (final trigger in objectives.allTriggers) {
+    if (trigger.id.startsWith('until:') || trigger.id.startsWith('quiet:')) {
+      problems.add('the trigger "${trigger.id}" has a name of the implied triggers');
+    }
+  }
+  final known = {
+    for (final trigger in [...objectives.allTriggers, ...ImpliedTriggers.of(objectives)]) trigger.id,
+  };
+  for (final name in {for (final c in _conditions(objectives)) ..._named(c)}) {
+    if (!known.contains(name)) problems.add('a condition names the trigger "$name", which the mission does not have');
+  }
+  if (problems.isNotEmpty) return problems;
+
+  final sides = {for (final s in (mission.start as PlacedStart).sides) s.seat.id: s};
+  for (final MapEntry(key: id, value: brief) in objectives.briefs.entries) {
+    final side = sides[id];
+    if (side == null) {
+      problems.add('a brief for "$id", which is no side');
+      continue;
+    }
+    // Not the network ("Adaptive AI"), and written down: without a level the side would play the menu's last choice.
+    final level = AiDifficulty.byName(side.seat.level ?? '');
+    if (level == null || !level.available || level == AiDifficulty.hard) {
+      problems.add('"$id" has the level ${side.seat.level}, which no side with a brief may have');
+    }
+    final food = side.stock?[ResourceType.food];
+    if (brief.economy && (food == null || food == 99999)) {
+      problems.add('"$id" has an economy and no stock of its own');
+    }
+  }
+  if (problems.isNotEmpty) return problems;
+
+  ObjectiveLibrary.register(mission.id, objectives);
+  final state = ScenarioStart.build(mission.resolve(const GameSetup()), worldSeed: 1).state;
+  final view = ObjectiveView(state, state.scenario!.objectives!, state.turn);
+  for (final trigger in ObjectiveLibrary.impliedOf(mission.id)) {
+    if (!trigger.when.holds(view)) continue;
+    final side = trigger.id.substring(trigger.id.indexOf(':') + 1);
+    final brief = objectives.briefs[side];
+    problems.add('"${trigger.id}" already holds in the first state'
+        '${brief == null ? '' : ' (the nearest enemy is ${_nearestEnemy(state, side)} tiles away, near is ${brief.near})'}');
+  }
+  return problems;
+}
+
+/// Every condition the mission writes down.
+Iterable<Condition> _conditions(Objectives mission) => [
+      for (final stage in mission.stages)
+        for (final goal in stage.goals) goal.when,
+      for (final trigger in mission.allTriggers) trigger.when,
+      for (final order in mission.orders) ...[if (order.when != null) order.when!, if (order.until != null) order.until!],
+      ...mission.defeat,
+      for (final star in mission.stars) star.when,
+      for (final hint in mission.hints) ...[hint.when, if (hint.done != null) hint.done!],
+      for (final notice in mission.notices) notice.when,
+    ];
+
+/// The ids of the triggers [condition] asks about.
+Iterable<String> _named(Condition condition) => switch (condition) {
+      Fired(:final trigger) || Announced(:final trigger) => [trigger],
+      Not(:final of) => _named(of),
+      AllOf(:final of) || AnyOf(:final of) => of.expand(_named),
+      Lasting(when: final held, :final paused) => [..._named(held), if (paused != null) ..._named(paused)],
+      _ => const [],
+    };
+
+/// The tiles from the side [faction] to the nearest unit at war with it, or null.
+int? _nearestEnemy(GameState state, String faction) {
+  final me = state.scenario!.factionOf.entries.firstWhere((e) => e.value == faction).key;
+  int? nearest;
+  for (final enemy in state.units) {
+    if (enemy.ownerID == me || !DiplomacyRules.atWar(state, me, enemy.ownerID)) continue;
+    for (final own in state.units) {
+      if (own.ownerID != me) continue;
+      final d = own.position.manhattanDistance(enemy.position);
+      if (nearest == null || d < nearest) nearest = d;
+    }
+  }
+  return nearest;
+}
