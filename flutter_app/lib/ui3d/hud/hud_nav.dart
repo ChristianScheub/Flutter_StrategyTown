@@ -722,7 +722,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
       _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, context.t('hudNav:erasMastery'), context.t('hudNav:compareEras'), widget.onEras),
       if (d.onReport != null)
         _Entry(const ValueKey('more-report'), Icons.receipt_long_outlined, context.t('hudNav:roundReport'),
-            (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', args: {'count': d.reportCount!}) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
+            (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', count: d.reportCount!) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
       _Entry(const ValueKey('more-saveload'), Icons.save_outlined, context.t('hudNav:saveLoad'),
           context.t(d.onGiveUp == null ? 'hudNav:saveLoadStatus' : 'hudNav:saveLoadStatusGiveUp'), () {}, page: _Page.saveLoad),
       if (DeveloperMode.instance.value) _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),

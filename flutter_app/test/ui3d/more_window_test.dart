@@ -33,7 +33,8 @@ void main() {
   Future<void> open(WidgetTester tester,
       {bool canLeave = true, Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false, VoidCallback? onSwitchPlayer,
       Locale? locale,
-      double textScale = 1}) async {
+      double textScale = 1,
+      int reportCount = 2}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -71,7 +72,7 @@ void main() {
                 onJumpToSettler: () => calls.add('settler'),
                 onJumpToEnemyHQ: rival ? () => calls.add('rival') : null,
                 onReport: () => calls.add('report'),
-                reportCount: 2,
+                reportCount: reportCount,
                 onNeeds: () => calls.add('needs'),
                 needs: 1,
               ),
@@ -199,6 +200,20 @@ void main() {
       }
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the report counts one entry and several entries', (tester) async {
+    for (final (locale, count, text) in const [
+      (Locale('en'), 1, '1 entry'),
+      (Locale('en'), 2, '2 entries'),
+      (Locale('de'), 1, '1 Eintrag'),
+      (Locale('de'), 2, '2 Einträge'),
+    ]) {
+      await open(tester, locale: locale, reportCount: count);
+      await openMore(tester);
+      expect(find.descendant(of: find.byKey(const ValueKey('more-report')), matching: find.text(text)), findsOneWidget, reason: text);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('the tiles run their action: autopilot, army, report', (tester) async {
