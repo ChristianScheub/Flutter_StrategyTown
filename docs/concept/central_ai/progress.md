@@ -129,10 +129,13 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - Places where missions of today differ from history (invented landings, commanders who can die although they got away, and so on) are listed at the end of
   [`history_of_missions.md`](analysis/history_of_missions.md). The rebuild leaves them as they are; whether to change them is the owner's choice.
 - "Full" now keeps the chosen level after a load and after a change of the difficulty for all enemies; before, it fell back to the default without a word (2c).
-- **A free wing under fire stands and takes it on Medium** (seen at Prague, `frederick_06`; not new, the free game plays so): a single unit does not walk into
-  the reach of a stronger group (`_guard`, `safeAdvance`), and only a level with full tactics gets out of the way (`_evadeAll`). Situation: the Austrian
-  wing free from round 10, eight cannons of the player firing from four tiles; the musketeer at (22,15) and the cannon at (22,6) stay at x=22 until they
-  fall. The wing of the mission keeps `sally` and charges. Not changed.
+- **A free army in the field waits too long on Medium** (first seen at Prague, `frederick_06`; not new, the free game plays so): until its attack phase
+  (round 20 to 29) a free unit strikes only what it reaches in the same turn, and does not step up to an enemy three or four tiles away. Cause:
+  `AiView._threatsNear` (`game_ai/lib/src/perception/ai_view.dart`) counts an enemy as a threat only near the side's own buildings and workers, and a
+  field army has none there. It is not `_guard`, as this list said before: without it as many wait (1,025 units instead of 1,018 in 300 games, all
+  missions with three test players). Tried and not kept: with the army's own fighters counted too, 324 wait, but of those with an enemy within four tiles
+  still 61 instead of 67 (this rest is not fully explained), 27 missions play differently and 7 model solutions lose. A task of its own. The wing of
+  Prague keeps `sally` and charges.
 - **Diplomacy window held sideways** (UX expert, seen with #907, not new): at 800×330 the list of countries is barely visible, already at text
   size 1.0 (of a country's card only the head shows). Proposed: below 500 dp of height the search field scrolls with the list and only title and tabs
   stay. A task of its own; ask the UX expert again with pictures before building it.
