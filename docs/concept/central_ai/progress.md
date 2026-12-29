@@ -40,6 +40,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 6 | Chapters, first half | merged | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | 1e650c9f |
 | 7 | Chapters, second half | merged | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | 74cdf8a2 |
 | – | Next target (D-56) | merged | [#909](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/909) | 566f4cf0 |
+| 8 | What the overall acceptance found: texts, D-59 | merged | [#911](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/911) | f7ab9f68 |
 | 8 | The end | in review | [#910](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/910) | |
 
 ## Steps
@@ -56,6 +57,8 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | 2026-12-29 | 8 (review point of 8a): `landedStrike` takes the `Engagement`, `MilitaryModule.strike` is deleted, its two tests call `landedStrike` (A) | d5e366f | architecture, game-ai green; determinism identical (123 games) | open |
 | 2026-12-29 | 8a: the hunt no longer makes a military module; the strike of one soldier and what is worth hitting lie in `actions/` (A) | c5e5e7a | architecture, game-ai, game-core, game-scenarios green; determinism identical (123 games); speed `--no-slower 3`: +1.1 % | open |
 | 2026-12-29 | 8b: the tests that only used a side of the script use directed sides (game_core 7 files, game_ai 2, game_scenarios 3); new tests for the special cases of 21.3 at directed sides (one patrol per base, a damaged aircraft rests, a unit aboard waits, each unit breaches its own way, the orders are read once). What only describes the script AI is listed below for part 2 (A) | ddf4198 | game-ai, game-scenarios, architecture green, game-core green (`europe_start_test` run alone: it timed out once under load) | open |
+| 2026-12-29 | 8, D-59: a unit that has spent its shot at aircraft (SAM launcher, mobile flak) picks a target it can still attack; `CombatRules.spentOnAircraft` is the one place of that rule; two new tests in `engagement_test.dart` | (this commit) | game-core, game-ai, game-scenarios, architecture green; determinism differs in `missions` for `varga_10` only (300 games of all missions: `varga_09` and `varga_10`, same stars, rounds and losses). Refused attacks of this kind: 9 before, none now | open |
+| 2026-12-29 | 8, texts of Foundations to Napoleon read against the play (B), checked in the code (D): five corrected in `foundations_07`, `genghis_09`, `napoleon_05`, `_06` (en, de) and `napoleon_10` (en); historian and UX expert agreed | (this commit) | l10n and campaign tests of the app green | open |
 | 2026-12-29 | 7, texts of Alexander, Caesar, Foch, Eisenhower and Varga read against the play (17, "Texts"): ten corrected in `alexander_04`, `_06`, `_08`, `caesar_03`, `_07`, `_08`, `_10`, `foch_06`, `_10`, `varga_10` (en, de); historian and UX expert agreed (D) | (this commit) | l10n and campaign tests of the app green | open |
 | 2026-12-29 | 7, `ike_05`: the briefing tells the player to guard the commander (en, de); UX expert agreed (D) | (this commit) | l10n tests of the app green | open |
 | 2026-12-29 | 7, `ike_05` directed: the town stands and keeps its order, the counter-attack attacks at once, the paratroopers on the home airfield go for the headquarters; no piece added; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 4 losses (before: round 27, 7); blunt, idle and the plan-less plays never win | open |
@@ -199,6 +202,9 @@ The numbers of every mission are in the rows of the steps below. "New plan" mean
 - **Allies who fall before the player arrives** (known, not new): at the Somme (`foch_06`) the British and at Port Ambry (`varga_10`) the coast defence are all
   dead by about round 20 when the model solution plays, and it arrives later. Before the rebuild it was the same (8e4f6945: by round 18 and round 21). Only the
   texts are corrected, they name the place and no longer the men; the pieces stay as they are.
+- **Launchers and stacked tiles (D-59, not changed):** the computer player no longer wastes its turn on this, but the rule itself holds for the player too: a
+  SAM launcher or mobile flak that has spent its shot at aircraft cannot attack a ship while an aircraft stands on the same tile. Whether that is meant is
+  the owner's choice.
 - **Diplomacy window held sideways** (UX expert, seen with #907, not new): at 800×330 the list of countries is barely visible, already at text
   size 1.0 (of a country's card only the head shows). Proposed: below 500 dp of height the search field scrolls with the list and only title and tabs
   stay. A task of its own; ask the UX expert again with pictures before building it.
