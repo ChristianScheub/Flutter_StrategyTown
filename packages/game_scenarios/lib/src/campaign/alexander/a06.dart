@@ -19,14 +19,16 @@ final alexanderGaugamela = mission(
       ...block(UnitType.pikeman, 12, 7, 9), ...block(UnitType.pikeman, 13, 7, 9), ...block(UnitType.soldierTroop, 11, 9, 10),
       ...block(UnitType.rider, 10, 10, 8), ...block(UnitType.archer, 9, 11, 6),
     ], techs: macedonTechs, stock: stock(wood: 300, stone: 100, iron: 200, food: 10500)),
-    scripted('parmenion', "Parmenion's wing", SeatRole.guard, [...block(UnitType.soldierTroop, 13, 19, 4, width: 2), ...block(UnitType.soldierTroop, 13, 21, 4, width: 2), ...block(UnitType.rider, 11, 19, 6, width: 2)]),
-    scripted('persians', 'Darius', SeatRole.guard, [
+    // Parmenion holds his wing and does not ride off.
+    directed('parmenion', "Parmenion's wing", [...block(UnitType.soldierTroop, 13, 19, 4, width: 2), ...block(UnitType.soldierTroop, 13, 21, 4, width: 2), ...block(UnitType.rider, 11, 19, 6, width: 2)], quietRounds: 0, otherwise: const Hold(Area(11, 19, 15, 23), leash: 2)),
+    // They stand until their orders send them.
+    directed('persians', 'Darius', [
       ...block(UnitType.soldierTroop, 25, 6, 12, tag: 'centre'), ...block(UnitType.soldierTroop, 26, 6, 12, tag: 'centre'),
       ...block(UnitType.soldierTroop, 27, 6, 12, tag: 'centre'), ...block(UnitType.archer, 28, 7, 10, tag: 'centre'),
       ...block(UnitType.rider, 25, 19, 10, width: 5, tag: 'left'), ...block(UnitType.rider, 25, 22, 10, width: 5, tag: 'flank'),
       ...block(UnitType.rider, 25, 3, 8, width: 4, tag: 'chariots'), ...block(UnitType.archer, 29, 8, 6, tag: 'centre'),
       fortress(36, 13), ...block(UnitType.mercenary, 35, 11, 4, tag: 'guard'), ...block(UnitType.mercenary, 37, 11, 4, tag: 'guard'),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: const [War([you, 'persians']), War(['parmenion', 'persians'])],
   alliances: const [Alliance([you, 'parmenion'])],

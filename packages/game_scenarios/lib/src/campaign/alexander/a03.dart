@@ -18,14 +18,15 @@ final alexanderIssus = mission(
   sides: [
     player([
       library(2, 10),
-      unit(UnitType.commander, 8, 10), ...block(UnitType.pikeman, 12, 5, 7), ...block(UnitType.pikeman, 13, 5, 7),
+      unit(UnitType.commander, 8, 10), ...block(UnitType.pikeman, 12, 5, 9), ...block(UnitType.pikeman, 13, 5, 9),
       ...block(UnitType.soldierTroop, 11, 7, 6), ...block(UnitType.rider, 10, 6, 8), ...block(UnitType.archer, 9, 8, 4),
     ], techs: macedonTechs, stock: stock(wood: 200, stone: 100, iron: 100, food: 5000)),
-    scripted('darius', 'Darius', SeatRole.guard, [
+    // Behind the narrows until the line pushes forward; the guard stays at the tent.
+    directed('darius', 'Darius', [
       ...block(UnitType.soldierTroop, 22, 5, 11, tag: 'line'), ...block(UnitType.soldierTroop, 23, 5, 11, tag: 'line'),
       ...block(UnitType.archer, 24, 5, 10, tag: 'line'), ...block(UnitType.rider, 25, 5, 10, tag: 'line'),
       fortress(31, 9), ...block(UnitType.mercenary, 30, 7, 3, tag: 'guard'), ...block(UnitType.mercenary, 32, 9, 3, tag: 'guard'),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['darius']),
   objectives: Objectives(

@@ -18,10 +18,11 @@ final alexanderJaxartes = mission(
       unit(UnitType.commander, 6, 10), ...block(UnitType.pikeman, 11, 7, 8), ...block(UnitType.rider, 9, 12, 6),
       ...block(UnitType.archer, 12, 8, 6), ...block(UnitType.catapult, 4, 8, 4),
     ], techs: {...macedonTechs, 'siege_engineering', 'siege_crews'}, stock: stock(wood: 300, stone: 100, iron: 100, food: 4200)),
-    scripted('scythians', 'Scythians', SeatRole.guard, [
+    // They wait on their bank and do not cross.
+    directed('scythians', 'Scythians', [
       ...block(UnitType.rider, 18, 6, 10, tag: 'bank'), ...block(UnitType.archer, 19, 6, 10, tag: 'bank'),
       ...block(UnitType.rider, 28, 6, 8, tag: 'far'),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['scythians']),
   objectives: Objectives(

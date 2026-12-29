@@ -39,9 +39,10 @@ final alexanderHydaspes = mission(
       ...block(UnitType.pikeman, 14, 4, 9), ...block(UnitType.pikeman, 15, 4, 9),
       ...block(UnitType.rider, 12, 3, 8), ...block(UnitType.rider, 13, 3, 8), ...block(UnitType.archer, 11, 9, 6),
     ], techs: macedonTechs, stock: stock(wood: 700, stone: 300, iron: 300, food: 12000)),
-    scripted('craterus', 'Craterus', SeatRole.guard,
-        [...block(UnitType.pikeman, 14, 18, 12, width: 2), ...block(UnitType.soldierTroop, 12, 18, 6), ...block(UnitType.rider, 11, 18, 4)]),
-    scripted('porus', 'King Porus', SeatRole.guard, [
+    // Craterus waits in the camp until the battle has turned.
+    directed('craterus', 'Craterus', [...block(UnitType.pikeman, 14, 18, 12, width: 2), ...block(UnitType.soldierTroop, 12, 18, 6), ...block(UnitType.rider, 11, 18, 4)], quietRounds: 0, otherwise: const Stand()),
+    // Porus waits for the crossing; his guard stays at the king.
+    directed('porus', 'King Porus', [
       fortress(40, 14),
       // The king stays behind his fortress; his guard holds the way in.
       unit(UnitType.commander, 44, 14, _general),
@@ -49,7 +50,7 @@ final alexanderHydaspes = mission(
       ...block(UnitType.warElephant, 27, 8, 10, tag: _elephants),
       ...block(UnitType.soldierTroop, 29, 6, 14, tag: _front), ...block(UnitType.soldierTroop, 30, 6, 14, tag: _front),
       ...block(UnitType.archer, 31, 9, 8, tag: _wings), ...block(UnitType.rider, 32, 8, 8, tag: _wings),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: const [War([you, 'porus']), War(['craterus', 'porus'])],
   alliances: const [Alliance([you, 'craterus'])],

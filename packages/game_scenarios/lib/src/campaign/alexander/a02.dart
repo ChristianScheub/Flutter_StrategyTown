@@ -22,12 +22,13 @@ final alexanderGranicus = mission(
       unit(UnitType.commander, 8, 11), ...block(UnitType.pikeman, 11, 5, 10), ...block(UnitType.rider, 10, 7, 8),
       ...block(UnitType.archer, 9, 9, 4),
     ], techs: macedonTechs, stock: stock(wood: 200, stone: 100, iron: 100, food: 3800)),
-    scripted('persians', 'Persian satraps', SeatRole.guard, [
+    // The horse waits behind the river and the camp's guard at the camp.
+    directed('persians', 'Persian satraps', [
       ...block(UnitType.rider, 18, 4, 7, tag: 'horse'), ...block(UnitType.rider, 18, 12, 7, tag: 'horse'),
       ...block(UnitType.archer, 19, 8, 6, tag: 'horse'),
       ...block(UnitType.mercenary, 28, 6, 5, tag: 'camp'), ...block(UnitType.mercenary, 28, 12, 5, tag: 'camp'),
       fortress(30, 11),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['persians']),
   objectives: Objectives(

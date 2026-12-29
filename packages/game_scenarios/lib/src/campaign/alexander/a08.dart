@@ -23,8 +23,10 @@ final alexanderSpitamenes = mission(
       unit(UnitType.commander, 7, 12), ...block(UnitType.pikeman, 9, 9, 6), ...block(UnitType.rider, 10, 8, 8),
       ...block(UnitType.archer, 8, 11, 4),
     ], techs: macedonTechs, stock: stock(wood: 500, stone: 300, iron: 200, food: 3600)),
-    scripted('raiders', 'Raiders', SeatRole.assault),
-    scripted('spitamenes', 'Spitamenes', SeatRole.guard, [...block(UnitType.rider, 32, 9, 6, tag: 'spit'), house(33, 12)]),
+    // Every raid rides for the villages as soon as it is there.
+    directed('raiders', 'Raiders', [], quietRounds: 0, otherwise: const Assault()),
+    // He waits at his camp.
+    directed('spitamenes', 'Spitamenes', [...block(UnitType.rider, 32, 9, 6, tag: 'spit'), house(33, 12)], otherwise: const Stand()),
   ],
   wars: warWith(['raiders', 'spitamenes']),
   alliances: const [Alliance(['raiders', 'spitamenes'])],

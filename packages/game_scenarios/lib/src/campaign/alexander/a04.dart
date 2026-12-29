@@ -22,12 +22,13 @@ final alexanderTyre = mission(
       ...block(UnitType.galley, 15, 6, 4),
     ], techs: {...macedonTechs, 'sawmilling', 'seafaring', 'siege_engineering', 'siege_crews'},
         stock: stock(wood: 800, stone: 400, iron: 300, food: 2000)),
-    scripted('tyre', 'Tyre', SeatRole.guard, [
+    // An island that holds out: nobody marches down the mole.
+    directed('tyre', 'Tyre', [
       city(28, 12, level: 2), wall(26, 10), wall(26, 11), wall(26, 13), wall(26, 14),
       ...block(UnitType.soldierTroop, 27, 9, 3), ...block(UnitType.soldierTroop, 27, 13, 3),
       ...block(UnitType.archer, 29, 10, 2), ...block(UnitType.archer, 29, 13, 2),
       ...block(UnitType.galley, 22, 6, 4, tag: 'navy'),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['tyre']),
   objectives: Objectives(

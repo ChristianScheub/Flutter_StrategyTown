@@ -20,7 +20,8 @@ final Map<String, Policy Function()> alexanderSolutions = {
       },
   'alexander_02': () => (bot) {
         final stage = _stage(bot);
-        army(bot, stage == 'cross' ? at(20, 11) : stage == 'horse' ? (member(bot, 'horse') ?? at(19, 10)) : at(30, 11));
+        // Over the northern ford, so that only one wing of the Persian horse meets the army as it comes out of the water.
+        army(bot, stage == 'cross' ? at(17, 6) : stage == 'horse' ? (member(bot, 'horse') ?? at(19, 6)) : at(30, 11));
       },
   'alexander_03': () => (bot) {
         army(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9));
