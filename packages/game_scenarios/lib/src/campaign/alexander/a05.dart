@@ -22,11 +22,12 @@ final alexanderGates = mission(
       unit(UnitType.commander, 6, 10), ...block(UnitType.pikeman, 9, 5, 10), ...block(UnitType.soldierTroop, 8, 8, 4),
       ...block(UnitType.rider, 7, 8, 4), ...block(UnitType.archer, 5, 8, 3),
     ], techs: macedonTechs, stock: stock(wood: 200, stone: 100, iron: 100, food: 3800)),
-    scripted('gates', 'Persian defenders', SeatRole.guard, [
+    // A garrison: it shut the pass and stays at it, at the gate as at Persepolis.
+    directed('gates', 'Persian defenders', [
       wall(16, 9), wall(16, 10), wall(16, 11), tower(19, 10),
       ...block(UnitType.soldierTroop, 18, 9, 3), ...block(UnitType.soldierTroop, 20, 9, 3), ...block(UnitType.archer, 21, 9, 4),
       city(31, 10, level: 1), ...block(UnitType.soldierTroop, 30, 8, 2), ...block(UnitType.soldierTroop, 30, 12, 2),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['gates']),
   objectives: Objectives(
