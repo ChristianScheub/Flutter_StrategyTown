@@ -18,7 +18,7 @@ import '../../perception/unit_places.dart';
 base class CovertModule extends AiModule {
   final AiPlan plan;
 
-  CovertModule(super.t) : plan = t.plan!;
+  CovertModule(super.t) : plan = t.plan;
 
   // ---- the turn -----------------------------------------------------------------------------------
 

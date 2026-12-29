@@ -21,7 +21,7 @@ import '../../perception/unit_places.dart';
 base class SiegeModule extends AiModule {
   final AiPlan plan;
 
-  SiegeModule(super.t) : plan = t.plan!;
+  SiegeModule(super.t) : plan = t.plan;
 
   /// Siege towers this close to one target at most.
   static const maxTowers = 3;

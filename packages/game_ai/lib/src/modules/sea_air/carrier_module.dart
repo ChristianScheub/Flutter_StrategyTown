@@ -12,7 +12,7 @@ import '../../perception/unit_places.dart';
 base class CarrierModule extends AiModule {
   final AiPlan plan;
 
-  CarrierModule(super.t) : plan = t.plan!;
+  CarrierModule(super.t) : plan = t.plan;
 
   /// How far behind its nearest ship a carrier stays, and how near an enemy ship makes a tile unsafe.
   static const int behindFleet = 2, shipReach = 4;

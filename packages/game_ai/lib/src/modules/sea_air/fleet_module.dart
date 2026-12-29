@@ -12,7 +12,7 @@ import '../../perception/unit_places.dart';
 base class FleetModule extends AiModule {
   final AiPlan plan;
 
-  FleetModule(super.t) : plan = t.plan!;
+  FleetModule(super.t) : plan = t.plan;
 
   static const _foodFloor = 120;
 

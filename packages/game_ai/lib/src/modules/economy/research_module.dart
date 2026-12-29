@@ -15,7 +15,7 @@ import '../../actions/build_helper.dart';
 base class ResearchModule extends AiModule {
   final AiPlan plan;
 
-  ResearchModule(super.t) : plan = t.plan!;
+  ResearchModule(super.t) : plan = t.plan;
 
   /// What the AI wants to learn, roughly in this order: the economy first,
   /// then arms and defence, then the later ages. From the sea it takes fishing

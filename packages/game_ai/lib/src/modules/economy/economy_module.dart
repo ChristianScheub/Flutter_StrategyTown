@@ -12,7 +12,7 @@ import '../../perception/unit_places.dart';
 base class EconomyModule extends AiModule {
   final AiPlan plan;
 
-  EconomyModule(super.t) : plan = t.plan!;
+  EconomyModule(super.t) : plan = t.plan;
 
   static const _workerTypes = {UnitType.farmer, UnitType.lumberjack, UnitType.miner};
 

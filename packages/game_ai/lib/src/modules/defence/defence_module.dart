@@ -13,7 +13,7 @@ import '../../actions/build_helper.dart';
 base class DefenceModule extends AiModule {
   final AiPlan plan;
 
-  DefenceModule(super.t) : plan = t.plan!;
+  DefenceModule(super.t) : plan = t.plan;
 
   static const _keep = {
     ResourceType.wood: 150,

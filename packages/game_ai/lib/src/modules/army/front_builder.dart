@@ -16,7 +16,7 @@ base class FrontBuilder extends AiModule {
   /// Architects the research side is using this turn.
   final Set<String> skip;
 
-  FrontBuilder(super.t, {this.skip = const {}}) : plan = t.plan!;
+  FrontBuilder(super.t, {this.skip = const {}}) : plan = t.plan;
 
   /// Builders do not work where enemy fighters are this close.
   static const _dangerRadius = 6;

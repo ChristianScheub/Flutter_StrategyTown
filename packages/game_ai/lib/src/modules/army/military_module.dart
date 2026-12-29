@@ -21,7 +21,7 @@ import '../../perception/land/land_field.dart';
 base class MilitaryModule extends AiModule {
   final AiPlan plan;
 
-  MilitaryModule(super.t) : plan = t.plan!;
+  MilitaryModule(super.t) : plan = t.plan;
 
   /// Whether the army is worth sending against a tower, worked out once per
   /// tower and turn (the army moves and strikes while it is asked).

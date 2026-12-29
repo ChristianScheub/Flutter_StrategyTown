@@ -16,7 +16,7 @@ import '../../analysis/farm_work.dart';
 base class TrainingModule extends AiModule {
   final AiPlan plan;
 
-  TrainingModule(super.t) : plan = t.plan!;
+  TrainingModule(super.t) : plan = t.plan;
 
   static const _maxPerTurn = 4;
 

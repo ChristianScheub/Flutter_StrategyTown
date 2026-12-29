@@ -6,19 +6,18 @@ import '../../perception/ai_view.dart';
 
 /// Spend the surplus after recruitment. A galley keeps its ferry role.
 base class UnitUpgradeModule extends AiModule {
-  final PlayerSession session;
   final AiPlan plan;
   final int reserveIron;
 
-  UnitUpgradeModule(super.t, {this.reserveIron = 0}) : session = t.session, plan = t.plan!;
+  UnitUpgradeModule(super.t, {this.reserveIron = 0}) : plan = t.plan;
 
   static double _strength(UnitSpec spec) => 1.5 * spec.attack + spec.defense + spec.health / 10;
   static double _gain(Unit u) => _strength(UnitSpecs.of(u.spec.successor!)) - _strength(u.spec);
 
   void run() {
     if (!plan.profile.arsenal.upgradesUnits || plan.phase == AiPhase.defend || plan.posture == Posture.defensive) return;
-    final me = session.playerId;
-    final state = session.state;
+    final me = s.playerId;
+    final state = s.state;
     final candidates = state.units.where((u) => u.ownerID == me && u.spec.successor != null &&
         u.spec.capacity <= UnitSpecs.of(u.spec.successor!).capacity &&
         UnitUpgradeRules.canUpgrade(state, me, u.id)).toList()
@@ -30,7 +29,7 @@ base class UnitUpgradeModule extends AiModule {
       });
     var count = 0;
     for (final u in candidates) {
-      final current = session.state;
+      final current = s.state;
       final v = AiView(current, me);
       final next = u.spec.successor!;
       final cost = UnitUpgradeRules.price(u.type, next);
@@ -43,7 +42,7 @@ base class UnitUpgradeModule extends AiModule {
       final net = UpkeepRules.netFood(current, me) + (u.spec.upkeep * factor).ceil() -
           (UnitSpecs.of(next).upkeep * factor).ceil();
       if (net < 0 && left(ResourceType.food) < -net * 25) continue;
-      if (session.upgradeUnit(u.id) && ++count == 4) break;
+      if (s.upgradeUnit(u.id) && ++count == 4) break;
     }
   }
 }

@@ -16,7 +16,7 @@ import '../../perception/ai_view.dart';
 base class CyberModule extends AiModule {
   final AiPlan plan;
 
-  CyberModule(super.t) : plan = t.plan!;
+  CyberModule(super.t) : plan = t.plan;
 
   /// How long a hack that the AI was told about keeps its author an enemy: the length of the incident (`IncidentKind.cyberAttack`).
   static final int grudgeRounds = IncidentKind.cyberAttack.rounds;

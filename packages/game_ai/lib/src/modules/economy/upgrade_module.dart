@@ -14,7 +14,7 @@ import '../../perception/ai_view.dart';
 base class UpgradeModule extends AiModule {
   final AiPlan plan;
 
-  UpgradeModule(super.t) : plan = t.plan!;
+  UpgradeModule(super.t) : plan = t.plan;
 
   /// What a unit of each resource is worth when weighing cost against gain.
   static const _worth = {

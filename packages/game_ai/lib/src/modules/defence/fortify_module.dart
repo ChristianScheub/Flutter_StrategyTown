@@ -27,7 +27,7 @@ import '../../perception/unit_places.dart';
 base class FortifyModule extends AiModule {
   final AiPlan plan;
 
-  FortifyModule(super.t) : plan = t.plan!;
+  FortifyModule(super.t) : plan = t.plan;
 
   static const reserve = {
     ResourceType.wood: 100,

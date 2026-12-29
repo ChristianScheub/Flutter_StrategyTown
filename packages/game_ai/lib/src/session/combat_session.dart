@@ -13,6 +13,9 @@ class CombatSession extends PlayerSession {
   final ActionResult Function(GameCommand) dispatch;
   final Set<String> reserved;
 
+  @override
+  bool get levelSight => false;
+
   static bool supports(Unit u) =>
       u.type != UnitType.fishingBoat &&
       u.type != UnitType.spy &&

@@ -6,19 +6,17 @@ import 'package:game_core/ai_support.dart';
 /// (until then it keeps [CapitalRules.reserve] back). Taking the old one back
 /// is the business of the plan and the diplomacy.
 base class CapitalModule extends AiModule {
-  final PlayerSession session;
-
-  CapitalModule(super.t) : session = t.session;
+  CapitalModule(super.t);
 
   /// Names a new capital, if one is wanted and can be paid for.
   void run() {
-    final state = session.state;
-    final me = session.playerId;
+    final state = s.state;
+    final me = s.playerId;
     if (CapitalRules.claimOf(state, me) == null) return;
     final city = bestCity(state, me);
     if (city == null) return;
     if (BuildRules.moveCapitalError(state, me, city.id) != null) return;
-    session.issue(MoveCapital(me, city.id));
+    s.issue(MoveCapital(me, city.id));
   }
 
   /// The city of [playerId] that makes the safest capital: far from the

@@ -34,7 +34,7 @@ import '../../perception/unit_places.dart';
 base class HuntModule extends AiModule {
   final AiPlan plan;
 
-  HuntModule(super.t) : plan = t.plan!;
+  HuntModule(super.t) : plan = t.plan;
 
   static const name = 'overseas';
 

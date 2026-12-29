@@ -14,7 +14,7 @@ import '../../perception/unit_places.dart';
 base class AirModule extends AiModule {
   final AiPlan plan;
 
-  AirModule(super.t) : plan = t.plan!;
+  AirModule(super.t) : plan = t.plan;
 
   static const _foodFloor = 120;
 
