@@ -158,6 +158,9 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - **Nancy** (`foch_02`): the player has 2 howitzers more, and the star "Lose at most 16 units" counts them too.
 - **A star became easier to reach (D-57):** `frederick_05` asks for "at most 10" units lost instead of 6 (best measured with the central AI: 9). The model
   solutions of `frederick_05` and `_08` are new; `_08` has 6 cannons more for the player, so that its star "at most 7" holds.
+- **Pieces added in the second half** (the computer players hit harder): more for the player at Chaeronea, Issus, Gaugamela, the pirates,
+  Bibracte, Thapsus, Alesia (German riders), Lorraine, the Saint-Gond marshes, the last offensive of 1918, the race for Tunis, the Tunis
+  pocket, Salerno, `varga_04` and `_06`; the numbers are in the rows of the steps. New model solutions where the old plan no longer worked.
 - **Waterloo** (`napoleon_10`): the player's army is as it was before the rebuild; Ney goes up to La Haye Sainte but leaves it to the player; the model solution is new and takes 50 of the 60 rounds.
 - **Night Raid** (`varga_01b`): one drone boat less in each wave (4 and 3), the commander starts two fields further from the western shore, the radar tower is on level 2. The raiding party now runs past the troops at the commander.
 - **Port Ambry** (`varga_10`): no piece changed; the coast defence no longer steps out of its places.
