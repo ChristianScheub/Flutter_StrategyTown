@@ -1,13 +1,13 @@
 # Concept: One computer player for everything (central AI)
 
-> **PROPOSED**: this is a concept, not a specification. Only stage 0 is implemented; the rest waits for the Go.
+> **IN PROGRESS**: the owner has given the Go; what is done so far stands in [progress.md](progress.md).
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | In progress |
 | **Created** | 2026-12-28 |
 | **Last updated** | 2026-12-29 |
-| **Implementation** | Stage 0 merged (PR 895); stages 1 to 8 wait for the Go (section 16) |
+| **Implementation** | Stage 0 merged (PR 895); Go for stages 1 to 8 given on 2026-12-29, log in [progress.md](progress.md) |
 | **Scope** | Computer players of the free game, the scenarios, the campaign and the autopilots: `packages/game_core` (`agents/`, `rules/objectives/`, `scenario/`, `services/game/`), a new package `packages/game_ai`, `packages/game_scenarios` (missions), the start-up code of `flutter_app` and `backend_service`, CI. No screen changes. |
 | **Related** | [Campaign of lives](../campaign_lives/ConceptCampaignLives.md) (orders, D-03 to D-07), [Scenario engine](../scenario_engine/ConceptScenarioEngine.md) (packages, layers), [Local LLM opponent](../llm_opponent/ConceptLlmOpponent.md) and [Online multiplayer](../multiplayer/ConceptMultiplayer.md) (both call the computer players), [`docs/ai/README.md`](../../ai/README.md), [`docs/ai_levels.md`](../../ai_levels.md), [`docs/combat-autopilot.md`](../../combat-autopilot.md) |
 
@@ -612,6 +612,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-42 | 2026-12-29 | After the last merge other work on the AI and the missions goes on at once; nothing waits for the owner to have played. | Owner: several reverts are no problem, being fast, efficient and good matters more. | Decided (owner) |
 | D-43 | 2026-12-29 | Every pull request goes into `main` as soon as it is finished, the converted missions too; no long-lived branch that collects the campaign. Each still has its own branch and its review. The large ones keep their steps as commits on `main`. | Owner: the game online may be half-way or broken for a while, as long as everything is in the repository. Simpler: one place for every mission, no merge at the end. Replaces the branch in D-39. | Decided (owner) |
 | D-44 | 2026-12-29 | The historian of the campaign is asked when a converted mission changes the course of a battle or a text about it (16). | Owner: wants them within reach for changes of missions. The enemies move more freely than before, so a battle can drift away from what happened. | Decided (owner) |
+| D-45 | 2026-12-29 | The tag `before-central-ai` is set on the merge of pull request 1, not before it. | That pull request changes no game, and from there on the tag has the new sets and tools, so the later comparisons can use them on both sides. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -1657,7 +1658,7 @@ package needs nothing of the missions.
 
 The reviewers had asked for missions first because of the first and the last row.
 
-**Approval gate.** One: the explicit "Go" of the owner for stages 1 to 8, which has not been given yet. After it nobody waits for the owner (D-39).
+**Approval gate.** One: the explicit "Go" of the owner for stages 1 to 8, given on 2026-12-29. Since then nobody waits for the owner (D-39).
 Stage 0 is done (PR 895).
 
 **Decisions on the way (D-39).** Every decision that this document does not make goes into section 9 as a new row, with its reason, marked "coordinator".
