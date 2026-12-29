@@ -1,8 +1,8 @@
 import 'dart:math';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 /// Walls in the way: the computer attacks them and gets through. The world: a land of grass from x -20 to 20 in a ring of
 /// water, 'a' (played by the computer) in the west, 'b' (which does nothing) in the east, the two at war.

@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
-import 'package:game_ai/internals.dart';
 
 /// Times the engine on a big saved game (see tool/ai_duel.dart --save-at):
 /// loading, saving, single commands and the end of a round.

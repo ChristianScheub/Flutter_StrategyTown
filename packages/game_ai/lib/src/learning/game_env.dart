@@ -1,15 +1,15 @@
-import 'notifier_dials.dart';
+import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
-import 'package:game_core/game_core.dart';
-import '../dials/ai_difficulty.dart';
-import '../memory/ai_memory.dart';
-import '../dials/ai_profile.dart';
-import '../dials/strategy_knobs.dart';
 import '../agents/central_players.dart';
-import 'episode.dart';
 import '../agents/network/neural_agent.dart';
 import '../agents/network/observation.dart';
+import '../dials/ai_difficulty.dart';
+import '../dials/ai_profile.dart';
+import '../dials/strategy_knobs.dart';
+import '../memory/ai_memory.dart';
+import 'episode.dart';
+import 'notifier_dials.dart';
 
 /// What one step of a [GameEnv] gives back.
 class StepResult {

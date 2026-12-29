@@ -1,9 +1,10 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
 import '../../memory/ai_memory.dart';
-import '../../planning/ai_plan.dart';
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// The covert crossing of the computer player (arsenal concept 6.5, stage 2 in a minimal form): its **only distinct verb is the covert move**,
 /// and only at `advanced` (`ArsenalSkill.crossesCovertly`). In the attack phase against a neighbour it moves its stealth units (the
@@ -18,7 +19,7 @@ import '../../perception/unit_places.dart';
 base class CovertModule extends AiModule {
   final AiPlan plan;
 
-  CovertModule(super.t) : plan = t.plan!;
+  CovertModule(super.t) : plan = t.plan;
 
   // ---- the turn -----------------------------------------------------------------------------------
 

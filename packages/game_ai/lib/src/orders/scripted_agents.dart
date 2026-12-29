@@ -1,4 +1,5 @@
 import 'package:game_core/ai_support.dart';
+
 import '../actions/march.dart';
 import '../session/ai_directive.dart';
 import '../session/player_agent.dart';

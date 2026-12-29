@@ -1,10 +1,10 @@
 import '../game_rng.dart';
-import 'building.dart';
-import 'building_abilities.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../units/unit.dart';
 import '../units/unit_factory.dart';
+import 'building.dart';
+import 'building_abilities.dart';
 
 class Barracks extends Building implements UnitTrainer, DefensiveStructure {
   // Lookup table for unit base costs

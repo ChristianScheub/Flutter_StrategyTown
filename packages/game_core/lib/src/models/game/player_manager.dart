@@ -1,5 +1,5 @@
-import 'player.dart';
 import '../resource/resources_collection.dart';
+import 'player.dart';
 
 /// Manager-Klasse für die Verwaltung aller Spieler im Spiel
 class PlayerManager {

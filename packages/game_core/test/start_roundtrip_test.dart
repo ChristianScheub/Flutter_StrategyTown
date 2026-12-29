@@ -5,11 +5,11 @@
 // path (`GameStarter.load`, the map loader) and these tests are repeated over it.
 import 'dart:convert';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import 'support/games.dart';
-import 'package:game_ai/internals.dart';
 
 /// The state saved as text and loaded again, as the save files do it.
 GameState _roundTrip(GameState state) => GameState.fromJson(jsonDecode(jsonEncode(state.toJson())) as Map<String, dynamic>);

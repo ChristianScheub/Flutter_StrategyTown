@@ -1,11 +1,11 @@
+import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/unit.dart';
-import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/rules/action_result.dart';
-import 'package:game_core/src/services/game/selection.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/services/game/selection.dart';
 
 /// Base class for all game services providing common functionality
 abstract class BaseGameService {

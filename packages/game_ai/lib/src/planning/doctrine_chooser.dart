@@ -1,6 +1,7 @@
 import 'package:game_core/ai_support.dart';
-import '../memory/ai_memory.dart';
+
 import '../dials/ai_profile.dart';
+import '../memory/ai_memory.dart';
 import '../perception/ai_view.dart';
 
 /// Chooses doctrines for a player from the game, by simple readable rules.

@@ -1,4 +1,3 @@
-import 'objectives/objective_library.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/building_abilities.dart';
 import '../models/buildings/missile_silo.dart';
@@ -6,12 +5,13 @@ import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
 import '../models/units/unit_spec.dart';
-import 'score.dart';
 import 'action_result.dart';
 import 'air/air_bases.dart';
 import 'naval_rules.dart';
+import 'objectives/objective_library.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
+import 'score.dart';
 
 class TrainingRules {
   TrainingRules._();

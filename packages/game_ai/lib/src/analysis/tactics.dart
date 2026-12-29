@@ -1,5 +1,6 @@
-import 'package:game_core/ai_support.dart';
 import 'dart:typed_data';
+
+import 'package:game_core/ai_support.dart';
 
 import '../dials/ai_profile.dart';
 import '../perception/ai_view.dart';

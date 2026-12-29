@@ -1,11 +1,12 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../planning/ai_plan.dart';
-import '../../perception/ai_view.dart';
+
 import '../../actions/build_helper.dart';
-import '../../memory/fort_memory.dart';
 import '../../analysis/ring_planner.dart';
+import '../../memory/fort_memory.dart';
+import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// Walls itself in (a turtle): a closed ring of walls round its capital, then
 /// round its other cities, and towers behind the wall that cover it.
@@ -27,7 +28,7 @@ import '../../perception/unit_places.dart';
 base class FortifyModule extends AiModule {
   final AiPlan plan;
 
-  FortifyModule(super.t) : plan = t.plan!;
+  FortifyModule(super.t) : plan = t.plan;
 
   static const reserve = {
     ResourceType.wood: 100,

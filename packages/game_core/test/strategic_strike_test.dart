@@ -1,10 +1,10 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
-import 'missile_strike_test.dart' show at, battery, silo, unit, world;
 import '../tool/counter_matrix_strikes.dart';
+import 'missile_strike_test.dart' show at, battery, silo, unit, world;
 
 void main() {
   setUp(() => GameRng.seed(8));

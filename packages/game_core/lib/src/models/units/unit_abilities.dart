@@ -1,7 +1,7 @@
 import '../buildings/building.dart';
 import '../map/position.dart';
-import '../resource/resource.dart';
 import '../map/tile.dart';
+import '../resource/resource.dart';
 import 'unit.dart';
 
 /// Interface für Einheiten, die bauen können

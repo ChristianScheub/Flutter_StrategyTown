@@ -1,7 +1,8 @@
+import 'package:game_ai/internals.dart';
+
 import 'counter_matrix_passes.dart';
 import 'counter_matrix_rows.dart';
 import 'counter_matrix_strikes.dart';
-import 'package:game_ai/internals.dart';
 
 void main() {
   CentralAi.install();

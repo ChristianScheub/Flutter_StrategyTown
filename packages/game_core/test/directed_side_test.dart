@@ -2,9 +2,9 @@
 // it.
 import 'dart:convert';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/ports/computer_round.dart';
-import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 const _rows = [

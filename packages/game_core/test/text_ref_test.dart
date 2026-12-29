@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// Every English sentence of the diplomacy, deal, technology trade and event families comes with a [TextRef], so that

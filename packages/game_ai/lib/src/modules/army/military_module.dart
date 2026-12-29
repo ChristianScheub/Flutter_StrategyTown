@@ -1,26 +1,27 @@
-import '../ai_module.dart';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
+
 import '../../actions/engagement.dart';
-import '../../dials/ai_levels.dart';
-import '../../planning/ai_plan.dart';
-import '../../dials/ai_profile.dart';
-import '../../planning/ai_threat.dart' show Posture;
-import '../../perception/ai_view.dart';
 import '../../analysis/counter_picker.dart';
-import 'front_builder.dart';
-import '../../perception/land/land_parts.dart';
 import '../../analysis/tactics.dart';
-import '../../perception/unit_places.dart';
+import '../../dials/ai_levels.dart';
+import '../../dials/ai_profile.dart';
+import '../../perception/ai_view.dart';
 import '../../perception/land/land_field.dart';
+import '../../perception/land/land_parts.dart';
+import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/ai_threat.dart' show Posture;
+import '../ai_module.dart';
+import 'front_builder.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
 base class MilitaryModule extends AiModule {
   final AiPlan plan;
 
-  MilitaryModule(super.t) : plan = t.plan!;
+  MilitaryModule(super.t) : plan = t.plan;
 
   /// The strike of the army, which an ordered unit makes too. A free unit hits a tower only when the army can bring it down,
   /// or when it can be had anyway.

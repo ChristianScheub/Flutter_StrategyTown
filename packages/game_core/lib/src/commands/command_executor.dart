@@ -1,9 +1,9 @@
 import '../models/game/game_state.dart';
+import '../models/game_rng.dart';
 import '../rules/objectives/objective_rules.dart';
 import '../rules/rules.dart';
 import 'game_command.dart';
 import 'game_event_log.dart';
-import '../models/game_rng.dart';
 import 'game_recorder.dart';
 
 /// The one unit that acts in [command], or null. A unit aboard a boat cannot act, so `Disembark` is not one of them.

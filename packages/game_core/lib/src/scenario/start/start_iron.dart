@@ -1,3 +1,4 @@
+import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
@@ -5,7 +6,6 @@ import '../../models/resource/resource.dart';
 import '../../rules/city_area.dart';
 import '../faction.dart';
 import '../presets/city_preset.dart';
-import '../../models/buildings/building.dart';
 import 'city_builder.dart';
 
 /// Makes sure every faction has iron near its capital (moved from the Europe start, unchanged).

@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
-import 'package:game_ai/internals.dart';
 
 /// Measures the standing armies of a Europe 2020 game: how many fighters of each country have not moved or fought for
 /// [_idle] rounds, how many countries are at war, how high the stacks are and how many of the idle fighters are boxed in

@@ -1,7 +1,7 @@
 // Reinforcements that come over the sea: they appear aboard.
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 const _rows = [
   '~~~~~~~~~~~~~~~~~~~~',

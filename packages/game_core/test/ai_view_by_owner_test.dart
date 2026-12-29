@@ -1,10 +1,10 @@
 import 'dart:math';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import 'support/games.dart';
-import 'package:game_ai/internals.dart';
 
 /// [AiView] answers what it knows about one player (where to attack it, its cities, its fighters, its barracks) from the
 /// enemy lists grouped by owner. The answers must be those of a look through the whole lists, which is written out here

@@ -1,9 +1,8 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
-
-import 'package:game_scenarios/game_scenarios.dart';
-import 'package:game_ai/internals.dart';
 
 /// A started game: the container it lives in and whether the start reported success.
 class Game {

@@ -1,19 +1,19 @@
-import '../models/same_entry.dart';
-import 'movement_rules.dart';
+import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/list_changes.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
+import '../models/same_entry.dart';
+import '../models/same_sort.dart';
 import '../models/units/unit.dart';
-import '../models/buildings/building.dart';
 import 'build_rules.dart';
 import 'city_area.dart';
 import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
+import 'movement_rules.dart';
 import 'path_finder.dart';
-import '../models/same_sort.dart';
 
 /// Map queries for whoever steers units: the computer players and the autopilots. Movement in this game is a hop: a unit can go to
 /// any walkable tile within its remaining action points (Manhattan distance),

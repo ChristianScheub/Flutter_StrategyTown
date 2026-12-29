@@ -1,4 +1,3 @@
-import '../models/resource/resources_collection.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/research/technology.dart';
@@ -7,6 +6,8 @@ import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/rules/era_rules.dart';
 import 'package:game_core/src/rules/unit_strength.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
+
+import '../models/resource/resources_collection.dart';
 import '../models/same_sort.dart';
 
 /// The five parts of the score, in the order the game shows them.

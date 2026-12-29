@@ -1,5 +1,5 @@
-import '../models/list_changes.dart';
 import '../models/game/game_state.dart';
+import '../models/list_changes.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/civilian/unit_base_classes.dart';
@@ -7,22 +7,22 @@ import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'air/air_bases.dart';
 import 'air_rules.dart';
+import 'border_crossing.dart';
 import 'combat_rules.dart';
 import 'covert_rules.dart';
 import 'diplomacy_rules.dart';
 import 'engineering_rules.dart';
+import 'era_rules.dart';
 import 'fog_of_war.dart';
 import 'naval_rules.dart';
 import 'path_finder.dart';
-import 'rule_helpers.dart';
 import 'research_rules.dart';
-import 'era_rules.dart';
+import 'rule_helpers.dart';
 import 'stealth_rules.dart';
+import 'swim_rules.dart';
 import 'terrain_events.dart';
 import 'territory.dart';
 import 'territory_rules.dart';
-import 'border_crossing.dart';
-import 'swim_rules.dart';
 
 class MovementRules {
   MovementRules._();

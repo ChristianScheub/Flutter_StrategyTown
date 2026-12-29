@@ -1,11 +1,11 @@
 import 'dart:io';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'start_era.dart';
-import 'package:game_ai/internals.dart';
 
 /// What `--mode` takes. `determinism_sets.sh` reads this line in the tool of the base: a set whose mode is not named here
 /// is skipped there.

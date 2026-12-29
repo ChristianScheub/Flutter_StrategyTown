@@ -9,12 +9,12 @@ import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/map/tile_map.dart';
 import '../../models/resource/resource.dart';
+import '../../models/same_sort.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../faction.dart';
 import '../presets/city_preset.dart';
 import 'start_iron.dart';
-import '../../models/same_sort.dart';
 
 /// Builds up the start cities of a scenario with sites (moved from the Europe start, unchanged for [CityPreset.modern]).
 abstract final class CityBuilder {

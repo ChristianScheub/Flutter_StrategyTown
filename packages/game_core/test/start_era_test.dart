@@ -1,9 +1,9 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import '../tool/start_era.dart';
-import 'package:game_ai/internals.dart';
 
 /// `--start-era N` and `--tech ids` of the measuring tools (arsenal concept, stage 0, PR 0.3e).
 

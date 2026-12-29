@@ -1,13 +1,13 @@
 // The start profile of a scenario and of a faction: eras (the research seed), city presets (what stands in a start city),
 // start alliances and wars, and the alliance limit (concept 6.2.1 to 6.2.3, PR 8). Europe 2020 and the free game are
 // unchanged by all of it (their own tests and `determinism_check` say so).
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'support/games.dart';
-import 'package:game_ai/internals.dart';
 
 void main() {
   CentralAi.install();

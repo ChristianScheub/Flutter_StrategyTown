@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 /// The start options of the new-game screen used together: near start, a city
 /// gap of 12, three computer players on Medium.

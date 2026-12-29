@@ -1,8 +1,8 @@
 import '../models/game/deal.dart';
 import '../models/game/game_state.dart';
+import '../models/map/position.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
-import '../models/map/position.dart';
 import 'city_area.dart';
 import 'fog_of_war.dart';
 import 'research_rules.dart';

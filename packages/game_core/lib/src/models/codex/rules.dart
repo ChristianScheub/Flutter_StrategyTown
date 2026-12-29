@@ -7,7 +7,6 @@ library;
 import '../../rules/air/air_bases.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/capital_rules.dart';
-import '../../rules/surrender_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/city_fall.dart';
 import '../../rules/city_growth.dart';
@@ -26,6 +25,7 @@ import '../../rules/laser_defence_rules.dart';
 import '../../rules/mastery_rules.dart';
 import '../../rules/stealth_rules.dart';
 import '../../rules/strike_rules.dart';
+import '../../rules/surrender_rules.dart';
 import '../../rules/terrain_events.dart';
 import '../../rules/tower_balance.dart';
 import '../../rules/trade_rules.dart';
@@ -42,15 +42,15 @@ import '../buildings/wall.dart';
 import '../combat/combat_system.dart';
 import '../combat/counter_table.dart';
 import '../game/diplomacy.dart';
-import '../game/game_state.dart';
 import '../game/game_events.dart';
+import '../game/game_state.dart';
 import '../map/position.dart';
 import '../research/technology.dart';
+import '../same_sort.dart';
 import '../units/detectors.dart';
 import '../units/stealth.dart';
 import '../units/unit.dart';
 import '../units/unit_spec.dart';
-import '../same_sort.dart';
 
 /// The articles of the rules tab, in the order of its list.
 enum RuleArticle {

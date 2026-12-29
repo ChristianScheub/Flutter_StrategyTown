@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// The golden choices of Very easy and Easy (arsenal concept, 6.5, stage 0, PR 0.3d): **the only frozen record of

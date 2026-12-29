@@ -1,6 +1,6 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
-import 'package:game_ai/internals.dart';
 
 /// A passive rival behind a tower ring, against one Very hard computer player:
 /// three cities ringed by level-12 towers and level-8 walls, a moat all round,

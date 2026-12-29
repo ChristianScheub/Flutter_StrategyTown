@@ -1,7 +1,8 @@
-import 'package:game_core/ai_support.dart';
-import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
 import 'dart:typed_data';
+
+import 'package:equatable/equatable.dart';
+import 'package:game_core/ai_support.dart';
 
 import 'grid/cell_index.dart';
 

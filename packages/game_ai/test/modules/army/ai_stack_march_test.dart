@@ -1,6 +1,6 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 /// Units of one kind on one tile do as the first of them did ('stackMarch'). The world: grass from x -20 to 20, 'a'
 /// (played by the computer) with a stack of soldiers far from the city of 'b', the two at war.

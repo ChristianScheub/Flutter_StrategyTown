@@ -7,9 +7,9 @@
 //   dart run tool/border_incidents.dart [--seeds 1,2,3] [--players 3] [--turns 200] [--level medium]
 import 'dart:io';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
-import 'package:game_ai/internals.dart';
 
 void main(List<String> args) {
   CentralAi.install();

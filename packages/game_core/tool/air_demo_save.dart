@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 
 /// Builds a save for trying out the air units by hand: takes tool/saves/benchmark_unbesiegbar.json,
 /// gives the human player every technology, an airfield with a fighter, a bomber and a

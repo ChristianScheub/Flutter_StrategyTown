@@ -1,8 +1,8 @@
 import 'package:game_ai/internals.dart';
-import 'ai_covert_module_test.dart' show recording, planOf;
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
+import 'ai_covert_module_test.dart' show recording, planOf;
 import 'covert_crossing_test.dart' show world, me, owner, pos, unit;
 
 GameState setupSpy(Unit spy, {Set<String> known = const {}, Set<String> rival = const {'tools'}, bool library = true}) {

@@ -1,24 +1,24 @@
-import '../../rules/air/air_ground.dart';
-import '../../rules/strike_rules.dart';
 import 'dart:math';
 
-import '../game_rng.dart';
-import '../resource/resource.dart';
-import '../units/unit.dart';
-import 'building.dart';
-import 'building_abilities.dart';
-import '../map/position.dart';
-import '../game/game_state.dart';
+import '../../rules/air/air_ground.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/fog_of_war.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/stealth_rules.dart';
+import '../../rules/strike_rules.dart';
 import '../../rules/tower_balance.dart';
 import '../combat/combat_system.dart';
-import '../units/military/virtual_tower.dart';
-import '../units/capabilities/combat_capability.dart';
+import '../game/game_state.dart';
+import '../game_rng.dart';
+import '../map/position.dart';
+import '../resource/resource.dart';
 import '../same_sort.dart';
+import '../units/capabilities/combat_capability.dart';
+import '../units/military/virtual_tower.dart';
+import '../units/unit.dart';
+import 'building.dart';
+import 'building_abilities.dart';
 
 class DefensiveTower extends Building implements DefensiveStructure {
   final int baseAttackValue;

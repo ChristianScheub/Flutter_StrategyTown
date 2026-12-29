@@ -1,6 +1,6 @@
 import '../models/combat/combat_system.dart';
-import '../models/game/game_state.dart';
 import '../models/game/game_events.dart';
+import '../models/game/game_state.dart';
 import '../models/list_changes.dart';
 import '../models/units/unit.dart';
 

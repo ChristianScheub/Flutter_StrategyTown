@@ -1,5 +1,4 @@
 import '../commands/commands.dart';
-import 'unit_lock.dart';
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
@@ -8,6 +7,7 @@ import '../models/units/unit.dart';
 import '../rules/action_result.dart';
 import '../rules/fog_of_war.dart';
 import '../rules/stealth_rules.dart';
+import 'unit_lock.dart';
 
 /// What a session says to a command before it is sent: null when it is allowed.
 typedef Permits = ActionError? Function(PlayerSession session, GameCommand command);
@@ -42,7 +42,8 @@ final class PlayerSession implements UpgradeHost {
   final Permits? _permits;
   final Send? _send;
 
-  /// Whether the better sight of a level counts in this turn: not for the units of a person the computer steers.
+  /// Whether the better sight of a level counts in this turn. It depends on whose turn it is, not on what is done in it:
+  /// for the troops of a human on combat autopilot it does not.
   final bool levelSight;
 
   /// The units this session gives no orders to.

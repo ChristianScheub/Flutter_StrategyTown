@@ -1,9 +1,9 @@
 import 'dart:convert';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 /// Plays [turns] rounds of an AI-only game while recording it.
 (GameRecorder, GameState) record({

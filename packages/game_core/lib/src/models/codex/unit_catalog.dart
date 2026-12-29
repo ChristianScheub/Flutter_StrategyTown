@@ -1,8 +1,8 @@
 import '../combat/combat_role.dart';
 import '../research/technology.dart';
+import '../same_sort.dart';
 import '../units/unit.dart';
 import '../units/unit_spec.dart';
-import '../same_sort.dart';
 
 /// The groups the encyclopedia lists the units under.
 enum UnitGroup { civilian, infantry, ranged, cavalry, siege, armour, navy, air, missiles, covert }

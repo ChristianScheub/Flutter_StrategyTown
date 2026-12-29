@@ -1,8 +1,8 @@
-import 'package:riverpod/riverpod.dart';
+import 'package:game_core/src/models/engine_log.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/player.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
-import 'package:game_core/src/models/engine_log.dart';
+import 'package:riverpod/riverpod.dart';
 
 /// Service für die Verwaltung von Spielern
 /// Stellt eine einfache API für Spieleroperationen zur Verfügung

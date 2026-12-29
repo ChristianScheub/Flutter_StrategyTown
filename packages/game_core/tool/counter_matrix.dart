@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 
 import 'counter_matrix_passes.dart';
@@ -10,7 +11,6 @@ import 'counter_matrix_stealth.dart';
 import 'counter_matrix_strikes.dart';
 
 export 'counter_matrix_rows.dart';
-import 'package:game_ai/internals.dart';
 
 /// The balance tool of the arsenal concept (section 17, 6.3): it fights stacks of equal cost against each other and prints
 /// the matrices and the cross-checks that the stages gate on.

@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'start_era.dart';
-import 'package:game_ai/internals.dart';
 
 /// The measurement of the hack (arsenal concept, stage 4, checklist 4, PR 4.3): over the ten rounds of a hack window the research ticks
 /// that the victim's universities apply are 70 % of the unhacked sum, within one tick per university, and 85 % within one tick with

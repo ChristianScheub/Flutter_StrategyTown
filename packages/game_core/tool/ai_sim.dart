@@ -1,6 +1,6 @@
-import 'package:riverpod/riverpod.dart';
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
+import 'package:riverpod/riverpod.dart';
 
 /// Lets N rule-based AI players play against each other, no human.
 /// Usage: dart run tool/ai_sim.dart [turns] [reportEvery] [seed] [players] [veryEasy|easy] [alltech]

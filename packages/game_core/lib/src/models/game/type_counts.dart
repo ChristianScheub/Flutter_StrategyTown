@@ -1,8 +1,8 @@
-import '../same_entry.dart';
 import 'dart:typed_data';
 
 import '../buildings/building.dart';
 import '../list_changes.dart';
+import '../same_entry.dart';
 import '../units/unit.dart';
 
 /// How many buildings (or units) of each type every owner has in a list:

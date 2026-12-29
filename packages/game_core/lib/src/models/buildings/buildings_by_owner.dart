@@ -1,5 +1,5 @@
-import '../same_entry.dart';
 import '../list_changes.dart';
+import '../same_entry.dart';
 import 'building.dart';
 
 /// The buildings of each owner, in the order of their list: worked out once per list (a state's lists are never changed)

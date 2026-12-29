@@ -1,11 +1,10 @@
 import '../../game_rng.dart';
-
 import '../../map/position.dart';
-import '../unit.dart';
-import '../civilian/unit_base_classes.dart';
-import '../capabilities/combat_capability.dart';
 import '../capabilities/building_capability.dart';
+import '../capabilities/combat_capability.dart';
 import '../capabilities/harvesting_capability.dart';
+import '../civilian/unit_base_classes.dart';
+import '../unit.dart';
 
 /// Soldatentrupp - eine defensive Kampfeinheit mit hohem Verteidigungswert
 class SoldierTroop extends MilitaryUnit {

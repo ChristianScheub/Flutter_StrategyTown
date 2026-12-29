@@ -10,11 +10,11 @@ import '../diplomacy_rules.dart';
 import '../fog_of_war.dart';
 import '../stealth_rules.dart';
 import '../territory_rules.dart';
+import 'air_approach.dart';
 import 'air_flight.dart';
 import 'air_orders.dart';
 import 'air_patrols.dart';
 import 'air_report.dart';
-import 'air_approach.dart';
 
 /// The result of an order: what the rules do with it, and what happened on the way.
 typedef AirOutcome = (ActionResult, AirReport?);

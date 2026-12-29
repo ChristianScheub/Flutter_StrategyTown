@@ -1,6 +1,6 @@
 import '../game_rng.dart';
-import 'building.dart';
 import '../map/position.dart';
+import 'building.dart';
 
 class Wall extends Building {
   static const int baseHealth = 200;

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// The right of passage (concept ConceptBorder.md 6.2, D-22, P-09): a lasting deal term that opens the land of the other player

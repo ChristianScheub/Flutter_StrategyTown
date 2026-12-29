@@ -1,9 +1,10 @@
-import '../../session/ai_directive.dart';
 import 'package:game_core/ai_support.dart';
-import '../../session/player_agent.dart';
+
 import '../../dials/ai_profile.dart';
-import '../rule_based_agent.dart';
 import '../../dials/strategy_knobs.dart';
+import '../../session/ai_directive.dart';
+import '../../session/player_agent.dart';
+import '../rule_based_agent.dart';
 import 'hard_weights.dart';
 import 'mlp.dart';
 import 'observation.dart';

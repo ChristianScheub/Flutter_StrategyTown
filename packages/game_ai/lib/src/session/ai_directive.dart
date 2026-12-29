@@ -10,8 +10,6 @@ final class AiDirective {
     required this.economy,
     required this.expansion,
     required this.diplomacy,
-    this.headStart = true,
-    this.fightingOnly = false,
     this.defendOnly = false,
     this.reserved = const {},
     this.fieldArmy = false,
@@ -26,13 +24,12 @@ final class AiDirective {
           economy: false,
           expansion: false,
           diplomacy: false,
-          headStart: false,
-          fightingOnly: true,
           defendOnly: defendOnly,
           reserved: reserved,
         );
 
-  /// May it build, train, research, trade and spend this turn?
+  /// May it build, train, research, trade and spend this turn? Without it, missiles, covert actions and the fleet
+  /// only fight.
   final bool economy;
 
   /// May it look for new land and found cities?
@@ -40,12 +37,6 @@ final class AiDirective {
 
   /// May it offer and accept treaties?
   final bool diplomacy;
-
-  /// Whether the head start of its level counts.
-  final bool headStart;
-
-  /// Whether the modules that can do more than fight hold back to fighting.
-  final bool fightingOnly;
 
   /// Whether it starts nothing away from home.
   final bool defendOnly;

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 
 import 'games.dart';
-import 'package:game_ai/internals.dart';
 
 /// 32-bit FNV-1a over the UTF-16 code units of [text]: a stable, cheap hash for
 /// comparing two states inside one test run (never pinned in a file: D-32).

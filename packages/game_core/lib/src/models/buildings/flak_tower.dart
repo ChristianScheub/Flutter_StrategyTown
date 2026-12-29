@@ -1,13 +1,13 @@
-import '../combat/combat_system.dart';
-import '../game/game_state.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/fog_of_war.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/stealth_rules.dart';
+import '../combat/combat_system.dart';
+import '../game/game_state.dart';
 import '../game_rng.dart';
 import '../map/position.dart';
-import 'building.dart';
 import '../same_sort.dart';
+import 'building.dart';
 
 /// Anti-air: fires once per round at enemy aircraft in range and ignores
 /// everything on the ground.

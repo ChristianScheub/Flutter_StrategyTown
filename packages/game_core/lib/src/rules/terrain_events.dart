@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:game_world/game_world.dart' show WorldKind;
+
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/buildings/farm.dart';
@@ -8,8 +10,8 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/map/tile_map.dart';
-import 'package:game_world/game_world.dart' show WorldKind;
 import '../models/resource/resource.dart';
+import '../models/same_sort.dart';
 import '../models/units/unit.dart';
 import 'city_area.dart';
 import 'diplomacy_rules.dart';
@@ -17,7 +19,6 @@ import 'event_rules.dart';
 import 'nearest_tile.dart';
 import 'path_finder.dart';
 import 'territory_rules.dart';
-import '../models/same_sort.dart';
 
 /// What a flood (or a drought) knows about one player: the land that will lie
 /// under water, ring by ring, and the water it comes from.

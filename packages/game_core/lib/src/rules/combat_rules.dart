@@ -1,7 +1,5 @@
-import 'air/air_bases.dart';
-import '../models/same_entry.dart';
 import 'dart:typed_data';
-import '../models/list_changes.dart';
+
 import '../models/buildings/airfield.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
@@ -11,25 +9,28 @@ import '../models/buildings/wall.dart';
 import '../models/combat/combat_role.dart';
 import '../models/combat/combat_system.dart';
 import '../models/game/game_state.dart';
+import '../models/list_changes.dart';
 import '../models/map/position.dart';
+import '../models/same_entry.dart';
+import '../models/same_sort.dart';
 import '../models/units/unit.dart';
-import 'score.dart';
 import 'action_result.dart';
+import 'air/air_bases.dart';
 import 'air/air_defence.dart';
 import 'air/air_ground.dart';
 import 'air/air_patrols.dart';
 import 'city_fall.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
-import 'mastery_rules.dart';
 import 'fog_of_war.dart';
+import 'mastery_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
+import 'score.dart';
 import 'stealth_rules.dart';
 import 'strike_rules.dart';
-import 'tower_balance.dart';
 import 'swim_rules.dart';
-import '../models/same_sort.dart';
+import 'tower_balance.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
 class CombatRules {

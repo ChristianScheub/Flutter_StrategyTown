@@ -1,11 +1,11 @@
-import '../models/same_entry.dart';
-import 'dart:typed_data';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/list_changes.dart';
 import '../models/map/position.dart';
+import '../models/same_entry.dart';
 import '../models/units/detectors.dart';
 import '../models/units/stealth.dart';
 import '../models/units/unit.dart';

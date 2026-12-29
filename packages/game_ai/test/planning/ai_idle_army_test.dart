@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// An army with no enemy it can walk to (see [IdleArmy]). The world: a land of grass from x -20 to 20 in a ring of water,

@@ -1,8 +1,9 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
 import '../../analysis/event_outlook.dart';
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../ai_module.dart';
 
 /// The moves of [EventOutlook] that need units: in a plague the wounded go
 /// home to heal, and a fighter walks to a ruin that has been seen. Runs

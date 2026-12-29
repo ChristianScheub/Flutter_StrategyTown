@@ -1,6 +1,6 @@
-import '../../rules/air/air_report.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../rules/air/air_report.dart';
 import '../../rules/veteran_rules.dart' show UnitRank, VeteranRules;
 import '../map/position.dart' show Position;
 import '../resource/resource.dart' show ResourceType;

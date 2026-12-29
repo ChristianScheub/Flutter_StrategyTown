@@ -1,15 +1,15 @@
-import 'package:game_core/src/models/resource/resource.dart';
-import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/commands/commands.dart';
-import 'package:game_core/src/rules/rules.dart';
-import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/buildings/building.dart';
-import 'package:game_core/src/models/units/unit.dart';
+import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/map/position.dart';
-import 'package:game_core/src/services/game/game_state_notifier.dart';
-import 'package:game_core/src/services/controlService/player_control_service.dart';
+import 'package:game_core/src/models/resource/resource.dart';
+import 'package:game_core/src/models/units/unit.dart';
+import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/services/controlService/game_action_service.dart';
 import 'package:game_core/src/services/controlService/game_state_service.dart';
+import 'package:game_core/src/services/controlService/player_control_service.dart';
+import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:riverpod/riverpod.dart';
 
 /// Hauptkontroller für das Spiel - Abstraktion zwischen UI und Spiel-Engine
 /// Diese Schicht kann sowohl von der UI als auch von einem Tensorflow Modell verwendet werden

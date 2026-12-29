@@ -9,11 +9,11 @@ library;
 
 import 'dart:io';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'player_spec.dart';
-import 'package:game_ai/internals.dart';
 
 void main(List<String> args) {
   CentralAi.install();

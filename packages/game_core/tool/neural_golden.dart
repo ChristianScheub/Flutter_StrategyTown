@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 
 /// The golden vectors of the frozen neural inputs (arsenal concept, stage 0, PR 0.2, N-05).
 ///

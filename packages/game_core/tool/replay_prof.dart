@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
-import 'package:game_ai/internals.dart';
 
 /// What carrying out the computer players' commands costs, without any deciding: WARMUP rounds are played as in
 /// `europe_prof.dart` (side and countries `hardRules`), then the commands of ROUNDS rounds are recorded and applied

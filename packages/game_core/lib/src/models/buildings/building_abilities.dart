@@ -1,5 +1,5 @@
-import '../../models/units/unit.dart';
 import '../../models/resource/resource.dart';
+import '../../models/units/unit.dart';
 
 /// Interface für Gebäude, die Units trainieren können
 abstract class UnitTrainer {

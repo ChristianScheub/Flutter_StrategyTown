@@ -1,11 +1,13 @@
-import 'dart:typed_data';
 import 'dart:math';
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
-import '../game_rng.dart';
-import 'position.dart';
-import '../resource/resource.dart';
-import 'tile.dart';
 import 'package:game_world/game_world.dart';
+
+import '../game_rng.dart';
+import '../resource/resource.dart';
+import 'position.dart';
+import 'tile.dart';
 
 /// A saved map whose terrain was made by a generator that is not part of the game any more (the "Classic" world). Its
 /// terrain cannot be made again from the seed, so loading it would put the saved game on a completely different map.

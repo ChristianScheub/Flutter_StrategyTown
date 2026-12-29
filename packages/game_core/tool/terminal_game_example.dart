@@ -1,5 +1,5 @@
-import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/services/controlService/control_service.dart';
+import 'package:riverpod/riverpod.dart';
 
 /// Beispiel für die Verwendung der Terminal Game Interface
 /// Diese Klasse zeigt, wie ein Tensorflow Modell oder andere KI-Systeme 

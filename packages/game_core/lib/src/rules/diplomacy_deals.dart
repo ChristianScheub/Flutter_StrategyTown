@@ -1,15 +1,15 @@
-import 'capital_rules.dart';
+import '../models/buildings/buildings_by_owner.dart';
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
-import '../models/buildings/buildings_by_owner.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
 import '../models/resource/resources_collection.dart';
-import 'tech_trade_rules.dart';
-import 'research_rules.dart';
-import 'upkeep_rules.dart';
 import 'action_result.dart';
+import 'capital_rules.dart';
+import 'research_rules.dart';
+import 'tech_trade_rules.dart';
+import 'upkeep_rules.dart';
 
 /// Deals between players: payments once, trade every
 /// round, shared sight, a border guarantee and a right of passage for some rounds. Pure and
