@@ -81,8 +81,8 @@ void main() {
             AiDifficulty.mediumEnhanced,
             AiDifficulty.hard,
           ]);
-      expect(AiDifficulty.of(AiDifficulty.easy.profile), AiDifficulty.easy);
-      expect(AiDifficulty.of(AiDifficulty.veryEasy.profile), AiDifficulty.veryEasy);
+      expect(AiDifficulty.easy.profile.level, AiDifficulty.easy);
+      expect(AiDifficulty.veryEasy.profile.level, AiDifficulty.veryEasy);
       expect(AiDifficulty.byName('nope'), isNull);
     });
 

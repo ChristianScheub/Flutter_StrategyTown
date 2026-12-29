@@ -44,12 +44,12 @@ void main() {
 
   group('AiSeat', () {
     test('resolves a level and a play style', () {
-      expect(AiSeat.resolve('easy')?.fixedDoctrine, isNull);
-      expect(AiSeat.resolve('easy', style: 'rusher')?.fixedDoctrine, 'rusher');
-      expect(AiDifficulty.of(AiSeat.resolve('hardRules', style: 'turtle')!), AiDifficulty.hardRules);
+      expect(AiSeat.resolve('easy')?.style, isNull);
+      expect(AiSeat.resolve('easy', style: 'rusher')?.style, 'rusher');
+      expect(AiSeat.resolve('hardRules', style: 'turtle')!.level, AiDifficulty.hardRules);
     });
 
-    test('gives no profile for a level that is unknown or not built', () {
+    test('gives no setting for a level that is unknown or not built', () {
       for (final name in [null, '', 'nonsense', 'mediumNext', 'veryHard']) {
         expect(AiSeat.resolve(name), isNull, reason: '$name');
         expect(AiSeat.resolve(name, style: 'rusher'), isNull);
@@ -60,7 +60,7 @@ void main() {
       for (final level in AiDifficulty.values) {
         final p = AiSeat.resolve(level.name, style: 'raider');
         if (p == null) continue;
-        expect(p.fixedDoctrine, level.allowsPlaystyle ? 'raider' : isNull, reason: level.name);
+        expect(p.style, level.allowsPlaystyle ? 'raider' : isNull, reason: level.name);
         expect(AiSeat.allowsPlaystyle(level.name), level.allowsPlaystyle);
       }
       expect(AiSeat.allowsPlaystyle('nonsense'), isFalse);
@@ -70,9 +70,9 @@ void main() {
       final s = GameState.empty().copyWith(aiLevels: {'a': 'medium', 'b': 'hardRules', 'c': 'nonsense'}, aiStyles: {'b': 'turtle', 'a': 'rusher'});
       final table = AiSeat.tableOf(s);
       expect(table.keys, unorderedEquals(['a', 'b']));
-      expect(table['a']!.fixedDoctrine, 'rusher');
-      expect(table['b']!.fixedDoctrine, 'turtle');
-      expect(AiDifficulty.of(table['a']!), AiDifficulty.medium);
+      expect(table['a']!.style, 'rusher');
+      expect(table['b']!.style, 'turtle');
+      expect(table['a']!.level, AiDifficulty.medium);
     });
   });
 
@@ -163,26 +163,25 @@ void main() {
       final n = c.read(gameStateProvider.notifier);
       expect(n.aiProfileOf('ai_player_1').fixedDoctrine, 'turtle');
       expect(n.aiProfileOf('ai_player_2').fixedDoctrine, 'raider');
-      expect(AiDifficulty.of(n.aiProfileOf('ai_player_1')), AiDifficulty.hardRules);
+      expect(n.aiProfileOf('ai_player_1').level, AiDifficulty.hardRules);
       expect(c.read(gameStateProvider).aiStyles, {'ai_player_1': 'turtle', 'ai_player_2': 'raider'});
     });
   });
 
   group('adoptGame', () {
-    StartedGame started(GameState s, [Map<String, AiProfile> profiles = const {}]) => StartedGame(state: s, profiles: profiles);
+    StartedGame started(GameState s) => StartedGame(state: s);
 
-    test('installs the state and the profiles exactly', () {
+    test('installs the state and the profiles it records, exactly', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final n = c.read(gameStateProvider.notifier);
       final profile = AiDifficulty.hardRules.profile.copyWith(fixedDoctrine: 'turtle');
-      // The state records what the profiles say (the two must not disagree).
-      final game = AiSeat.recordIn(startFree(setup: const GameSetup(levels: ['easy', 'easy'])).live, {'ai_player_1': profile});
-      n.adoptGame(started(game, {'ai_player_1': profile}));
+      final game = AiSeat.recordIn(startFree(setup: const GameSetup(levels: ['easy', 'easy'])).live, {'ai_player_1': profile.setting});
+      n.adoptGame(started(game));
       expect(c.read(gameStateProvider), game);
       expect(n.aiProfileOf('ai_player_1').fixedDoctrine, 'turtle');
-      expect(AiDifficulty.of(n.aiProfileOf('ai_player_1')), AiDifficulty.hardRules);
-      expect(n.aiProfileOf('ai_player_2'), n.aiProfile, reason: 'no profile of its own: the default');
+      expect(n.aiProfileOf('ai_player_1').level, AiDifficulty.hardRules);
+      expect((n.aiProfileOf('ai_player_2')).level, AiDifficulty.easy, reason: 'the level the state records');
     });
 
     test('clears the profiles of the game before and keeps the default profile', () {
@@ -202,7 +201,7 @@ void main() {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final game = startFree(setup: const GameSetup(levels: ['medium', 'easy'])).live;
-      c.read(gameStateProvider.notifier).adoptGame(started(game, {'ai_player_1': AiDifficulty.medium.profile}));
+      c.read(gameStateProvider.notifier).adoptGame(started(game));
       expect(c.read(gameStateProvider).aiLevels, game.aiLevels);
       expect(c.read(gameStateProvider).aiLevels, {'ai_player_1': 'medium', 'ai_player_2': 'easy'});
     });
@@ -237,7 +236,7 @@ void main() {
       final viaSetters = startFree(setup: setup, seed: 6);
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      c.read(gameStateProvider.notifier).adoptGame(started(viaSetters.live, AiSeat.tableOf(viaSetters.live)));
+      c.read(gameStateProvider.notifier).adoptGame(started(viaSetters.live));
       final viaAdopt = Game(c, true);
       expect(profileTable(viaAdopt), profileTable(viaSetters));
     });
@@ -263,9 +262,9 @@ void main() {
       final n = c.read(gameStateProvider.notifier);
       n.setAiPlayerProfile('ai_player_1', AiDifficulty.hardRules.profile.copyWith(fixedDoctrine: 'rusher'));
       n.loadGameState(_roundTrip(saved));
-      expect(AiDifficulty.of(n.aiProfileOf('ai_player_1')), AiDifficulty.medium);
+      expect(n.aiProfileOf('ai_player_1').level, AiDifficulty.medium);
       expect(n.aiProfileOf('ai_player_1').fixedDoctrine, isNull, reason: 'the stale profile of the game before is gone');
-      expect(AiDifficulty.of(n.aiProfileOf('ai_player_2')), AiDifficulty.veryEasy);
+      expect(n.aiProfileOf('ai_player_2').level, AiDifficulty.veryEasy);
     });
 
     test('does not emit the empty state (as it never did): a loaded game is one change of state', () {

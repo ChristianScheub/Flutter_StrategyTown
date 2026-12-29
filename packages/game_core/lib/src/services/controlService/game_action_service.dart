@@ -112,11 +112,11 @@ class GameActionService {
   }
   
   /// The AI level in play, by name (veryEasy, easy, ...).
-  String get aiDifficulty => AiDifficulty.of(_gameNotifier.aiProfile).name;
+  String get aiDifficulty => _gameNotifier.aiProfile.level.name;
 
   /// The level one AI player plays on, by name.
   String aiDifficultyOf(String playerId) =>
-      AiDifficulty.of(_gameNotifier.aiProfileOf(playerId)).name;
+      _gameNotifier.aiProfileOf(playerId).level.name;
 
   /// Gives one AI player its own level. Levels that are not built yet are refused.
   bool setAiDifficultyFor(String playerId, String name) {
@@ -168,9 +168,9 @@ class GameActionService {
   /// null: the level's own) plays the turn of [playerId], as for a computer
   /// player. False for a level that is unknown or not built yet.
   bool playSide(String playerId, String levelName, {String? doctrine}) {
-    final profile = AiSeat.resolve(levelName, style: doctrine);
-    if (profile == null) return false;
-    _gameNotifier.playSide(playerId, profile);
+    final setting = AiSeat.resolve(levelName, style: doctrine);
+    if (setting == null) return false;
+    _gameNotifier.playSide(playerId, setting.profile);
     return true;
   }
 

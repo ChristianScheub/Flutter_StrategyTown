@@ -97,7 +97,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
   AiProfile get aiProfile => _turnService.aiProfile;
   void setAiProfile(AiProfile profile) {
     _turnService.setAiProfile(profile);
-    final name = AiDifficulty.of(profile).name;
+    final name = profile.level.name;
     final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
     // No player has a profile of its own after this, so none has a play style of its own either.
     state = state.copyWith(aiLevels: {for (final id in ai) id: name}, aiStyles: _stylesWith(state.aiStyles, ai, null));
@@ -119,7 +119,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
   void setAiPlayerProfile(String playerId, AiProfile profile) {
     _turnService.setAiPlayerProfile(playerId, profile);
     state = state.copyWith(
-      aiLevels: {...state.aiLevels, playerId: AiDifficulty.of(profile).name},
+      aiLevels: {...state.aiLevels, playerId: profile.level.name},
       aiStyles: _stylesWith(state.aiStyles, [playerId], profile.fixedDoctrine),
     );
     GameRecorder.active?.levels(state);
@@ -163,13 +163,9 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// that tell a restart of the same players from a round by the number of players (the autopilot hub) need it; the
   /// screens listen to the generation and do not. A load has never emitted it.
   void adoptGame(StartedGame game, {bool emitEmpty = false}) {
-    // The profiles and the state record the same levels and styles (two sources of truth must not disagree: the
-    // orchestrator would replace a profile that its level in the state does not match).
-    assert(game.profiles.entries.every((e) =>
-        game.state.aiLevels[e.key] == AiDifficulty.of(e.value).name && game.state.aiStyles[e.key] == e.value.fixedDoctrine));
     _turnService.reset();
     _turnService.setAiProfile(_turnService.aiProfile);
-    game.profiles.forEach(_turnService.setAiPlayerProfile);
+    AiSeat.tableOf(game.state).forEach((id, setting) => _turnService.setAiPlayerProfile(id, setting.profile));
     setSelection(Selection.none);
     if (emitEmpty) state = GameState.empty();
     state = game.state;
@@ -178,7 +174,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   // Load and save operations
   /// Loads a saved game: its computer players play on the levels and play styles the state records (`aiLevels`, `aiStyles`).
-  void loadGameState(GameState gameState) => adoptGame(StartedGame(state: gameState, profiles: AiSeat.tableOf(gameState)));
+  void loadGameState(GameState gameState) => adoptGame(StartedGame(state: gameState));
 
   // Delegate to services
   void moveCamera(Position newPosition) => _cameraService.moveCamera(newPosition);

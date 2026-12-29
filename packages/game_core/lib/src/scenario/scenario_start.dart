@@ -3,7 +3,8 @@ import '../rules/city_names.dart';
 import 'package:game_world/game_world.dart' show Maps;
 
 import 'leaders.dart';
-import '../agents/rule_based/ai_profile.dart';
+import '../models/ai/ai_handicap.dart';
+import '../models/ai/ai_setting.dart';
 import '../models/game_rng.dart';
 import '../rules/era_rules.dart';
 import '../rules/research_rules.dart';
@@ -58,7 +59,7 @@ abstract final class ScenarioStart {
       PlacedPlan() => _placedStart(plan, plan.start),
     };
     // The cities of the start are named together, once all of them stand.
-    return StartedGame(state: CityNames.assign(game.state), profiles: game.profiles, focus: game.focus);
+    return StartedGame(state: CityNames.assign(game.state), focus: game.focus);
   }
 
   /// A generated world and one settler per player on a circle (the free game and the games of the tools).
@@ -74,20 +75,20 @@ abstract final class ScenarioStart {
     var state = GameState.empty();
     state = state.copyWith(map: drawn == null ? TileMap.generated(seed: worldSeed) : TileMap.drawn(drawn, seed: worldSeed, endless: plan.endless));
 
-    // The players in order, each computer player with the profile of its level and play style.
+    // The players in order, each computer player with the setting of its level and play style.
     var players = state.playerManager;
-    final profiles = <String, AiProfile>{};
+    final settings = <String, AiSetting>{};
     final leaders = _leaderNames(plan, worldSeed).iterator;
     for (var i = 0; i < plan.seats.length; i++) {
       final seat = plan.seats[i];
       final id = seat.id ?? PlayerIds.defaultFor(isAi: seat.isAi, index: i);
       final name = seat.isAi && leaders.moveNext() ? leaders.current : seat.name;
       players = seat.isAi ? players.addAIPlayer(name: name, id: id) : players.addHumanPlayer(name: name, id: id);
-      final profile = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
-      if (profile != null) profiles[id] = profile;
+      final setting = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
+      if (setting != null) settings[id] = setting;
     }
     state = state.copyWith(playerManager: players);
-    state = AiSeat.recordIn(state, profiles);
+    state = AiSeat.recordIn(state, settings);
     if (plan.currentId != null) state = state.switchToPlayer(plan.currentId!);
 
     // One settler each, on the circle or on the places of a drawn map, then the head start of the level (more resources,
@@ -110,10 +111,10 @@ abstract final class ScenarioStart {
       state = state.copyWith(cameraPosition: focus);
     }
     for (final p in state.playerManager.allPlayers.where((p) => p.isAI)) {
-      final handicap = (profiles[p.id] ?? plan.defaultProfile).handicap;
+      final handicap = (settings[p.id] ?? plan.defaultSetting).level.handicap;
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, p.id, handicap);
     }
-    return StartedGame(state: SetupOptions.applyTo(state, options), profiles: profiles, focus: focus);
+    return StartedGame(state: SetupOptions.applyTo(state, options), focus: focus);
   }
 
   /// The names of the computer seats of [plan], in order; none if the plan keeps the names of its seats.
@@ -166,14 +167,14 @@ abstract final class ScenarioStart {
     state = state.copyWith(playerManager: players);
 
     // One level for all computer players: the first of the set-up. A level that does not resolve leaves the game's default
-    // profile (and no level in the state), as in a free game.
-    final profile = AiSeat.resolve(plan.setup.levels.firstOrNull);
-    final profiles = <String, AiProfile>{
-      if (profile != null)
+    // setting (and no level in the state), as in a free game.
+    final setting = AiSeat.resolve(plan.setup.levels.firstOrNull);
+    final settings = <String, AiSetting>{
+      if (setting != null)
         for (final e in playerOf.entries)
-          if (e.value != humanId) e.value: profile,
+          if (e.value != humanId) e.value: setting,
     };
-    state = AiSeat.recordIn(state, profiles);
+    state = AiSeat.recordIn(state, settings);
     state = state.switchToPlayer(humanId);
 
     // The cities of every faction, a settler at its capital, and start resources that grow with the cities.
@@ -231,7 +232,7 @@ abstract final class ScenarioStart {
     // The head start of the level (more resources, a second settler), as in a free game.
     for (final e in playerOf.entries) {
       if (e.value == humanId) continue;
-      final handicap = (profiles[e.value] ?? plan.defaultProfile).handicap;
+      final handicap = (settings[e.value] ?? plan.defaultSetting).level.handicap;
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, e.value, handicap);
     }
 
@@ -255,7 +256,7 @@ abstract final class ScenarioStart {
           allianceLimit: plan.scenario.allianceLimit),
     );
     state = SetupOptions.apply(state, plan.setup);
-    return StartedGame(state: state, profiles: profiles, focus: focus);
+    return StartedGame(state: state, focus: focus);
   }
 
   /// Every building but the city centres [extra] levels of its owner higher, where its type has so many.
@@ -289,17 +290,17 @@ abstract final class ScenarioStart {
 
     var players = state.playerManager;
     final playerOf = <String, String>{}; // side id -> player id
-    final profiles = <String, AiProfile>{};
+    final settings = <String, AiSetting>{};
     var human = 0, ai = 0;
     for (final side in start.sides) {
       final seat = side.seat;
       final id = seat.isAi ? PlayerIds.ai(++ai) : (human++ == 0 ? humanId : throw StateError('${scenario.id}: one human side only'));
       players = seat.isAi ? players.addAIPlayer(name: seat.name, id: id) : players.addHumanPlayer(name: seat.name, id: id);
       playerOf[seat.id ?? id] = id;
-      final profile = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
-      if (profile != null) profiles[id] = profile;
+      final setting = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
+      if (setting != null) settings[id] = setting;
     }
-    state = AiSeat.recordIn(state.copyWith(playerManager: players), profiles);
+    state = AiSeat.recordIn(state.copyWith(playerManager: players), settings);
     state = state.switchToPlayer(humanId);
 
     Position? focus;
@@ -350,8 +351,8 @@ abstract final class ScenarioStart {
     state = _relate(state, scenario, playerOf);
 
     // The head start of the level, as in every game.
-    for (final e in profiles.entries) {
-      if (!e.value.handicap.isNone) state = AiHandicap.applyAtStart(state, e.key, e.value.handicap);
+    for (final e in settings.entries) {
+      if (!e.value.level.handicap.isNone) state = AiHandicap.applyAtStart(state, e.key, e.value.level.handicap);
     }
 
     if (start.ruins.isNotEmpty) {
@@ -373,7 +374,7 @@ abstract final class ScenarioStart {
       ),
     );
     state = SetupOptions.applyTo(state, StartOptions(fogOfWar: start.fogOfWar, researchVictory: false));
-    return StartedGame(state: state, profiles: profiles, focus: focus);
+    return StartedGame(state: state, focus: focus);
   }
 
   /// The start alliances and wars of [scenario], written for every pair of their members (wars first: a pair named in both an

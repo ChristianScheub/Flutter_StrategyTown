@@ -73,12 +73,12 @@ void main() {
     expect(medium.has(AiLevels.strategicArmy), isTrue);
     expect(AiDifficulty.mediumEnhanced.available, isTrue);
     expect(veryHard.handicap, AiLevels.headStartWithSight);
-    expect(AiDifficulty.of(veryHard), AiDifficulty.mediumEnhanced);
-    expect(AiDifficulty.of(medium), AiDifficulty.medium);
+    expect(veryHard.level, AiDifficulty.mediumEnhanced);
+    expect(medium.level, AiDifficulty.medium);
     expect(AiDifficulty.byName('mediumEnhanced'), AiDifficulty.mediumEnhanced);
     expect(AiDifficulty.byName('mediumNext'), AiDifficulty.mediumNext);
     expect(AiDifficulty.mediumNext.profile.next, isTrue);
-    expect(AiDifficulty.of(AiDifficulty.mediumNext.profile), AiDifficulty.mediumNext);
+    expect(AiDifficulty.mediumNext.profile.level, AiDifficulty.mediumNext);
     expect(AiDifficulty.mediumNext.available, isFalse);
   });
 

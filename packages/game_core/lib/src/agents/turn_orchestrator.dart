@@ -71,7 +71,7 @@ class TurnOrchestrator {
   /// Gives one AI player its own difficulty.
   void setPlayerProfile(String playerId, AiProfile profile) {
     _playerProfiles[playerId] = profile;
-    _appliedLevels[playerId] = AiDifficulty.of(profile).name;
+    _appliedLevels[playerId] = profile.level.name;
     _agents.remove(playerId);
   }
 

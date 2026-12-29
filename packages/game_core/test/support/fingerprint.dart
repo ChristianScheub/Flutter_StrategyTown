@@ -66,7 +66,7 @@ Map<String, String> profileTable(Game game) {
 
 String _profileText(AiProfile p) {
   final h = p.handicap;
-  return '${AiDifficulty.of(p).name}'
+  return '${p.level.name}'
       ' doctrine=${p.fixedDoctrine ?? '-'}'
       ' handicap=${h.resourceFactor}/${h.visionBonus}/${h.extraSettlers}/${h.resourceFloor}';
 }

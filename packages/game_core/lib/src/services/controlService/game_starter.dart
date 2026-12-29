@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_world/game_world.dart' show MapBytesLoader, Maps;
 import 'package:riverpod/riverpod.dart';
 
+import '../../agents/rule_based/ai_difficulty.dart' show AiProfileLevel;
 import '../../models/game_rng.dart' show GameRng;
 import '../../models/game/game_setup.dart';
 import '../../models/game/game_state.dart';
@@ -73,7 +74,7 @@ class GameStarter {
 
   StartOutcome _startNow(Scenario scenario, GameSetup setup, String? faction) {
     try {
-      return _adopt(scenario.resolve(setup, faction: faction, defaultProfile: _notifier.aiProfile));
+      return _adopt(scenario.resolve(setup, faction: faction, defaultSetting: _notifier.aiProfile.setting));
     } catch (e, st) {
       return StartFailed(e, st);
     }

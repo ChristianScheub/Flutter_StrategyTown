@@ -90,7 +90,7 @@ void main() {
     test('every level is found again from its profile', () {
       for (final level in AiDifficulty.values) {
         if (level == AiDifficulty.veryHard) continue; // a placeholder without a profile of its own
-        expect(AiDifficulty.of(level.profile), level, reason: level.name);
+        expect(level.profile.level, level, reason: level.name);
       }
     });
 

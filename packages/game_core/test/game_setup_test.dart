@@ -75,7 +75,7 @@ void main() {
       for (final t in ResourceType.values) {
         expect(medium.getAmount(t), normal.getAmount(t) * 2, reason: t.name);
       }
-      expect(AiDifficulty.of(AiDifficulty.medium.profile), AiDifficulty.medium);
+      expect(AiDifficulty.medium.profile.level, AiDifficulty.medium);
       expect(AiDifficulty.medium.profile.handicap.visionBonus, 0);
       expect(c.read(gameControllerProvider).aiDifficultyOf('ai_player_1'), 'medium');
     });

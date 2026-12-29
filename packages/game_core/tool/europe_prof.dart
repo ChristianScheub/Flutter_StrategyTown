@@ -73,7 +73,7 @@ Future<void> _run() async {
   final notifier = c.read(gameStateProvider.notifier);
   var s0 = c.read(gameStateProvider);
   final human = s0.playerManager.humanPlayers.single.id;
-  final profile = _side.isEmpty ? null : AiSeat.resolve(_side);
+  final profile = _side.isEmpty ? null : AiSeat.resolve(_side)?.profile;
   final orch = TurnOrchestrator();
   _out('Europe 2020, seed $_seed, countries ${s0.playerManager.allPlayers.length}, computer level $_level, '
       'human side ${profile == null ? 'idle' : _side}, fog $_fog, event log $_eventLog, [AI] lines $_verbose, '

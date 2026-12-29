@@ -1,8 +1,8 @@
 import 'package:game_world/game_world.dart' show DrawnMap, RegionLayer;
 
 import 'leaders.dart';
-import '../agents/rule_based/ai_difficulty.dart';
-import '../agents/rule_based/ai_profile.dart';
+import '../models/ai/ai_difficulty.dart';
+import '../models/ai/ai_setting.dart';
 import '../models/buildings/building.dart';
 import '../models/game/game_setup.dart';
 import '../models/game/objective_state.dart';
@@ -143,31 +143,31 @@ final class Scenario {
   /// What a start of this scenario does with the choices of [setup] (the AI level `setup.levels[0]`, the options; for the free
   /// game the opponents, their levels and styles and the distance) and the faction [faction] the human plays (a start at
   /// sites; null or an unknown one: the scenario's default). The policy comes first: a fixed option has the preset's value
-  /// whatever [setup] says. [defaultProfile] is the AI profile of players that have none of their own (the game's current
+  /// whatever [setup] says. [defaultSetting] is the AI setting of players that have none of their own (the game's current
   /// default; Easy if not given).
-  StartPlan resolve(GameSetup setup, {String? faction, AiProfile? defaultProfile}) {
-    final profile = defaultProfile ?? AiDifficulty.easy.profile;
+  StartPlan resolve(GameSetup setup, {String? faction, AiSetting? defaultSetting}) {
+    final setting = defaultSetting ?? const AiSetting(AiDifficulty.easy);
     final enforced = enforce(setup);
     return switch (start) {
-      SiteStart() => SitePlan(scenario: this, factionId: faction, setup: enforced, defaultProfile: profile),
-      CircleStart() => CirclePlan.free(enforced, defaultProfile: profile),
-      PlacedStart() => PlacedPlan(scenario: this, defaultProfile: profile),
+      SiteStart() => SitePlan(scenario: this, factionId: faction, setup: enforced, defaultSetting: setting),
+      CircleStart() => CirclePlan.free(enforced, defaultSetting: setting),
+      PlacedStart() => PlacedPlan(scenario: this, defaultSetting: setting),
     };
   }
 }
 
 /// A start, resolved and free of any screen. `ScenarioStart.build` turns it into a game.
 sealed class StartPlan {
-  const StartPlan({required this.defaultProfile});
+  const StartPlan({required this.defaultSetting});
 
-  /// The AI profile of the players that have none of their own.
-  final AiProfile defaultProfile;
+  /// The AI setting of the players that have none of their own.
+  final AiSetting defaultSetting;
 }
 
 /// The start of a scenario with sites: the faction the human plays (null or unknown: the scenario's default) and the
 /// choices of the set-up (the level of all computer players, the options).
 final class SitePlan extends StartPlan {
-  SitePlan({required this.scenario, required super.defaultProfile, required this.factionId, required this.setup})
+  SitePlan({required this.scenario, required super.defaultSetting, required this.factionId, required this.setup})
       : start = scenario.start is SiteStart ? scenario.start as SiteStart : throw ArgumentError('${scenario.id} is not a scenario with sites');
 
   final Scenario scenario;
@@ -192,7 +192,7 @@ final class Seat {
   /// The id of the player; null: `human_player_N` or `ai_player_N` from the place in the list (N from 1).
   final String? id;
 
-  /// The level of a computer player by name (null, unknown or not built: the game's default profile) and its fixed play style.
+  /// The level of a computer player by name (null, unknown or not built: the game's default setting) and its fixed play style.
   final String? level;
   final String? style;
 }
@@ -201,7 +201,7 @@ final class Seat {
 /// [radius] tiles in a generated world.
 final class CirclePlan extends StartPlan {
   const CirclePlan({
-    required super.defaultProfile,
+    required super.defaultSetting,
     required this.seats,
     required this.radius,
     this.options = const StartOptions(),
@@ -221,13 +221,13 @@ final class CirclePlan extends StartPlan {
           {String humanName = PlayerNames.player,
           String? aiName,
           String Function(Leader)? leaderName,
-          required AiProfile defaultProfile,
+          required AiSetting defaultSetting,
           DrawnMap? drawn,
           bool endless = false}) =>
       CirclePlan(
         namesLeaders: aiName == null,
         leaderName: leaderName,
-        defaultProfile: defaultProfile,
+        defaultSetting: defaultSetting,
         seats: [
           Seat.human(humanName, id: PlayerIds.human),
           for (var i = 1; i <= setup.opponents; i++)
@@ -247,10 +247,10 @@ final class CirclePlan extends StartPlan {
     StartDistance distance = StartDistance.near,
     int? radius,
     int cityGap = 0,
-    required AiProfile defaultProfile,
+    required AiSetting defaultSetting,
   }) =>
       CirclePlan(
-        defaultProfile: defaultProfile,
+        defaultSetting: defaultSetting,
         seats: [for (var i = 0; i < count; i++) Seat.ai('$namePrefix ${i + 1}', id: PlayerIds.ai(i + 1))],
         radius: radius ?? distance.radius,
         options: StartOptions(cityGap: cityGap),
@@ -259,7 +259,7 @@ final class CirclePlan extends StartPlan {
 
   /// A game of the given [seats] (the screenshot tools, the backend and tests; the hot-seat dialog of old is gone). The first human plays first, else
   /// the first player; an id that is not a player leaves nobody current, as it always did.
-  factory CirclePlan.custom(List<Seat> seats, {required AiProfile defaultProfile, int? radius}) {
+  factory CirclePlan.custom(List<Seat> seats, {required AiSetting defaultSetting, int? radius}) {
     String? current;
     final firstHuman = seats.where((s) => !s.isAi).firstOrNull;
     if (firstHuman != null) {
@@ -267,7 +267,7 @@ final class CirclePlan extends StartPlan {
     } else if (seats.isNotEmpty) {
       current = seats.first.id ?? PlayerIds.ai(1);
     }
-    return CirclePlan(defaultProfile: defaultProfile, seats: seats, radius: radius ?? StartDistance.near.radius, currentId: current);
+    return CirclePlan(defaultSetting: defaultSetting, seats: seats, radius: radius ?? StartDistance.near.radius, currentId: current);
   }
 
   final List<Seat> seats;

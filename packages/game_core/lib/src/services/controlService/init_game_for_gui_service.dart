@@ -1,7 +1,8 @@
 import 'package:game_world/game_world.dart' show DrawnMap;
 import 'package:riverpod/riverpod.dart';
 
-import '../../agents/rule_based/ai_profile.dart' show AiHandicap;
+import '../../agents/rule_based/ai_difficulty.dart' show AiProfileLevel;
+import '../../models/ai/ai_handicap.dart';
 import '../../models/game/game_setup.dart';
 import '../../models/game_rng.dart';
 import '../../rules/start/settler_circle.dart';
@@ -31,7 +32,7 @@ class InitGameForGuiService {
     DrawnMap? drawn,
     bool endless = false,
   }) {
-    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, leaderName: leaderName, defaultProfile: _notifier.aiProfile, drawn: drawn, endless: endless));
+    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, leaderName: leaderName, defaultSetting: _notifier.aiProfile.setting, drawn: drawn, endless: endless));
   }
 
   /// Starts a game of computer players only (the trainer, the tools, the tests).
@@ -48,7 +49,7 @@ class InitGameForGuiService {
         distance: distance,
         radius: radius,
         cityGap: cityGap,
-        defaultProfile: _notifier.aiProfile,
+        defaultSetting: _notifier.aiProfile.setting,
       ));
 
   /// Starts a game of the given players.
@@ -57,7 +58,7 @@ class InitGameForGuiService {
   bool initCustomGame({required List<PlayerConfig> playerConfigs, StartDistance distance = StartDistance.near, int? radius}) =>
       _start(CirclePlan.custom([
         for (final c in playerConfigs) c.isAI ? Seat.ai(c.name, id: c.playerId) : Seat.human(c.name, id: c.playerId),
-      ], defaultProfile: _notifier.aiProfile, radius: radius ?? distance.radius));
+      ], defaultSetting: _notifier.aiProfile.setting, radius: radius ?? distance.radius));
 
   /// Gives every player that has no unit a settler on the circle (and the computer players their head start): for a game that
   /// was put together player by player (the backend does).

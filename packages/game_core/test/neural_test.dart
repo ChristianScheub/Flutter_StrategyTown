@@ -173,7 +173,7 @@ void main() {
 
     test('Hard can only be played once a network is built in', () {
       expect(AiDifficulty.hard.available, hardIsTrained);
-      expect(AiDifficulty.of(AiDifficulty.hard.profile), AiDifficulty.hard);
+      expect(AiDifficulty.hard.profile.level, AiDifficulty.hard);
     });
   });
 }

@@ -627,7 +627,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final state = ref.read(gameStateProvider);
       final labels = {
         for (final id in state.playerManager.playerIds)
-          if (!state.isHumanPlayer(id)) AiDifficulty.of(notifier.aiProfileOf(id)).label,
+          if (!state.isHumanPlayer(id)) notifier.aiProfileOf(id).level.label,
       };
       return labels.isEmpty ? '' : (labels.length == 1 ? labels.first : 'Mixed');
     };
