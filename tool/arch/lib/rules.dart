@@ -357,9 +357,7 @@ const aiLayers = [
 
 /// The imports from one topic of `modules/` into another: "importing file -> imported file", without `.dart`. **This
 /// list can only shrink**: what two topics share moves down, or the step that calls both hands it over.
-const aiTopicImports = <String>{
-  'expansion/hunt_module -> army/military_module',
-};
+const aiTopicImports = <String>{};
 
 const _aiSrc = 'packages/game_ai/lib/src/';
 

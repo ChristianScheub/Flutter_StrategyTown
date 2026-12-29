@@ -2,10 +2,11 @@ import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
 
+import '../../actions/break_judge.dart';
 import '../../actions/engagement.dart';
+import '../../actions/landed_strike.dart';
 import '../../analysis/counter_picker.dart';
 import '../../analysis/tactics.dart';
-import '../../dials/ai_levels.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import '../../perception/land/land_field.dart';
@@ -25,34 +26,17 @@ base class MilitaryModule extends AiModule {
 
   /// The strike of the army, which an ordered unit makes too. A free unit hits a tower only when the army can bring it down,
   /// or when it can be had anyway.
-  late final Engagement _engagement =
-      Engagement(s, plan.profile, mayBreak: (tower) => _canBreak(tower) || takenAnyway(tower));
+  late final Engagement _engagement = Engagement(s, plan.profile, mayBreak: _judge.mayBreak);
 
-  /// Whether the army is worth sending against a tower, worked out once per
-  /// tower and turn (the army moves and strikes while it is asked).
-  final Map<String, bool> _breakable = {};
+  late final BreakJudge _judge = BreakJudge(t);
 
+  bool _canBreak(Building tower) => _judge.canBreak(tower);
 
-  bool _canBreak(Building tower) => _breakable[tower.id] ??= _view().canBreak(tower);
-
-  /// The same for [takenAnyway].
-  final Map<String, bool> _anyway = {};
-
-  /// A city centre does not shoot: with no tower covering it, the units that
-  /// reach it lose nothing, so a player that plays to win hits it however many
-  /// rounds the breach takes (the army only needs to do more than the repair).
-  /// Public so that a test can ask.
-  bool takenAnyway(Building b) => _anyway[b.id] ??= _takenAnyway(b);
-
-  bool _takenAnyway(Building b) {
-    if (b.type != BuildingType.cityCenter || !plan.profile.has(AiLevels.playsToWin) || !AiExperiment.on('openCity')) return false;
-    final v = _view();
-    return !v.inTowerRange(b.position) && v.roundsToBreach(b) != null;
-  }
+  /// See [BreakJudge.takenAnyway]. Public so that a test can ask.
+  bool takenAnyway(Building b) => _judge.takenAnyway(b);
 
   void run() {
-    _breakable.clear();
-    _anyway.clear();
+    _judge.forget();
     _gathered.clear();
     _stack.clear();
     _lookoutsStrike();
@@ -951,19 +935,9 @@ base class MilitaryModule extends AiModule {
   String? _targetsBreach;
   (Building?, List<Building>) _targets = (null, const []);
 
-  /// The hunt over the water (on trial, see HuntModule): [id], put ashore by
-  /// the rival's city, fights what is in reach or makes for [goal].
-  void strike(String id, Position goal) {
-    final unit = _unit(id);
-    if (unit == null || !unit.canAct) return;
-    final v = _view();
-    if (unit.type == UnitType.gasArtillery && (!plan.profile.arsenal.usesGas || v.opponents.isEmpty)) return;
-    final scan = MapScan(s.state);
-    if (_engage(unit, v.enemyUnits, v.enemyBuildings, scan: scan)) return;
-    final range = _anyUnitAt(v.enemyUnits, goal) ? (unit.combatCapability?.attackRange ?? 1) : 0;
-    final step = scan.stepToAttack(unit, goal, range);
-    if (step != null && step != unit.position) s.move(unit.id, step);
-  }
+  /// The strike of a soldier that fights outside [run] (see [landedStrike]).
+  void strike(String id, Position goal) => landedStrike(t, id, goal,
+      engage: (unit, units, buildings, scan) => _engage(unit, units, buildings, scan: scan));
 
   /// [_anyAt] for the campaign target, which every unit asks: kept for the last list, place and owner.
   bool _campaignStands(List<Building> buildings, Position p, String owner) {

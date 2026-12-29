@@ -976,7 +976,7 @@ moves; none changes a move.
 | 1 Base and context | 25 modules, constructors in six orders, 11 copies of the search for a unit | `AiModule` with a `TurnContext` (session, memory, dials, directive, plan, view). Constructors only, the bodies stay | yes |
 | 2 One list of steps | a method of 170 lines asks 24 times "is this the combat autopilot?" | one list; each step says what it needs of the directive and when it runs. No second list for the autopilot: two lists drift apart | yes |
 | 3 Rules out of the agent | the guard over purchases, the upgrades with the surplus, the choice of the dials | `planning/` and a module | – |
-| 4 Knowledge between modules | 14 imports from topic to topic; 13 are constants or questions of one line | to `dials/`, `analysis/` or a part of the memory. Left is the hunt that makes a military module: stage 4 took the strike out of it but not this import (the one exception in `tool/arch`); looked at again in stage 8 | – |
+| 4 Knowledge between modules | 14 imports from topic to topic; 13 are constants or questions of one line | to `dials/`, `analysis/` or a part of the memory. The last one, the hunt making a military module for its landing, went in stage 8: the strike of one soldier and the judgement of what is worth hitting lie in `actions/`. |
 | 5 What lives for one turn | `drafted` and `homeBusy` lie in the memory and are cleared every turn | in the `TurnContext` | – |
 | 6 Parts of the memory | one class with 101 fields | a part for the hunt (about 40 fields) and one for the planner (about 17); the others when they are touched | – |
 

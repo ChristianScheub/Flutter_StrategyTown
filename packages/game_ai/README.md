@@ -60,8 +60,8 @@ one kind. A folder imports itself and the folders above it in this table.
 | `agents/` | puts a turn together: which steps in which order | hold rules of its own (`ErraticAgent` errs on purpose) |
 | `learning/` | trains the network; tools only, the only part with state management | be imported by anything else |
 
-One import between two topics of `modules/` is left: the hunt makes a military module for its landing. It was to go
-with stage 4 of the concept and is still there.
+No topic of `modules/` imports another: what two of them share lies in a layer above (the hunt and the army share the
+strike of one soldier, `actions/`).
 
 ## One turn
 
@@ -107,7 +107,7 @@ settler autopilot is `SettlerPilot`.
 | `memory/` | `AiMemory` (one per player) with its parts `PlannerMemory`, `HuntMemory`, `FortMemory`, `AirIntel` |
 | `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
-| `actions/` | `BuildHelper`, `Engagement`, `March` |
+| `actions/` | `BuildHelper`, `Engagement`, `March`, `BreakJudge`, `landedStrike` |
 | `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
 | `orders/` | `DirectiveReader`, `DirectedTurn`, `OrderExecutor`, `ScriptedAgent` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |
