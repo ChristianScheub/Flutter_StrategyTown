@@ -470,7 +470,6 @@ class MoreMenuData {
 
   /// Only "New game" works here (the small 3D entry point): the window shows just that.
   final bool limited;
-  final VoidCallback onWorldMap;
   final VoidCallback onJumpToFirstCity;
   final VoidCallback onJumpToSettler;
   final VoidCallback? onJumpToEnemyHQ;
@@ -490,7 +489,6 @@ class MoreMenuData {
     this.hasCity = true,
     this.hasSettler = true,
     this.limited = false,
-    required this.onWorldMap,
     required this.onJumpToFirstCity,
     required this.onJumpToSettler,
     required this.onJumpToEnemyHQ,
@@ -722,7 +720,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
       _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, context.t('hudNav:autopilot'), _autopilot, () => d.onAction('autopilot')),
       _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, context.t('hudNav:army'), d.needs > 0 ? context.t('hudNav:needYou', count: d.needs) : context.t('hudNav:overview'), d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
       _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, context.t('hudNav:erasMastery'), context.t('hudNav:compareEras'), widget.onEras),
-      _Entry(const ValueKey('more-world'), Icons.public, context.t('hudNav:worldMap'), context.t('hudNav:overviewCities'), d.onWorldMap),
       if (d.onReport != null)
         _Entry(const ValueKey('more-report'), Icons.receipt_long_outlined, context.t('hudNav:roundReport'),
             (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', args: {'count': d.reportCount!}) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
