@@ -611,6 +611,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-41 | 2026-12-29 | `economy` is on or off for a directed side; "from the release on" is dropped. | At most five sides have a city. It comes back when a mission needs it. | Proposed |
 | D-42 | 2026-12-29 | After the last merge other work on the AI and the missions goes on at once; nothing waits for the owner to have played. | Owner: several reverts are no problem, being fast, efficient and good matters more. | Decided (owner) |
 | D-43 | 2026-12-29 | Every pull request goes into `main` as soon as it is finished, the converted missions too; no long-lived branch that collects the campaign. Each still has its own branch and its review. The large ones keep their steps as commits on `main`. | Owner: the game online may be half-way or broken for a while, as long as everything is in the repository. Simpler: one place for every mission, no merge at the end. Replaces the branch in D-39. | Decided (owner) |
+| D-44 | 2026-12-29 | The historian of the campaign is asked when a converted mission changes the course of a battle or a text about it (16). | Owner: wants them within reach for changes of missions. The enemies move more freely than before, so a battle can drift away from what happened. | Decided (owner) |
 
 ## 10. Alternatives considered
 
@@ -1671,6 +1672,7 @@ The hard ones are first put to an independent strong reviewer. At the end the ow
 | the speed check is red | repaired in that step, never carried on |
 | a step has no green commit for a day | a stronger session takes over; after two days the smaller solution |
 | the UX expert does not answer within a day | the screen or the text stays as it is, the mission is adapted so that the text stays true, and the point goes on the owner's list |
+| the historian does not answer within a day | the research in the repository decides; what it leaves open stays as the mission has it today, and the point goes on the owner's list |
 | another change on `main` breaks more than three converted missions | it waits until the last chapter is converted |
 | the acceptance finds a level clearly weaker or slower than allowed | the steps with a changed move are measured one by one and repaired; the package is not taken back |
 | something is not worth its price | the smaller solution, noted as a decision |
@@ -1713,6 +1715,9 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 - **Side by side.** Before each pull request the coordinator checks in the code that the two areas do not overlap. The two sessions push to one
   shared branch; whoever comes second takes over the first.
 - **Screens and texts of missions.** They go to the UX expert first; of the screens so far only Q-05.
+- **History of missions (D-44).** The historian who researched the campaign (`../campaign_lives/research/`) is asked before a converted mission changes
+  what happened: who attacks, holds or flees, when and where help comes, which troops stand there, and every text about it. Pure numbers and posts that
+  leave the course of the battle alone need no question.
 - **After the pilots** pull request 5 ends with a short cookbook in this document: the three missions before and after, and the patterns that worked
   (garrison, field army, ally, early attack). The reviewer signs it and the start of the chapters: it is the last cheap moment to turn a default round.
 - **A table for each chapter**, made by a tool from the three test players, before and after: stars, rounds and losses of the model solution, result of the
@@ -1899,11 +1904,13 @@ final review changed the order, and D-26 changed it again.
 | 2026-12-29 | AI reviewer 7, confirmation | the revised document | Approved for the Go in this form; all fourteen points solved; two parameters of `directed(...)` missing, one old sentence on the point of no return | Both corrected (21.5, 16) |
 | 2026-12-29 | Owner | after the last merge | No freeze until they have played; several reverts are fine | D-42; the freeze and the trial revert are gone (14, 16, 17) |
 | 2026-12-29 | Owner | where it is merged | Intermediate stages may go into `main` too, even if the game online is broken for a while | D-43; the branch for the missions and its rules are gone (16), K-14, A-21 |
+| 2026-12-29 | Owner | changes of missions | Ask the historian who did the research | D-44, section 16 |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | The historian is asked when a mission changes what happened (D-44). |
 | 2026-12-29 | Everything goes into `main` as soon as it is finished, no branch for the missions (D-43). |
 | 2026-12-29 | Last review from the start worked in: allies, texts, autopilot, waves for the two sessions, a plan that watches itself. |
 | 2026-12-29 | After the Go nothing waits for the owner (D-39). |
