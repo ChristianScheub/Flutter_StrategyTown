@@ -145,10 +145,10 @@ class RuleBasedAgent implements PlayerAgent {
     PassageExit.leave(session);
     // A captured capital: name another one as soon as it can be paid for.
     if (combat == null) CapitalModule(t).run();
-    final decided = AiTiming.timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
+    final decided = AiTiming.timed('plan', () => AiPlan.decide(t.view, _memory, effective));
     // "AI defends" of the Combat AI: the same reading of the game, but no campaign.
     final plan = combat != null && combat.defendOnly
-        ? decided.defendingOnly(threatened: AiView(session.state, session.playerId).homeThreats(7).isNotEmpty)
+        ? decided.defendingOnly(threatened: t.view.homeThreats(7).isNotEmpty)
         : decided;
     t.plan = plan;
     // All training, construction and building upgrades pass through the session,
@@ -156,7 +156,7 @@ class RuleBasedAgent implements PlayerAgent {
     final capitalReserve =
         combat == null ? CapitalRules.reserve(session.state, session.playerId) : const <ResourceType, int>{};
     if (combat == null &&
-        (capitalReserve.isNotEmpty || AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty)) {
+        (capitalReserve.isNotEmpty || AiPlan.agiReserve(t.view, effective).isNotEmpty)) {
       var reported = false;
       session.allowsPurchase = (command, against) {
         final state = session.state;
@@ -181,7 +181,7 @@ class RuleBasedAgent implements PlayerAgent {
         } else {
           return true;
         }
-        final view = AiView(state, me);
+        final view = t.view;
         // The price of a new capital is held back while it can be saved up in time.
         final keepsCapital = capitalReserve.entries
             .every((e) => (cost[e.key] ?? 0) == 0 || view.amount(e.key) - (cost[e.key] ?? 0) >= e.value);
@@ -208,7 +208,7 @@ class RuleBasedAgent implements PlayerAgent {
     if (combat == null && profile.researches && AiExperiment.on('trade')) {
       AiTiming.timed('trade', () => TradeModule(t,
         reserve: {
-          if (plan.phase != AiPhase.defend) ...AiPlan.agiReserve(AiView(session.state, session.playerId), effective),
+          if (plan.phase != AiPhase.defend) ...AiPlan.agiReserve(t.view, effective),
           // What is saved for a new capital is not sold either.
           ...capitalReserve,
         }).run());

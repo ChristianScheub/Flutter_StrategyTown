@@ -2,6 +2,7 @@ import 'package:game_core/ai_support.dart';
 
 import '../dials/ai_profile.dart';
 import '../memory/ai_memory.dart';
+import '../perception/ai_view.dart';
 import '../planning/ai_plan.dart';
 
 /// Everything one turn of one player works with. Made once per turn and handed to every module.
@@ -22,4 +23,15 @@ final class TurnContext {
 
   /// The plan of the turn: null until the step that plans has run. A module that plans by it is made after that.
   AiPlan? plan;
+
+  AiView? _view;
+
+  /// The game as the player sees it now. It is worked out from the state alone, so it is the same one until a command
+  /// changes the state.
+  AiView get view {
+    final state = session.state;
+    final kept = _view;
+    if (kept != null && identical(kept.state, state)) return kept;
+    return _view = AiView(state, session.playerId);
+  }
 }

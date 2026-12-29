@@ -557,15 +557,7 @@ base class MilitaryModule extends AiModule {
     return _tac.safeAdvance(unit, step, goal);
   }
 
-  /// A view is worked out from the state alone, so the last one is used
-  /// again as long as no command has changed the state since.
-  AiView? _lastView;
-
-  AiView _view() {
-    final last = _lastView;
-    if (last != null && identical(last.state, s.state)) return last;
-    return _lastView = AiView(s.state, s.playerId);
-  }
+  AiView _view() => t.view;
 
   Unit? _unit(String id) => UnitPlaces.find(s.state.units, id);
 
