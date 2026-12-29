@@ -2,6 +2,7 @@ export 'combat_session.dart';
 export 'combat_turn.dart';
 export 'settler_pilot.dart';
 export 'agent_session.dart';
+export 'ai_timing.dart';
 export 'player_agent.dart';
 export 'turn_orchestrator.dart';
 export 'rule_based/rule_based_agent.dart';

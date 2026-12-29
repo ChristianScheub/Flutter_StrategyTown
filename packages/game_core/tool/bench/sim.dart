@@ -209,8 +209,8 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
     rec.lines.clear();
   }
   if (mode == Mode.profile) {
-    RuleBasedAgent.measure = true;
-    RuleBasedAgent.timings.clear();
+    AiTiming.measure = true;
+    AiTiming.timings.clear();
     PathFinder.measure = true;
     PathFinder.pathCalls = PathFinder.pathMicros = PathFinder.reachCalls = PathFinder.reachMicros = 0;
     PathFinder.pathNodes = PathFinder.reachNodes = 0;
@@ -288,7 +288,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
   }
   if (mode == Mode.profile) {
     out['modulesMs'] = {
-      for (final e in RuleBasedAgent.timings.entries) e.key: double.parse((e.value / 1000).toStringAsFixed(1)),
+      for (final e in AiTiming.timings.entries) e.key: double.parse((e.value / 1000).toStringAsFixed(1)),
     };
     out['counters'] = {
       'pathCalls': PathFinder.pathCalls,
@@ -304,7 +304,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
       'concealTiles': Perception.concealTiles,
     };
     out['pathMs'] = double.parse(((PathFinder.pathMicros + PathFinder.reachMicros) / 1000).toStringAsFixed(1));
-    RuleBasedAgent.measure = false;
+    AiTiming.measure = false;
     PathFinder.measure = false;
     GameState.measure = false;
     Perception.measure = false;

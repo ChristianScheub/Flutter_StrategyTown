@@ -25,8 +25,8 @@ import '../../rules/research_rules.dart';
 import '../../rules/unit_upgrade_rules.dart';
 import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
+import '../ai_timing.dart';
 import 'ai_memory.dart';
-import 'rule_based_agent.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'covert_module.dart';
@@ -69,16 +69,16 @@ class AirModule {
     CarrierModule(s, plan).run();
     // Before the strikes: what the patrol finds can be attacked in the same turn.
     huntSubmarines();
-    RuleBasedAgent.timed('air.fly.units', () {
+    AiTiming.timed('air.fly.units', () {
       // Every aircraft on a base, the unarmed ones too: each may have to leave a threatened airfield.
       for (final id in [for (final u in AiView(s.state, s.playerId).myUnits) if (AirBases.isBased(u)) u.id]) {
         flyUnit(id);
       }
     });
-    RuleBasedAgent.timed('air.fly.scout', scout);
+    AiTiming.timed('air.fly.scout', scout);
     _paratroopers();
     load();
-    RuleBasedAgent.timed('air.fly.lift', airlift);
+    AiTiming.timed('air.fly.lift', airlift);
   }
 
   // ---- training ---------------------------------------------------------------

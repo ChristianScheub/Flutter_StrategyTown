@@ -161,7 +161,7 @@ void main(List<String> args) {
   }
 
   TurnOrchestrator.verbose = false;
-  RuleBasedAgent.measure = true;
+  AiTiming.measure = true;
   PathFinder.measure = true;
   GameEventLog.enabled = true;
   GameEventLog.echo = false;
@@ -490,8 +490,8 @@ void main(List<String> args) {
   print('air in $gamesWithAir games (max $maxPlanes), sea in $gamesWithSea (max $maxShips), '
       'paratroopers max $maxParas, boardings $boardings, landings $landings');
   print('round time ms: median ${pct(0.5).toStringAsFixed(0)}, p90 ${pct(0.9).toStringAsFixed(0)}, max ${pct(1).toStringAsFixed(0)}');
-  final total = RuleBasedAgent.timings.values.fold(0, (a, b) => a + b);
-  print('AI time by part: ${(RuleBasedAgent.timings.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key} ${(100 * e.value / (total == 0 ? 1 : total)).round()}%').join(', ')}  (all AI turns: ${(total / 1000000).toStringAsFixed(1)} s of ${(roundMs.fold(0.0, (a, b) => a + b) / 1000).toStringAsFixed(1)} s in all rounds)');
+  final total = AiTiming.timings.values.fold(0, (a, b) => a + b);
+  print('AI time by part: ${(AiTiming.timings.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key} ${(100 * e.value / (total == 0 ? 1 : total)).round()}%').join(', ')}  (all AI turns: ${(total / 1000000).toStringAsFixed(1)} s of ${(roundMs.fold(0.0, (a, b) => a + b) / 1000).toStringAsFixed(1)} s in all rounds)');
   print('path searches: ${PathFinder.pathCalls} calls, ${(PathFinder.pathMicros / 1000000).toStringAsFixed(1)} s; reach searches: ${PathFinder.reachCalls} calls, ${(PathFinder.reachMicros / 1000000).toStringAsFixed(1)} s');
   if (doctrineUse.isNotEmpty) {
     final list = doctrineUse.entries.toList()..sort((a, b) => a.key.compareTo(b.key));

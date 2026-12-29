@@ -20,7 +20,7 @@ void main() {
     final level = AiDifficulty.byName(levels[i]) ?? AiDifficulty.easy;
     notifier.setAiPlayerProfile(ids[i], level.profile);
   }
-  RuleBasedAgent.measure = true;
+  AiTiming.measure = true;
   final w = Stopwatch()..start();
   for (var t = 0; t < 110; t++) {
     if (c.read(gameStateProvider).isGameOver) break;
@@ -28,9 +28,9 @@ void main() {
     if (t >= 100) print('round ${t + 1}: ${w.elapsedMilliseconds} ms total so far');
   }
   final s = c.read(gameStateProvider);
-  final names = RuleBasedAgent.timings.keys.toList()..sort((a, b) => RuleBasedAgent.timings[b]!.compareTo(RuleBasedAgent.timings[a]!));
+  final names = AiTiming.timings.keys.toList()..sort((a, b) => AiTiming.timings[b]!.compareTo(AiTiming.timings[a]!));
   for (final n in names) {
-    print('  ${n.padRight(12)} ${(RuleBasedAgent.timings[n]! / 1000).round()} ms');
+    print('  ${n.padRight(12)} ${(AiTiming.timings[n]! / 1000).round()} ms');
   }
   print('units ${s.units.length} buildings ${s.buildings.length} checksum ${GameRecorder.checksum(s)} total ${w.elapsedMilliseconds} ms');
 }
