@@ -1,5 +1,6 @@
 import 'package:game_core/ai_support.dart';
 import '../actions/march.dart';
+import '../session/ai_directive.dart';
 import '../session/player_agent.dart';
 
 /// The one place that turns a seat role of a mission into its behaviour. Scripted agents keep no memory, so a loaded
@@ -18,7 +19,7 @@ final class ScriptedAgent implements PlayerAgent {
   static GameState _real(PlayerSession session) => session.real;
 
   @override
-  void playTurn(PlayerSession session) {
+  void playTurn(PlayerSession session, AiDirective directive) {
     // The orders are read once, so the units of a side do not change their minds in the middle of its turn.
     final orders = OrderRules.of(session.real, session.playerId);
     final fighters = _fighters(session);

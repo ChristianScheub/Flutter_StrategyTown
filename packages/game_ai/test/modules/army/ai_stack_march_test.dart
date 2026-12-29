@@ -31,7 +31,7 @@ List<Position> afterOneTurn() {
   );
   state = state.copyWith(diplomacy: state.diplomacy.withRelation('a', 'b', Relation(DiplomaticStatus.war, since: 1)));
   final session = PlayerSession(state, 'a');
-  RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session);
+  RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session, AiDirective.free);
   return [
     for (final u in session.real.units)
       if (u.ownerID == 'a' && u.type == UnitType.soldierTroop) u.position,

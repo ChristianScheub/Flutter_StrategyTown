@@ -396,7 +396,7 @@ void main() {
       final s = world();
       for (final (level, expected) in [(AiDifficulty.hardRules, 1), (AiDifficulty.medium, 0), (AiDifficulty.easy, 0)]) {
         final session = PlayerSession(s, me);
-        RuleBasedAgent(profile: level.profile).playTurn(session);
+        RuleBasedAgent(profile: level.profile).playTurn(session, AiDirective.free);
         expect(hacks(session), expected, reason: level.name);
       }
     });

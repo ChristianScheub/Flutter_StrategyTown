@@ -260,7 +260,7 @@ void main() {
       final agent = ErraticAgent(_Wait(), Random(3), 0)
         ..raidLeft = 1
         ..raidOn = 'player';
-      agent.playTurn(session);
+      agent.playTurn(session, AiDirective.free);
       expect(
           session.real.units.single.position
               .manhattanDistance(fighter.position),
@@ -282,7 +282,7 @@ void main() {
       final agent = RuleBasedAgent(profile: AiDifficulty.hardRules.profile);
       agent.memory.builders.add(worker.id);
       agent.memory.buildSites[worker.id] = pos(-2, 0);
-      agent.playTurn(session);
+      agent.playTurn(session, AiDirective.free);
       final after = session.real.units.firstWhere((u) => u.id == worker.id);
       expect(after.position, pos(-17 + worker.actionsLeft * stride, 0));
       expect(after.actionsLeft, 0);
@@ -294,5 +294,5 @@ void main() {
 
 class _Wait implements PlayerAgent {
   @override
-  void playTurn(PlayerSession session) {}
+  void playTurn(PlayerSession session, AiDirective directive) {}
 }

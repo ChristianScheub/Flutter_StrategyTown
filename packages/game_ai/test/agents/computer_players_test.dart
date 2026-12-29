@@ -9,7 +9,7 @@ final class _Broken implements PlayerAgent {
   final List<String> asked;
 
   @override
-  void playTurn(PlayerSession session) {
+  void playTurn(PlayerSession session, AiDirective directive) {
     asked.add(session.playerId);
     throw StateError('broken');
   }

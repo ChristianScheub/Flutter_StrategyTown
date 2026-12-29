@@ -1,3 +1,4 @@
+import '../../session/ai_directive.dart';
 import 'package:game_core/ai_support.dart';
 import '../../session/player_agent.dart';
 import '../../dials/ai_profile.dart';
@@ -47,7 +48,7 @@ class NeuralAgent implements PlayerAgent {
   Mlp? _netFor(String player) => network ?? neuralPlayers[player] ?? neuralOverride ?? savedHardNetwork;
 
   @override
-  void playTurn(PlayerSession session) {
+  void playTurn(PlayerSession session, AiDirective directive) {
     final net = _netFor(session.playerId);
     final state = session.state;
     final external = externalKnobs[session.playerId];
@@ -60,7 +61,7 @@ class NeuralAgent implements PlayerAgent {
     // With doctrines the dials come on top of the doctrine's; without, they are the dials.
     inner.dialOffset = lastKnobs;
     inner.knobs = lastKnobs;
-    inner.playTurn(session);
+    inner.playTurn(session, directive);
   }
 
   /// The dials the network sets in [state] for [player].

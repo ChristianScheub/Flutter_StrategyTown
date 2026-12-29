@@ -46,7 +46,7 @@ GameState world({Unit? lookout, List<Unit> units = const [], List<Building> citi
 /// One turn of 'ai_player': whom [who] struck and where it stands then.
 (List<Position>, Position) play(GameState start, AiProfile profile, {String who = 'lookout'}) {
   final session = _Watched(start, me);
-  RuleBasedAgent(profile: profile).playTurn(session);
+  RuleBasedAgent(profile: profile).playTurn(session, AiDirective.free);
   return (
     [for (final a in session.attacks) if (a.unitId == who) a.target],
     session.real.units.firstWhere((u) => u.id == who).position,

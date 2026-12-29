@@ -2,6 +2,8 @@ import 'package:game_core/ai_support.dart';
 import 'dart:math';
 
 import 'erratic_agent.dart';
+import '../orders/directed_turn.dart';
+import '../orders/directive_reader.dart';
 import '../orders/scripted_agents.dart';
 import '../session/player_agent.dart';
 import '../dials/ai_difficulty.dart';
@@ -150,16 +152,16 @@ class CentralPlayers implements ComputerPlayers {
     final dials = _dials(state, playerId, setting);
     final was = _agentDials[playerId];
     if (was != null && (!was.sameDials(dials) || was.fixedDoctrine != dials.fixedDoctrine)) _agents.remove(playerId);
-    // A scripted side of a mission has no memory: it is not kept among the agents.
+    // A scripted side of a mission has no memory: it is not kept among the agents. A directed one plays like any other.
     final role = state.scenario?.seats[playerId];
     try {
-      (role != null
-              ? scriptedAgentFor(role)
-              : _agents.putIfAbsent(playerId, () {
-                  _agentDials[playerId] = dials;
-                  return _agentFactory(playerId, dials);
-                }))
-          .playTurn(session);
+      final agent = role != null && role != SeatRole.directed
+          ? scriptedAgentFor(role)
+          : _agents.putIfAbsent(playerId, () {
+              _agentDials[playerId] = dials;
+              return _agentFactory(playerId, dials);
+            });
+      DirectedTurn.play(agent, session, DirectiveReader.of(state, playerId));
     } finally {
       if (verbose) _log(session, _agents[playerId]);
     }

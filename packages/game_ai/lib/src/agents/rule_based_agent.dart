@@ -1,6 +1,5 @@
 import '../modules/economy/capital_module.dart';
 import '../modules/economy/surplus_upgrade_module.dart';
-import '../session/combat_session.dart';
 import '../session/turn_context.dart';
 import '../session/ai_directive.dart';
 import '../session/turn_step.dart';
@@ -67,14 +66,14 @@ class RuleBasedAgent implements PlayerAgent {
   AiPhase lastPhase = AiPhase.found;
 
   @override
-  void playTurn(PlayerSession session) {
+  void playTurn(PlayerSession session, AiDirective directive) {
     // Old lists of the turns before are not held on to.
     AiView.forgetLists();
     // Routes are remembered for this turn only.
     PathFinder.clearMemo();
     PathFinder.memoize = true;
     try {
-      _playTurn(session);
+      _playTurn(session, directive);
     } finally {
       session.allowsPurchase = null;
       PathFinder.memoize = false;
@@ -82,10 +81,7 @@ class RuleBasedAgent implements PlayerAgent {
     }
   }
 
-  void _playTurn(PlayerSession session) {
-    final directive = session is CombatSession
-        ? AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly)
-        : AiDirective.free;
+  void _playTurn(PlayerSession session, AiDirective directive) {
     _memory.forgetMissing(session.state.units);
     AiView.visionBonus[session.playerId] = directive.headStart ? profile.handicap.visionBonus : 0;
     // Everything the modules of this turn work with.

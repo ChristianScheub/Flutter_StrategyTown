@@ -77,7 +77,7 @@ Watched play(GameState start, AiProfile profile, {int rounds = 1}) {
   late Watched turn;
   for (var i = 0; i < rounds; i++) {
     turn = Watched(state, me);
-    agent.playTurn(turn);
+    agent.playTurn(turn, AiDirective.free);
     state = turn.real.copyWith(
       turn: turn.real.turn + 1,
       units: [for (final u in turn.real.units) u.ownerID == me ? u.copyWith(actionsLeft: u.maxActions) : u],

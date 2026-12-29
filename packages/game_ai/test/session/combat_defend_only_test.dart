@@ -48,7 +48,7 @@ GameState world({List<Unit> units = const [], List<Building> buildings = const [
     }
     return result;
   }, const {}, defendOnly: defendOnly);
-  RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session);
+  RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session, AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly));
   return (state: live, orders: orders);
 }
 

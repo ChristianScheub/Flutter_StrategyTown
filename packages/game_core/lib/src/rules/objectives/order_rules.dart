@@ -28,11 +28,7 @@ abstract final class OrderRules {
         if (o.side == side && !ended(o) && (o.when?.holds(view) ?? true)) o,
     ];
     // What a unit no order applies to does.
-    final Behaviour? rest = brief == null
-        ? null
-        : brief.quietRounds > 0 && !progress.fired.contains(ImpliedTriggers.quiet(side!))
-            ? const Stand(holdFire: true)
-            : brief.otherwise;
+    final rest = brief == null ? null : otherwiseOf(state, playerId);
     if (active.isEmpty && (rest == null || rest is Free)) return const {};
     final members = [
       for (final o in active) o.groups == null ? null : {for (final g in o.groups!) ...?progress.tags[g]},
@@ -51,6 +47,20 @@ abstract final class OrderRules {
       if (behaviour != null && behaviour is! Free) result[u.id] = behaviour;
     }
     return result;
+  }
+
+  /// What a unit of [playerId] does that no order applies to: on a side with a [SideBrief], it stands and holds its
+  /// fire while the quiet start lasts and does what the brief says after it; else [Free].
+  static Behaviour otherwiseOf(GameState state, String playerId) {
+    final scenario = state.scenario;
+    final progress = scenario?.objectives;
+    if (progress == null) return const Free();
+    final side = scenario!.factionOf[playerId];
+    final brief = ObjectiveLibrary.of(scenario.id).briefs[side];
+    if (brief == null) return const Free();
+    return brief.quietRounds > 0 && !progress.fired.contains(ImpliedTriggers.quiet(side!))
+        ? const Stand(holdFire: true)
+        : brief.otherwise;
   }
 
   /// The unit a [Protect] of [group] stays with, for the unit [unitId] of [playerId]: the first living unit of the

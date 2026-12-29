@@ -78,11 +78,11 @@ void main() {
       live = result.state;
       return result;
     }, {});
-    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session);
+    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session, AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly));
     expect(AiView.visionBonus[me], 0);
     expect(session.accepted.containsKey('trainUnit'), isFalse);
     final full = Recording(game, me);
-    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(full);
+    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(full, AiDirective.free);
     expect(full.issued.whereType<TrainUnit>(), isNotEmpty);
   });
 

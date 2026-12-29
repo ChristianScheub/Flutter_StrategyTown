@@ -1,6 +1,7 @@
 import 'package:game_core/ai_support.dart';
 import 'dart:math';
 
+import '../session/ai_directive.dart';
 import '../session/player_agent.dart';
 import '../perception/ai_view.dart';
 
@@ -26,7 +27,7 @@ class ErraticAgent implements PlayerAgent {
   bool _chance(double p) => rng.nextDouble() < p * noise;
 
   @override
-  void playTurn(PlayerSession s) {
+  void playTurn(PlayerSession s, AiDirective directive) {
     final me = s.playerId;
     final others = [for (final id in s.state.activePlayerIds) if (id != me) id];
     if (others.isNotEmpty && s.state.turn >= 15) {
@@ -47,7 +48,7 @@ class ErraticAgent implements PlayerAgent {
         s.issue(DeclareWar(me, other));
       }
     }
-    inner.playTurn(s);
+    inner.playTurn(s, directive);
     final v = AiView(s.state, me);
     if (raidLeft > 0) {
       raidLeft--;

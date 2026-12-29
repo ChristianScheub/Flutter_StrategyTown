@@ -1,4 +1,6 @@
 import 'package:game_core/ai_support.dart';
+import '../orders/directed_turn.dart';
+import '../session/ai_directive.dart';
 import '../session/combat_session.dart';
 import '../dials/ai_difficulty.dart';
 import 'rule_based_agent.dart';
@@ -26,6 +28,6 @@ CombatSession playCombatTurn(
     }
   }
   final session = CombatSession(state, playerId, dispatch, reserved, defendOnly: defendOnly);
-  agent.playTurn(session);
+  DirectedTurn.play(agent, session, AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly));
   return session;
 }

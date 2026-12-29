@@ -60,7 +60,7 @@ void main() {
       var s = world(gap: 20, turn: 12);
       final session = PlayerSession(s, 'a');
       final agent = RuleBasedAgent(profile: AiDifficulty.medium.profile);
-      agent.playTurn(session);
+      agent.playTurn(session, AiDirective.free);
       expect(agent.memory.doctrine, Doctrine.rusher);
       expect(agent.memory.knobs.eagerness, StrategyKnobs.rusher.eagerness);
     });

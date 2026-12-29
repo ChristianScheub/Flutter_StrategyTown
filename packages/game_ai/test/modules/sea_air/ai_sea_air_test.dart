@@ -283,7 +283,7 @@ void main() {
       // The only city is gone.
       s = s.copyWith(buildings: s.buildings.where((b) => !(b.type == BuildingType.cityCenter && b.ownerID == me)).toList());
       final session = PlayerSession(s, me);
-      expect(() => RuleBasedAgent(profile: AiDifficulty.easy.profile).playTurn(session), returnsNormally);
+      expect(() => RuleBasedAgent(profile: AiDifficulty.easy.profile).playTurn(session, AiDirective.free), returnsNormally);
       expect(() => FleetModule(TurnContext.forPlan(session, AiMemory(), planOf(s))).run(), returnsNormally);
       expect(() => AirModule(TurnContext.forPlan(session, AiMemory(), planOf(s))).train(), returnsNormally);
     });

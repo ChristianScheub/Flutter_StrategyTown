@@ -46,7 +46,7 @@ void main() {
     ];
     final agent = RuleBasedAgent(profile: AiDifficulty.hardRules.profile);
     final session = _PurchaseProbe(state, requests);
-    agent.playTurn(session);
+    agent.playTurn(session, AiDirective.free);
     expect(agent.lastPhase, isNot(AiPhase.defend));
     expect(session.decisions, List.filled(requests.length, false));
     expect(session.allowsPurchase, isNull);
