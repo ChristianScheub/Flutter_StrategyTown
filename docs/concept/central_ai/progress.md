@@ -17,8 +17,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | Test library (after 3B, a pull request of its own, #904), merged as 32ac99fb2: no test imports another; the tests about the computer players lie in `packages/game_ai/test` |
 | | 5a to 5d: the order rules, the engagement and the march as actions, the lock at the session, the directive, the executor of the orders, the directed side. On the branch of pull request 4; no mission uses them |
 | | The second independent review of 4, 5b and 5d is worked off: ten points, all dealt with (D-53 to D-55, the fixes of the order path, two as text only) |
-| **In work** | 6 the pilot missions |
-| **Next** | the chapters (pull requests 6 and 7) |
+| | 6 the pilot missions (#905): The Persian Gates, Prague, Vimy Ridge; the cookbook (concept 6.10) |
+| **In work** | 7 the chapters (pull requests 6 and 7) |
+| **Next** | 8 the overall acceptance and the end of the script AI |
 | **Open decision** | none |
 
 ## Pull requests
@@ -32,7 +33,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 3 | The move | merged | [#902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902) | 104205e56 |
 | 3B | Architecture inside | merged | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | cbb388d4e |
 | 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
-| 5 | Pilots | in work, branch `claude/central-ai-5-pilots` | | |
+| 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | |
 | 6 | Chapters, first half | – | | |
 | 7 | Chapters, second half | – | | |
 | 8 | The end | – | | |
@@ -43,13 +44,13 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
-| 2026-12-29 | 6, the cookbook (concept 6.10, commit 119a06a) and N-03: computer turns of the three pilots, dart2js -O4 (the compiler of the web build; the game without its screens) in Chromium, CPU slowed 4 times. Longest round before → after: `alexander_05` 6 → 18 ms, `frederick_06` 35 → 60 ms, `foch_05` 66 → 82 ms; limit 3,000 ms (A) | 119a06a | text only | open |
+| 2026-12-29 | 6, the cookbook (concept 6.10, commit 119a06a) and N-03: computer turns of the three pilots, dart2js -O4 (the compiler of the web build; the game without its screens) in Chromium, CPU slowed 4 times. Longest round before → after: `alexander_05` 6 → 18 ms, `frederick_06` 35 → 60 ms, `foch_05` 66 → 82 ms; limit 3,000 ms (A) | 119a06a | text only | coordinator: no open point |
 | 2026-12-29 | 6, `analysis/allies.md` checked against the cookbook: the rules fit; what the pilots add for an ally is written down. Diplomacy window in a directed mission (Q-05): pictures in `docs/pr-screenshots/central_ai/`, proposal with the UX expert (B) | 7c1db1b85 | text only | open |
-| 2026-12-29 | 6, Prague, review: army and reserve hold until hit and are free then (no `sally`); the wing keeps `sally(..., fromStart: true)`, a new switch of the helper (dropping its `when` for all sides would change the unconverted `frederick_01` and `_10`). Changed tests in `standing_struck_test.dart`: the two Prague cases of army and reserve now name the triggers `until:armyStands`/`until:reserveStands`; 'a group that has sallied goes back to its post' now uses the wing instead of the reserve (A) | a83ad51 | game-scenarios (all) green; numbers of Prague as in the line above | coordinator |
+| 2026-12-29 | 6, Prague, review: army and reserve hold until hit and are free then (no `sally`); the wing keeps `sally(..., fromStart: true)`, a new switch of the helper (dropping its `when` for all sides would change the unconverted `frederick_01` and `_10`). Changed tests in `standing_struck_test.dart`: the two Prague cases of army and reserve now name the triggers `until:armyStands`/`until:reserveStands`; 'a group that has sallied goes back to its post' now uses the wing instead of the reserve (A) | a83ad51 | game-scenarios (all) green; numbers of Prague as in the line above | coordinator: no open point |
 | 2026-12-29 | 6, checks over all missions for directed sides (`order_checks.dart`): ships are sent to water only, no missile under an order; `directed_save_test.dart`: a directed mission saved in any round and loaded tells every side the same. Ids, implied triggers, level and economy stock came with 5a (B) | 56ca5c336 | game-scenarios, architecture green; no game changes | coordinator: no open point |
 | 2026-12-29 | 6, Vimy Ridge: `line` and `battery` are directed garrisons (`otherwise: Stand()`), `reserve` is directed with `quietRounds: 0` and `otherwise: Assault()`; the order for guns without cover stays. Two plan-less plays (commander behind) won with the new target choice: the raid brings 4 more dragoons, the train 1 more. No test, no text changed (B) | 5989f7bb9 | game-scenarios (all), architecture green; determinism differs in `missions` for `foch_05` only. Model solution 3 stars, round 32, 12 losses (before: round 32, 11); blunt and idle never win; turns beside an enemy without an attack 1 (6); units that never acted 5 (6) | coordinator: no open point |
-| 2026-12-29 | 6, Prague: four directed sides, orders kept, `sally` stays with a plain `Hold` after it (`Hold` with a leash does not replace it, concept 6.2.5); 3 cannons and 4 musketeers more for the player; new model solution (stand at the ponds in the first stage), the only changed test file `test/support/solutions_frederick.dart`; no text changed (A) | 7d7d21f | game-scenarios (all), architecture green; determinism differs in `missions` for `frederick_06` only. Model solution 3 stars, round 22, 12 losses (before: round 19, 11); blunt 1 star (before 3); idle never wins | open |
-| 2026-12-29 | 6, The Persian Gates: `gates` is one directed side with `otherwise: Stand()`, no order; no test changed, no text changed (A) | 0765faa | game-scenarios (all), architecture green; determinism differs in `missions` for `alexander_05` only. Model solution 3 stars, round 20, 2 losses (before: round 20, 1); blunt 3 stars (before 3); idle never wins; units that never acted 4 (4) | open |
+| 2026-12-29 | 6, Prague: four directed sides, orders kept, `sally` stays with a plain `Hold` after it (`Hold` with a leash does not replace it, concept 6.2.5); 3 cannons and 4 musketeers more for the player; new model solution (stand at the ponds in the first stage), the only changed test file `test/support/solutions_frederick.dart`; no text changed (A) | 7d7d21f | game-scenarios (all), architecture green; determinism differs in `missions` for `frederick_06` only. Model solution 3 stars, round 22, 12 losses (before: round 19, 11); blunt 1 star (before 3); idle never wins | coordinator: no open point |
+| 2026-12-29 | 6, The Persian Gates: `gates` is one directed side with `otherwise: Stand()`, no order; no test changed, no text changed (A) | 0765faa | game-scenarios (all), architecture green; determinism differs in `missions` for `alexander_05` only. Model solution 3 stars, round 20, 2 losses (before: round 20, 1); blunt 3 stars (before 3); idle never wins; units that never acted 4 (4) | coordinator: no open point |
 | 2026-12-29 | 6, start of the pilot pull request: this log | (this commit) | text only | – |
 | 2026-12-29 | 4, the end: the whole branch with all fixes of both reviews | 294dc9514 | determinism identical to 8e4f6945 (123 games); speed `--no-slower 15` against 8e4f6945: +2.1 % (measured on 08e742001, the same code); architecture, game-core, game-ai, game-scenarios green | coordinator: no open point |
 | 2026-12-29 | 4, second review, the order path: an ordered ranged unit shoots a building in breach, gas picks no building it may not attack (free game too), a unit that dies on its way, walls beside the road (D-55); the trial of 21.1 with the finished code (A) | 6b7676bbb, 6047019ab, 08e742001; trial up to 294dc9514 | as the line above | coordinator: no open point |
@@ -97,3 +98,9 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - Places where missions of today differ from history (invented landings, commanders who can die although they got away, and so on) are listed at the end of
   [`history_of_missions.md`](analysis/history_of_missions.md). The rebuild leaves them as they are; whether to change them is the owner's choice.
 - "Full" now keeps the chosen level after a load and after a change of the difficulty for all enemies; before, it fell back to the default without a word (2c).
+- **A free wing under fire stands and takes it on Medium** (seen at Prague, `frederick_06`; not new, the free game plays so): a single unit does not walk into
+  the reach of a stronger group (`_guard`, `safeAdvance`), and only a level with full tactics gets out of the way (`_evadeAll`). Situation: the Austrian
+  wing free from round 10, eight cannons of the player firing from four tiles; the musketeer at (22,15) and the cannon at (22,6) stay at x=22 until they
+  fall. The wing of the mission keeps `sally` and charges. Not changed.
+- **Pieces changed in the pilots:** Prague (`frederick_06`): the player has 3 cannons and 4 musketeers more, and the model solution is new. Vimy Ridge
+  (`foch_05`): the raid brings 4 more dragoons and the train 1 more.

@@ -595,13 +595,16 @@ In all three the idle player never wins, and no text changed.
 directed('gates', 'Persian defenders', [...], otherwise: const Stand()),
 ```
 
-**Field army that only has to react:** holds until it is hit, then decides for itself as in the free game.
+**Field army** (in the open): take the first of these that fits.
+
+1. **History does not make it wait:** no order. It has the quiet start and is free afterwards.
+2. **It stands until it is hit:** `Hold` until then, free afterwards. The computer player decides as in the free game.
 
 ```dart
 Order('army', Hold(post), groups: {'army'}, id: 'armyStands', until: GroupStruck({'army'})),
 ```
 
-**Field army whose story promises a counter-charge** (or whose model solution needs it to come on):
+3. **A text promises a counter-charge, the model solution needs it to come on, or the free group lets itself be shot:** `sally`.
 
 ```dart
 Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), []),
@@ -609,6 +612,10 @@ Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), []),
 ```
 
 `fromStart` belongs to every `sally` of a directed side: without it the group goes free after the quiet start. It is off for scripted sides, which would march to the post (`frederick_01` and `_10` play differently with it).
+
+4. **`Hold` with a leash** only as an exception: where a group must never leave its place and the player has no weapon that reaches past the leash.
+
+An ally of the player follows the same rules; what the pilots add for allies is in [`analysis/allies.md`](analysis/allies.md).
 
 **Ally who opens the battle:** orders from round 1 (`Advance` to where it has to be, `Protect` for the column round the commander). Ordered units fight with central target choice on the way.
 
@@ -1954,7 +1961,7 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 3 The move | 3b, 3c | all | – | **done** ([902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902)) |
 | 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | **done** ([903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903)) |
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | **done** ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
-| 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
+| 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | **done** ([905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905)) |
 | 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | open |
 | 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
 | 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | open |
