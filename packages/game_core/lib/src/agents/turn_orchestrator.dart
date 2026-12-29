@@ -82,7 +82,15 @@ class TurnOrchestrator implements ComputerPlayers {
   /// Changes the dials of players without a level. Who is there keeps its memory unless its dials differ now.
   void setDefaultProfile(AiProfile profile) {
     _profile = profile;
-    dialsOverride.clear();
+    dialsOverride.keys.toList().forEach(forgetDials);
+  }
+
+  /// [playerId] plays what the engine names again. Its agent goes with the hand-made dials: they may differ in ways
+  /// [AiProfile.sameDials] does not see.
+  void forgetDials(String playerId) {
+    if (dialsOverride.remove(playerId) == null) return;
+    _agents.remove(playerId);
+    _agentDials.remove(playerId);
   }
 
   /// Gives one AI player hand-made dials.

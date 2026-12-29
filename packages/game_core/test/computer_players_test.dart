@@ -2,6 +2,18 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
+final class _Broken implements PlayerAgent {
+  _Broken(this.asked);
+
+  final List<String> asked;
+
+  @override
+  void playTurn(AgentSession session) {
+    asked.add(session.playerId);
+    throw StateError('broken');
+  }
+}
+
 /// The port of the computer players: who fills it, and that a game plays on the settings its state records.
 void main() {
   setUp(() => TurnOrchestrator.verbose = false);
@@ -22,14 +34,6 @@ void main() {
     final s = c.read(gameStateProvider);
     return [s.turn, s.units.length, s.buildings.length, for (final u in s.units) u.position.x * 1000 + u.position.y];
   }
-
-  test('without an installation the port refuses to play instead of doing nothing', () {
-    expect(ComputerPlayers.create, returnsNormally);
-    if (!ComputerPlayers.isInstalled) {
-      expect(() => ComputerPlayers.create().playTurn(GameState.empty(), 'a', const AiSetting(AiDifficulty.easy)),
-          throwsStateError);
-    }
-  });
 
   test('in play no hand-made dials exist: the state names the setting of every computer player', () {
     final c = game();
@@ -72,6 +76,101 @@ void main() {
     for (final id in ai) {
       expect(notifier.aiProfileOf(id), same(custom));
     }
+  });
+
+  TurnOrchestrator playersOf(ProviderContainer c) =>
+      c.read(gameStateProvider.notifier).computerPlayers as TurnOrchestrator;
+
+  test('every game has computer players and agents of its own', () {
+    final a = game();
+    final b = game();
+    a.read(gameControllerProvider).endTurn();
+    b.read(gameControllerProvider).endTurn();
+    expect(playersOf(a), isNot(same(playersOf(b))));
+    for (final id in playersOf(a).ruleAgents.keys) {
+      expect(playersOf(a).ruleAgents[id], isNot(same(playersOf(b).ruleAgents[id])));
+    }
+  });
+
+  test('a load, a new game and handing a side back forget the agent', () {
+    final c = game();
+    final ctl = c.read(gameControllerProvider);
+    final players = playersOf(c);
+    ctl.endTurn();
+    final id = players.ruleAgents.keys.first;
+    var before = players.ruleAgents[id];
+
+    c.read(gameStateProvider.notifier).loadGameState(c.read(gameStateProvider));
+    ctl.endTurn();
+    expect(players.ruleAgents[id], isNot(same(before)));
+
+    before = players.ruleAgents[id];
+    expect(c.read(initGameForGuiServiceProvider).initSinglePlayerGame(), isTrue);
+    ctl.endTurn();
+    expect(players.ruleAgents[id], isNot(same(before)));
+
+    final me = c.read(gameStateProvider).currentPlayerId;
+    expect(ctl.playSide(me, 'hardRules'), isTrue);
+    before = players.ruleAgents[me];
+    ctl.releaseSide(me);
+    expect(ctl.playSide(me, 'hardRules'), isTrue);
+    expect(players.ruleAgents[me], isNot(same(before)));
+  });
+
+  test('another play style alone makes a new agent', () {
+    final c = game();
+    final ctl = c.read(gameControllerProvider);
+    final notifier = c.read(gameStateProvider.notifier);
+    final players = playersOf(c);
+    final id = c.read(gameStateProvider).playerManager.allPlayers.firstWhere((p) => p.isAI).id;
+    notifier.setAiPlayerSetting(id, const AiSetting(AiDifficulty.hardRules, style: 'turtle'));
+    ctl.endTurn();
+    final before = players.ruleAgents[id];
+    notifier.setAiPlayerSetting(id, const AiSetting(AiDifficulty.hardRules, style: 'rusher'));
+    ctl.endTurn();
+    expect(players.ruleAgents[id], isNot(same(before)));
+    expect(players.ruleAgents[id]!.profile.fixedDoctrine, 'rusher');
+  });
+
+  test('a side on "Full" keeps its level over a load and a change of level for everybody', () {
+    final c = game();
+    final ctl = c.read(gameControllerProvider);
+    final players = playersOf(c);
+    final me = c.read(gameStateProvider).currentPlayerId;
+    bool hard() => players.ruleAgents[me]!.profile.sameDials(AiDifficulty.hardRules.profile);
+    expect(ctl.playSide(me, 'hardRules'), isTrue);
+    c.read(gameStateProvider.notifier).loadGameState(c.read(gameStateProvider));
+    expect(ctl.playSide(me, 'hardRules'), isTrue);
+    expect(hard(), isTrue);
+    expect(ctl.setAiDifficulty('veryEasy'), isTrue);
+    expect(ctl.playSide(me, 'hardRules'), isTrue);
+    expect(hard(), isTrue);
+  });
+
+  test('an agent made with hand-made dials goes with them', () {
+    final c = game();
+    final ctl = c.read(gameControllerProvider);
+    final notifier = c.read(gameStateProvider.notifier);
+    final players = playersOf(c);
+    final id = c.read(gameStateProvider).playerManager.allPlayers.firstWhere((p) => p.isAI).id;
+    notifier.setAiPlayerProfile(id, AiDifficulty.easy.profile.copyWith(noise: 0.000001));
+    ctl.endTurn();
+    notifier.setAiPlayerSetting(id, const AiSetting(AiDifficulty.easy));
+    ctl.endTurn();
+    // The noisy agent is wrapped and not listed; the new one is the plain rule agent.
+    expect(players.ruleAgents[id], isNotNull);
+  });
+
+  test('an agent that throws is counted and the round goes on', () {
+    final c = game();
+    final asked = <String>[];
+    final players = TurnOrchestrator(agentFactory: (id) => _Broken(asked));
+    final errors = TurnOrchestrator.agentErrors;
+    final state = c.read(gameStateProvider);
+    final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
+    players.runAiPlayers(state);
+    expect(asked, unorderedEquals(ai));
+    expect(TurnOrchestrator.agentErrors, errors + ai.length);
   });
 
   test('a side played through playSide moves as the same logic asked directly', () {

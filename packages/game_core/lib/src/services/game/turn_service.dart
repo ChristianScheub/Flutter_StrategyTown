@@ -5,6 +5,7 @@ import 'package:game_core/src/models/ai/ai_difficulty.dart';
 import 'package:game_core/src/models/ai/ai_setting.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/ports/computer_players.dart';
+import 'package:game_core/src/ports/missing_computer_players.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/services/game/default_players.dart';
 import 'package:game_core/src/services/game/selection.dart';
@@ -15,13 +16,27 @@ import 'package:game_core/src/services/game/selection.dart';
 class TurnService extends BaseGameService {
   TurnService(super.notifier);
 
-  /// The computer players of this game, made when they are first needed.
-  late final ComputerPlayers computerPlayers = createComputerPlayers();
+  ComputerPlayers? _players;
 
-  /// What the tools ask of them; null when somebody else fills the port.
+  /// The computer players of this game, made when one first has to move or is told something. The stand-in for a
+  /// missing installation is not kept, so that a later one still counts.
+  ComputerPlayers get computerPlayers {
+    final kept = _players;
+    if (kept != null) return kept;
+    final made = createComputerPlayers();
+    if (made is! MissingComputerPlayers) _players = made;
+    return made;
+  }
+
+  /// What the tools ask of them; null when there are none yet or somebody else fills the port. Asking makes none.
   TurnOrchestrator? get _central {
-    final players = computerPlayers;
+    final players = _players;
     return players is TurnOrchestrator ? players : null;
+  }
+
+  TurnOrchestrator? _made() {
+    computerPlayers;
+    return _central;
   }
 
   /// The level and style of computer players whose seat has none; not saved.
@@ -37,7 +52,7 @@ class TurnService extends BaseGameService {
 
   void setAiProfile(AiProfile profile) {
     defaultSetting = profile.setting;
-    _central?.setProfile(profile);
+    _made()?.setProfile(profile);
   }
 
   /// The default setting from now on. A computer player is made anew only if its level or style differ then.
@@ -47,13 +62,17 @@ class TurnService extends BaseGameService {
   }
 
   /// [playerId] plays what the state records for it again, whatever dials a tool had given it.
-  void forgetDials(String playerId) => _central?.dialsOverride.remove(playerId);
+  void forgetDials(String playerId) => _central?.forgetDials(playerId);
 
-  AiProfile aiProfileOf(String playerId) => _central?.profileOf(state, playerId) ?? defaultSetting.profile;
-  void setAiPlayerProfile(String playerId, AiProfile profile) => _central?.setPlayerProfile(playerId, profile);
+  /// The dials [playerId] plays with; without computer players of our own, those of the level the state records.
+  AiProfile aiProfileOf(String playerId) =>
+      _central?.profileOf(state, playerId) ??
+      (AiSetting.resolve(state.aiLevels[playerId], style: state.aiStyles[playerId]) ?? defaultSetting).profile;
+
+  void setAiPlayerProfile(String playerId, AiProfile profile) => _made()?.setPlayerProfile(playerId, profile);
 
   /// Forget agent memory (new game or loaded game).
-  void reset() => computerPlayers.reset();
+  void reset() => _players?.reset();
 
   /// A computer player of [setting] plays the side of [playerId] for this round's
   /// turn (a human who handed over their side). Changes the state like any turn.
