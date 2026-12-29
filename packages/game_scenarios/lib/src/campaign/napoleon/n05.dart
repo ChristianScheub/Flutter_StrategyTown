@@ -101,6 +101,8 @@ final napoleonAusterlitz = mission(
     orders: const [
       Order('allies', Assault(), groups: {_guard}, when: AllOf([Fired('headquartersStruck'), Units(area: Area(35, 3, 45, 17))])),
       Order('allies', Protect(_general), groups: {_guard}),
+      // Davout comes up behind the right wing and holds its ground.
+      Order('davout', Hold(_rightWing)),
       Order('russian', Assault(), groups: {'russian'}, when: AnyOf([InStage('army'), Fired('guardStruck')])),
       Order('russian', Assault(), groups: {'uphill'}),
       Order('allies', Assault(), groups: {_columns}, when: AnyOf([Fired('down'), Fired('columnsStruck')])),
