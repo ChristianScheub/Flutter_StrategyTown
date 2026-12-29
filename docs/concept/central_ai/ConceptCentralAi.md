@@ -1978,7 +1978,7 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | **done** ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | **done** ([905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905)) |
 | 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | **done** ([906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906)) |
-| 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
+| 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | **done** ([908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908)) |
 | 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | open |
 
 - **Order inside 2 and 4.** The steps build on one another, so side by side only goes in waves. In 2: 2a with 2b, then 2c with 2d, then 3a and the

@@ -19,7 +19,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | The second independent review of 4, 5b and 5d is worked off: ten points, all dealt with (D-53 to D-55, the fixes of the order path, two as text only) |
 | | 6 the pilot missions (#905): The Persian Gates, Prague, Vimy Ridge; the cookbook (concept 6.10) |
 | | 7 first half of the chapters (#906): Foundations, Hannibal, Genghis Khan, Frederick, Napoleon play on the central AI |
-| **In work** | 7 second half of the chapters (pull request 7): Alexander, Caesar, Foch, Eisenhower, Elin Varga; the next target in the free game (D-56, #909) |
+| | 7 second half of the chapters (#908): Alexander, Caesar, Foch, Eisenhower, Elin Varga; all 100 missions play on the central AI, their texts read against the play; ships under an order (D-58) |
+| | A unit that cannot get at its best target strikes the next one (D-56, #909) |
+| **In work** | – |
 | **Next** | 8 the overall acceptance and the end of the script AI |
 | **Open decision** | none |
 
@@ -27,11 +29,6 @@ Updated with every step, and by each pull request before it is merged: what is d
 
 | # | Name | Status | Pull request | Merged as |
 |---|---|---|---|---|
-| 2026-12-29 | 7, texts of Alexander, Caesar, Foch, Eisenhower and Varga read against the play (17, "Texts"): ten corrected in `alexander_04`, `_06`, `_08`, `caesar_03`, `_07`, `_08`, `_10`, `foch_06`, `_10`, `varga_10` (en, de); historian and UX expert agreed (D) | (this commit) | l10n and campaign tests of the app green | open |
-| 2026-12-29 | 7, `ike_05`: the briefing tells the player to guard the commander (en, de); UX expert agreed (D) | (this commit) | l10n tests of the app green | open |
-| 2026-12-29 | 7, `ike_05` directed: the town stands and keeps its order, the counter-attack attacks at once, the paratroopers on the home airfield go for the headquarters; no piece added; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 4 losses (before: round 27, 7); blunt, idle and the plan-less plays never win | open |
-| 2026-12-29 | 7, `ike_08` directed: the boats attack at once, the battery stands and keeps its order; +4 destroyers; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 2 losses (before: round 24, 2), the late order wins too; blunt and idle never win | open |
-| 2026-12-29 | 7, a ship under an order does not make for a building it cannot harm (D-58): `enemyPositions` leaves it out for a ship, so `March.toEnemy` and the water it fires from ask the same rule; test in `march_test.dart` (D) | (this commit) | game-ai green, game-scenarios green but for the two tests of the model solution of `ike_08` (still on the script, it loses; converted next); in `mission_report` over all missions no other result or star changes | open |
 | – | Stage 0, low levels | merged | #895 | |
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
@@ -41,7 +38,8 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
 | 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | |
 | 6 | Chapters, first half | merged | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | 1e650c9f |
-| 7 | Chapters, second half | in work, branch `claude/central-ai-7-chapters-b` | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | |
+| 7 | Chapters, second half | reviewed, merges as soon as CI is green | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | |
+| – | Next target (D-56) | merged | [#909](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/909) | 566f4cf0 |
 | 8 | The end | – | | |
 
 ## Steps
@@ -50,6 +48,11 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 7, texts of Alexander, Caesar, Foch, Eisenhower and Varga read against the play (17, "Texts"): ten corrected in `alexander_04`, `_06`, `_08`, `caesar_03`, `_07`, `_08`, `_10`, `foch_06`, `_10`, `varga_10` (en, de); historian and UX expert agreed (D) | (this commit) | l10n and campaign tests of the app green | open |
+| 2026-12-29 | 7, `ike_05`: the briefing tells the player to guard the commander (en, de); UX expert agreed (D) | (this commit) | l10n tests of the app green | open |
+| 2026-12-29 | 7, `ike_05` directed: the town stands and keeps its order, the counter-attack attacks at once, the paratroopers on the home airfield go for the headquarters; no piece added; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 4 losses (before: round 27, 7); blunt, idle and the plan-less plays never win | open |
+| 2026-12-29 | 7, `ike_08` directed: the boats attack at once, the battery stands and keeps its order; +4 destroyers; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 2 losses (before: round 24, 2), the late order wins too; blunt and idle never win | open |
+| 2026-12-29 | 7, a ship under an order does not make for a building it cannot harm (D-58): `enemyPositions` leaves it out for a ship, so `March.toEnemy` and the water it fires from ask the same rule; test in `march_test.dart` (D) | (this commit) | game-ai green, game-scenarios green but for the two tests of the model solution of `ike_08` (still on the script, it loses; converted next); in `mission_report` over all missions no other result or star changes | open |
 | 2026-12-29 | 7, `alexander_03` and `caesar_10` with and without D-56: model solutions only; Alesia's German riders all start on their ground (B) | f030a62f6 | game-scenarios (all, both states), architecture green | coordinator: no open point for Alexander, Caesar, Eisenhower part 1, Foch, `varga_02` to `_09`; open: `ike_01`, `_05`, `_08`, `_09`, `varga_01b`, `_10` (other sessions) |
 | 2026-12-29 | 8, Austerlitz (`napoleon_05`): Davout moves up and holds the ground of the right wing; before, he stood at the edge of the map where he had come in (on the script too); no test changed | (this commit) | game-scenarios, architecture green. Model solution unchanged: 3 stars, round 26, 28 losses; idle never wins | open |
 | 2026-12-29 | 8, Waterloo (`napoleon_10`): Ney holds the near side of La Haye Sainte instead of stopping three tiles short, where he never struck; he takes part in the fight and cannot take the farm; no test changed | (this commit) | game-scenarios, architecture green. Model solution 3 stars, round 47, 6 losses (before: round 50, 8); the plays without a plan and idle never win | open |
