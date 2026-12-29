@@ -614,6 +614,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-44 | 2026-12-29 | The historian of the campaign is asked when a converted mission changes the course of a battle or a text about it (16). | Owner: wants them within reach for changes of missions. The enemies move more freely than before, so a battle can drift away from what happened. | Decided (owner) |
 | D-45 | 2026-12-29 | The tag `before-central-ai` is set on the merge of pull request 1, not before it. | That pull request changes no game, and from there on the tag has the new sets and tools, so the later comparisons can use them on both sides. | Decided (coordinator) |
 | D-46 | 2026-12-29 | Commit `8e4f6945`, the merge of pull request 1, is the state before the rebuild; there is no tag. | The sessions may push branches but no tags, and a tag would only be a second name for the commit. Replaces the tag in D-45, the point in time stays. | Decided (coordinator) |
+| D-47 | 2026-12-29 | The package gets a folder for every layer and every topic in it, tests in the same folders, and a README as its map (11.1, "Folders"). One architecture review by an independent strong reviewer comes before the move. | Owner: a clean build-up and a clear, sensible folder structure, not the chaos of before. Before the move a change of the tree costs nothing, afterwards it is a second move. | Decided (owner); the tree is the coordinator's |
 
 ## 10. Alternatives considered
 
@@ -773,6 +774,46 @@ Two imports point upwards today. After six cuts there are none, and no cycle is 
 | `ai_memory` → `idle_army` | the small class `LandReach` to `picture/` |
 | `idle_army` → `ai_plan` | the land search (about 440 of the 1,284 lines of `ai_plan.dart`) to `picture/land_field.dart` |
 | `air_module` → `rule_based_agent` | the static helper `timed` to `session/` |
+
+**Folders (proposal until the architecture review, D-47).** Before: 53 files side by side in `agents/rule_based/`, 41 tests of the AI between 200 others.
+
+```
+packages/game_ai/
+  README.md            the map: what is where, how one turn runs, where a new thing goes, the rules
+  lib/
+    game_ai.dart       for the app and the backend
+    internals.dart     for tests and tools only
+    src/
+      dials/           ai_profile, ai_levels, level_dials (today ai_difficulty), strategy_knobs, doctrine_dials (out of doctrine), deal_policy
+      session/         agent_session, combat_session, player_agent, ai_timing, build_helper
+      picture/         ai_view, unit_places, counter_picker, ring_planner, farm_work, fort_memory
+        land/          land_field, land_parts, land_set, land_reach
+        grid/          cell_index and the grids that stand in ai_view today
+      mind/            ai_memory, air_intel, ai_threat, ai_plan, idle_army, doctrine_chooser (out of doctrine)
+      combat/          engagement
+        army/          military_module, tactics, front_builder, siege_module, strike_module
+        sea/           fleet_module, carrier_module
+        air/           air_module
+        defence/       defence_module, fortify_module, event_response, passage_exit
+        covert/        covert_module
+      empire/
+        economy/       economy_module, trade_module, upgrade_module, unit_upgrade_module, capital_module
+        growth/        expansion_module, settle_water, explore_module, ruin_module, hazard_module
+        research/      research_module, cyber_module
+        recruiting/    training_module
+        diplomacy/     diplomacy_module, diplomacy_texts
+        hunt/          hunt_module
+      orders/          directed_turn, order_executor, march, directive_reader; scripted_agents until stage 8
+      brains/          central_players, ai_insight, rule_based_agent, erratic_agent, settler_pilot, combat_turn
+        network/       neural_agent, observation, legacy_techs, mlp, hard_weights
+      learning/        layer 9, called `training/` above: features, episode, extended_model, game_env
+  test/                the same folders as lib/src; support/ and fixtures/ beside them
+```
+
+- A folder is a layer, or one topic inside a layer. Nothing lies loose in `src/`, no folder holds more than about ten files.
+- A file is called like its main class; a name that no longer fits is changed with the move.
+- The move changes no line (16). The four files over 1,000 lines (`ai_view` 2,740, `military_module` 1,666, `diplomacy_module` 1,432, `hunt_module`
+  1,304) are cut after it, along topics they already have, in commits of their own with the comparison of moves and the check of the speed.
 
 One rule goes beyond the order of the layers: `orders/` and `empire/` do not import each other (drawn side by side in 12.1). The executor
 needs `combat/` and below; a side without a city never needs the economy code.
@@ -1914,6 +1955,7 @@ final review changed the order, and D-26 changed it again.
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | Folders of the package, and an architecture review before the move (D-47). |
 | 2026-12-29 | The historian is asked when a mission changes what happened (D-44). |
 | 2026-12-29 | Everything goes into `main` as soon as it is finished, no branch for the missions (D-43). |
 | 2026-12-29 | Last review from the start worked in: allies, texts, autopilot, waves for the two sessions, a plan that watches itself. |
