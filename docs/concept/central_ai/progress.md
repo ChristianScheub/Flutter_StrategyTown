@@ -9,10 +9,11 @@ Updated with every step, and by each pull request before it is merged: what is d
 
 | | |
 |---|---|
-| **Pull request** | 1 Preparation |
-| **Branch** | `claude/central-ai-1-preparation` |
-| **Session A** | comparison of moves: Hard with Very hard, missions, combat autopilot, `playSide` |
-| **Session B** | check of the speed (`--no-slower 15`), tool for the table per chapter |
+| **Done** | 1 Preparation: the comparison of moves plays Hard, Very hard, all missions, the combat autopilot and "Full"; the check of the speed; the table of the missions with the state before the rebuild (`analysis/missions_before.csv`) |
+| **In work** | 2 Untangling ([#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)), branch `claude/central-ai-2-untangling` |
+| **Session A** | 2a rules and data into the engine, then 2c the port |
+| **Session B** | 2b levels and styles into the engine, then 2d layers inside the AI, then 3a screens |
+| **Next** | 3 The move, once 2 is merged |
 | **Open decision** | none |
 
 ## Pull requests
@@ -20,8 +21,8 @@ Updated with every step, and by each pull request before it is merged: what is d
 | # | Name | Status | Pull request | Merged as |
 |---|---|---|---|---|
 | – | Stage 0, low levels | merged | #895 | |
-| 1 | Preparation | in work | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | |
-| 2 | Untangling | – | | |
+| 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | merge commit of the pull request, tag `before-central-ai` |
+| 2 | Untangling | in work | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | |
 | 3 | The move | – | | |
 | 4 | Orders | – | | |
 | 5 | Pilots | – | | |
@@ -35,12 +36,12 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
-| 2026-12-29 | 1B: speed check `--no-slower 15` and how to use it (head against itself -1.4 and +1.4 %; a built-in brake +20.7 %, red) | cdfa9a4c4, d3f6470a3 | game-core, game-scenarios, architecture green | open |
-| 2026-12-29 | 1B: missions before the rebuild, `analysis/missions_before.csv` | da8833c7f | game-core, game-scenarios, architecture green | open |
-| 2026-12-29 | 1B: tool for the table per chapter (`game_scenarios/tool/mission_report.dart`) | e8ffbc197 | game-core, game-scenarios, architecture green | open |
-| 2026-12-29 | 1: label `mission-change` (A) | 75710d422 | game-core, game-scenarios, flutter-app, architecture, determinism green; a changed script AI is red in `missions` only and passes with `MISSION_CHANGE=1`, a changed rule AI stays red with it | – |
-| 2026-12-29 | 1: determinism sets `hard`, `missions`, `combat`, `full` (A) | e98bf09ec | as above; head twice identical (123 games); `missions`, `combat`, `full` are compared from the next pull request on | – |
-| 2026-12-29 | 1: turn of the combat autopilot in `game_core` (A) | 254f33ec5 | as above | – |
+| 2026-12-29 | 1B: speed check `--no-slower 15` and how to use it (head against itself -1.4 and +1.4 %; a built-in brake +20.7 %, red) | cdfa9a4c4, d3f6470a3 | game-core, game-scenarios, architecture green | coordinator: no open point |
+| 2026-12-29 | 1B: missions before the rebuild, `analysis/missions_before.csv` | da8833c7f | game-core, game-scenarios, architecture green | coordinator: no open point |
+| 2026-12-29 | 1B: tool for the table per chapter (`game_scenarios/tool/mission_report.dart`) | e8ffbc197 | game-core, game-scenarios, architecture green | coordinator: no open point |
+| 2026-12-29 | 1: label `mission-change` (A) | 75710d422 | game-core, game-scenarios, flutter-app, architecture, determinism green; a changed script AI is red in `missions` only and passes with `MISSION_CHANGE=1`, a changed rule AI stays red with it | coordinator: no open point |
+| 2026-12-29 | 1: determinism sets `hard`, `missions`, `combat`, `full` (A) | e98bf09ec | as above; head twice identical (123 games); `missions`, `combat`, `full` are compared from the next pull request on | coordinator: no open point |
+| 2026-12-29 | 1: turn of the combat autopilot in `game_core` (A) | 254f33ec5 | as above | coordinator: no open point |
 
 ## For the owner's list
 
