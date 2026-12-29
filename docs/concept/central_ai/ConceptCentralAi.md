@@ -414,18 +414,20 @@ the strength of a mission side is written in its pieces. `_placedStart` gives th
 leave out `directed` ones. `scripted(...)` gives every side 99,999 food so that nobody starves; `directed(...)` keeps that only without an
 economy. A side with one gets its stocks from the mission, and a test refuses an economy on the default stock.
 
-What a mission looks like (the army of Prague, `frederick_06`; the second half is a sketch):
+What a mission looks like (`frederick_06`, shortened):
 
 ```dart
-// Today: a role, a trigger that only remembers, and a helper that turns it into two conditional orders.
+// Before: a role, a trigger that only remembers, and a helper that turns it into two conditional orders.
 scripted('army', 'Austrians', SeatRole.guard, [...]);
 Trigger('armyStruck', GroupStruck({'army'}), []);
 ...sally('army', 'army', 'armyStruck', post: const Area(28, 6, 31, 20));
 
-// With this concept: what the side wants. It holds until it is hit, then it also strikes up to 8 tiles outside.
-directed('army', 'Austrians', [...], style: 'turtle');
-Order('army', Hold(post), groups: {'army'}, id: 'stand', until: GroupStruck({'army'}));
-Order('army', Hold(post, leash: 8), groups: {'army'});
+// Now: it holds until it is hit, then the computer player decides for it, as in the free game.
+directed('army', 'Austrians', [...]);
+Order('army', Hold(post), groups: {'army'}, id: 'armyStands', until: GroupStruck({'army'}));
+
+// A body whose story promises a counter-charge (the wing: "After a few losses it charges") keeps sally.
+...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true);
 ```
 
 Which style fits which task (a guide for authors, no rule in the code):
@@ -451,7 +453,7 @@ The starting point of every conversion. It gives a playable mission without any 
 | `SeatRole.assault` | `otherwise: Assault()`: the quiet start, then it storms. A side that has to storm at once: `quietRounds: 0` | 79 |
 | `Order(..., Hold / Advance / Flee / Protect / Assault)` | unchanged; `Hold` may now step inside its area to strike | 237 orders |
 | Trigger without effect + `when: Fired(...)` / `Not(Fired(...))` | `until:` on the first order; the trigger goes when nothing else names it | 105 triggers |
-| `sally(...)` | stays, with a plain `Hold(post)` after it for the time before the group is struck (on a directed side a group without an order would go free). `Hold(post, leash: n)` does **not** replace it: the pilot (Prague) showed that a body under a leash lets itself be shot from afar (cannons four tiles off: the wing loses 7 of 15 and takes 2 of 5 guns; with `sally` 3 and 5) | helper stays, revisit at stage 8 |
+| `sally(...)` | first try `Order(Hold(post), id: ..., until: GroupStruck(...))` and nothing after it: the body is free once hit (pilot Prague, army and reserve). Keep `sally(..., fromStart: true)` where the story promises a counter-charge or the model solution needs it (the wing of Prague: free, it does not come forward, and the model solution never wins). `Hold(post, leash: n)` is no replacement: a body under a leash lets itself be shot from afar (8 cannons four tiles off, leash 8: the army loses 14 of 22 and takes 2 of the guns; free once hit it loses 1 and takes all 8) | the helper stays, revisit at stage 8 |
 | `Rout`, `ChangeSide`, spawns, goals, stars | unchanged | – |
 | Briefing, hints, notices | read against the new behaviour (6.4) | all |
 | `rival(...)`: played by the central AI already, with a city, economy and treaties (three sides in `foundations/m07.dart`, one in `m10.dart`) | stays as it is: a free computer player, no directed side | 4 |

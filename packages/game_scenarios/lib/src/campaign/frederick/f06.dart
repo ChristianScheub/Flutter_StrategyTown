@@ -52,12 +52,8 @@ final frederickPrague = mission(
       Stage('wing', [Goal('wing', GroupBroken({'wing'}, fewerThan: 4))]),
       Stage('army', [Goal('army', GroupBroken({'army'}, fewerThan: 8))]),
     ],
-    // Shot at from afar, nobody stands and takes it: the wing at its third loss, the others at once.
-    triggers: const [
-      Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), []),
-      Trigger('armyStruck', GroupStruck({'army'}), []),
-      Trigger('reserveStruck', GroupStruck({'reserve'}), []),
-    ],
+    // Shot at from afar, nobody stands and takes it: the wing charges at its third loss, the others are free at once.
+    triggers: const [Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), [])],
     orders: [
       // The old marshal stays behind his column.
       const Order('schwerin', Advance(Area(14, 19, 16, 20)), groups: {'schwerin'}),
@@ -65,13 +61,10 @@ final frederickPrague = mission(
       const Order('schwerin', Advance(Area(20, 19, 23, 20))),
       const Order('army', Assault(), when: AllOf([InStage('army'), RoundReached(6)])),
       const Order('reserve', Assault(), when: InStage('army')),
-      ...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16)),
-      ...sally('army', 'army', 'armyStruck', post: const Area(28, 6, 31, 20)),
-      ...sally('reserve', 'reserve', 'reserveStruck', post: const Area(24, 23, 30, 24)),
-      // Until they are hit, all three hold their posts.
-      const Order('wing', Hold(Area(22, 5, 23, 16)), groups: {'wing'}),
-      const Order('army', Hold(Area(28, 6, 31, 20)), groups: {'army'}),
-      const Order('reserve', Hold(Area(24, 23, 30, 24)), groups: {'reserve'}),
+      ...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true),
+      // Army and reserve hold until they are hit, then they decide for themselves.
+      const Order('army', Hold(Area(28, 6, 31, 20)), id: 'armyStands', until: GroupStruck({'army'})),
+      const Order('reserve', Hold(Area(24, 23, 30, 24)), id: 'reserveStands', until: GroupStruck({'reserve'})),
     ],
     defeat: const [Not(Units(min: 10))],
     roundLimit: 50,
