@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 
 class _SomebodyElse implements ComputerPlayers {
   @override
-  GameState playTurn(GameState state, String playerId, AiSetting setting) => state;
+  void playTurn(PlayerSession session, AiSetting setting) {}
 
   @override
   void handBack(String playerId) {}
