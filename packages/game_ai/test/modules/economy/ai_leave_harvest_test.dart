@@ -1,7 +1,7 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/counter_picker.dart' show me, pos, world;
+import 'package:test/test.dart';
 
 /// Hard and Very hard leave the harvest once their buildings bring far more than a worker could.
 void main() {

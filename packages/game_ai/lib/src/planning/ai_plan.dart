@@ -1,14 +1,15 @@
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
-import '../dials/ai_levels.dart';
-import '../memory/ai_memory.dart';
-import '../dials/ai_profile.dart';
-import 'ai_threat.dart';
-import '../perception/ai_view.dart';
+
 import '../analysis/farm_work.dart';
-import 'idle_army.dart';
+import '../dials/ai_levels.dart';
+import '../dials/ai_profile.dart';
+import '../memory/ai_memory.dart';
+import '../perception/ai_view.dart';
 import '../perception/land/land_field.dart';
+import 'ai_threat.dart';
+import 'idle_army.dart';
 
 /// What the AI is mainly trying to do this turn. Economy upkeep happens in
 /// every phase; the phase decides what extra effort goes where.

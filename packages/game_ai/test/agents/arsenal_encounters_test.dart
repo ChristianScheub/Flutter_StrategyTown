@@ -1,12 +1,13 @@
 import 'dart:math';
 
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
-import '../support/covert.dart' as sea;
-import 'package:game_core/testing/covert.dart' as sea;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/counter_picker.dart' as land;
+import 'package:game_core/testing/covert.dart' as sea;
 import 'package:game_core/testing/missile_strike.dart' as missiles;
+import 'package:test/test.dart';
+
+import '../support/covert.dart' as sea;
 
 // Bounded encounters exercise actual commands with guaranteed opportunities.
 // They do not measure how often the AI reaches these technologies in free play.

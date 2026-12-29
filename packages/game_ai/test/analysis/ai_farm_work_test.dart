@@ -1,7 +1,7 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/counter_picker.dart' show me, pos, world;
+import 'package:test/test.dart';
 
 /// The computer player trains no more farmers than there are fields for.
 void main() {

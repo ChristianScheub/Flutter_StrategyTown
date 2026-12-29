@@ -1,6 +1,6 @@
 // Helpers of the tests (`fortify_test.dart`) that use the computer players, for tests of more than one package.
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/fortify.dart' show me;
 
 GameState round(GameState s, AiMemory mem) {

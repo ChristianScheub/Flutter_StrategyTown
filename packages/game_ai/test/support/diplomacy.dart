@@ -1,6 +1,6 @@
 // Helpers of the diplomacy tests of the computer players that more than one test file uses.
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 GameState play(GameState s, AiProfile profile) {

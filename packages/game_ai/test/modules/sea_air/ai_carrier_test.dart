@@ -1,7 +1,7 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/counter_picker.dart' show Recording, building, me, soldiers, unit, world;
+import 'package:test/test.dart';
 
 void main() {
   for (final skill in ArsenalSkill.values) {

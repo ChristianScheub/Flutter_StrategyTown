@@ -1,7 +1,8 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../ai_module.dart';
 
 /// Settlers: found the first city, then look for good new land and settle it.
 base class ExpansionModule extends AiModule {

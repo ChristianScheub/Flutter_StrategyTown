@@ -1,8 +1,9 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
-import '../../support/cyber.dart' show planOf, turn;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/cyber.dart' show known, me, pos, world;
+import 'package:test/test.dart';
+
+import '../../support/cyber.dart' show planOf, turn;
 
 /// What the computer players do with the hack (arsenal concept 6.5, stage 4): `CyberModule` hacks at `advanced` only, at the enemy that
 /// leads in research, once a round and not within the cooldown; `cryptography` comes first at `basic` and up once a rival can hack; the data

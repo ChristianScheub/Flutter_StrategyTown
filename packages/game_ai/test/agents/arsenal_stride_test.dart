@@ -1,16 +1,18 @@
-import 'package:game_ai/internals.dart';
 import 'dart:math';
-import 'package:game_core/game_core.dart';
+
+import 'package:game_ai/internals.dart';
 import 'package:game_core/ai_support.dart' show MapScan;
-import 'package:test/test.dart';
-import '../support/cyber.dart' as home;
+import 'package:game_core/game_core.dart';
+import 'package:game_core/testing/counter_picker.dart' show me, pos, unit, world;
 import 'package:game_core/testing/cyber.dart' as home;
 import 'package:game_core/testing/event_response.dart' as events;
-import '../support/fortify.dart' as fort;
 import 'package:game_core/testing/fortify.dart' as fort;
-import '../support/hunt.dart' as hunt;
 import 'package:game_core/testing/hunt.dart' as hunt;
-import 'package:game_core/testing/counter_picker.dart' show me, pos, unit, world;
+import 'package:test/test.dart';
+
+import '../support/cyber.dart' as home;
+import '../support/fortify.dart' as fort;
+import '../support/hunt.dart' as hunt;
 
 void main() {
   for (final stride in [1, 2]) {

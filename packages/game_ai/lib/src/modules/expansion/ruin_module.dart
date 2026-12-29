@@ -1,9 +1,10 @@
-import '../ai_module.dart';
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
+
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../ai_module.dart';
 
 /// Random events: a ruin of its own holds a technology for whoever of its
 /// units steps on it first. Every player is told that one appeared, not

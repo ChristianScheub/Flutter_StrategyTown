@@ -1,13 +1,13 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_core/testing/cyber.dart' as cyber;
+import 'package:game_core/testing/diplomacy.dart' show world;
+import 'package:game_core/testing/era_rules.dart' as human;
 import 'package:test/test.dart';
 
-import 'package:game_ai/internals.dart';
 import '../../support/cyber.dart' as cyber;
-import 'package:game_core/testing/cyber.dart' as cyber;
 import '../../support/diplomacy.dart' show play;
-import 'package:game_core/testing/diplomacy.dart' show world;
 import '../../support/diplomacy.dart' show step;
-import 'package:game_core/testing/era_rules.dart' as human;
 
 void main() {
   setUp(() => GameRng.seed(15));

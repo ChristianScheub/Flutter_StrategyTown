@@ -1,8 +1,8 @@
 // What a screen is told about a computer player when somebody else than the central computer player fills the port:
 // what the state records is still known.
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 class _SomebodyElse implements ComputerPlayers {
   @override

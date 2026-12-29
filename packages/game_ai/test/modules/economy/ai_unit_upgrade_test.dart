@@ -1,8 +1,9 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
-import '../../support/cyber.dart' show planOf;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/cyber.dart' show me, pos, world;
+import 'package:test/test.dart';
+
+import '../../support/cyber.dart' show planOf;
 
 void main() {
   test('only advanced upgrades rested troops and the deterministic cap is four', () {

@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'features.dart';
 import '../agents/network/mlp.dart';
 import '../agents/network/observation.dart';
+import 'features.dart';
 
 /// The extended network: a main network for the own empire and a second,
 /// small one that is applied to every rival with the same weights.

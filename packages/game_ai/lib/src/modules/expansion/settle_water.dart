@@ -1,9 +1,10 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
-import 'expansion_module.dart';
 import '../../perception/land/land_set.dart';
+import '../ai_module.dart';
+import 'expansion_module.dart';
 
 /// Settling over water: what the hunt over the water (see HuntModule) does
 /// for settlers when my own land is full. A settler that finds no site on

@@ -1,42 +1,43 @@
-import '../modules/economy/capital_module.dart';
-import '../modules/economy/surplus_upgrade_module.dart';
-import '../session/combat_session.dart';
-import '../session/turn_context.dart';
-import '../session/ai_directive.dart';
-import '../session/turn_step.dart';
 import 'package:game_core/ai_support.dart';
-import '../session/player_agent.dart';
-import '../memory/ai_memory.dart';
-import '../planning/ai_plan.dart';
+
+import '../analysis/event_outlook.dart';
 import '../dials/ai_profile.dart';
-import '../modules/sea_air/air_module.dart';
-import '../perception/ai_view.dart';
 import '../dials/strategy_knobs.dart';
-import '../modules/economy/upgrade_module.dart';
-import '../modules/economy/unit_upgrade_module.dart';
-import '../modules/sea_air/fleet_module.dart';
-import '../modules/defence/defence_module.dart';
-import '../modules/diplomacy/diplomacy_module.dart';
-import '../modules/safety/passage_exit.dart';
-import '../planning/turn_dials.dart';
-import '../planning/purchase_guard.dart';
+import '../memory/ai_memory.dart';
+import '../modules/army/military_module.dart';
+import '../modules/army/siege_module.dart';
 import '../modules/arsenal/covert_module.dart';
 import '../modules/arsenal/cyber_module.dart';
 import '../modules/arsenal/strike_module.dart';
-import '../modules/safety/event_response.dart';
-import '../analysis/event_outlook.dart';
+import '../modules/defence/defence_module.dart';
 import '../modules/defence/fortify_module.dart';
+import '../modules/diplomacy/diplomacy_module.dart';
+import '../modules/economy/capital_module.dart';
 import '../modules/economy/economy_module.dart';
-import '../modules/expansion/explore_module.dart';
-import '../modules/expansion/expansion_module.dart';
-import '../modules/army/military_module.dart';
 import '../modules/economy/research_module.dart';
-import '../modules/safety/hazard_module.dart';
-import '../modules/expansion/hunt_module.dart';
-import '../modules/expansion/ruin_module.dart';
-import '../modules/army/siege_module.dart';
+import '../modules/economy/surplus_upgrade_module.dart';
 import '../modules/economy/trade_module.dart';
 import '../modules/economy/training_module.dart';
+import '../modules/economy/unit_upgrade_module.dart';
+import '../modules/economy/upgrade_module.dart';
+import '../modules/expansion/expansion_module.dart';
+import '../modules/expansion/explore_module.dart';
+import '../modules/expansion/hunt_module.dart';
+import '../modules/expansion/ruin_module.dart';
+import '../modules/safety/event_response.dart';
+import '../modules/safety/hazard_module.dart';
+import '../modules/safety/passage_exit.dart';
+import '../modules/sea_air/air_module.dart';
+import '../modules/sea_air/fleet_module.dart';
+import '../perception/ai_view.dart';
+import '../planning/ai_plan.dart';
+import '../planning/purchase_guard.dart';
+import '../planning/turn_dials.dart';
+import '../session/ai_directive.dart';
+import '../session/combat_session.dart';
+import '../session/player_agent.dart';
+import '../session/turn_context.dart';
+import '../session/turn_step.dart';
 
 /// The built-in AI. It plays by the same rules and commands as a human.
 ///
@@ -87,7 +88,7 @@ class RuleBasedAgent implements PlayerAgent {
         ? AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly)
         : AiDirective.free;
     _memory.forgetMissing(session.state.units);
-    AiView.visionBonus[session.playerId] = directive.headStart ? profile.handicap.visionBonus : 0;
+    AiView.visionBonus[session.playerId] = session.levelSight ? profile.handicap.visionBonus : 0;
     // Everything the modules of this turn work with.
     final t = TurnContext(session, _memory, _bend(session), directive: directive);
     for (final step in _steps(t)) {
@@ -142,16 +143,16 @@ class RuleBasedAgent implements PlayerAgent {
             ? decided.defendingOnly(threatened: t.view.homeThreats(7).isNotEmpty)
             : decided;
       }),
-      Step('guard', needs: Needs.economy, timed: false, () => PurchaseGuard.protect(session, t.plan!, effective, () => t.view)),
+      Step('guard', needs: Needs.economy, timed: false, () => PurchaseGuard.protect(session, t.plan, effective, () => t.view)),
       Step('start', timed: false, () {
         lastPlan = t.plan;
-        lastPhase = t.plan!.phase;
+        lastPhase = t.plan.phase;
       }),
       // Research and its buildings come before training: soldiers would eat the iron the library, universities and
       // airfields need. Idle stock is turned into what is short (at the market research brings).
       Step('trade', needs: Needs.economy, when: () => effective.researches && AiExperiment.on('trade'), () {
         TradeModule(t, reserve: {
-          if (t.plan!.phase != AiPhase.defend) ...AiPlan.agiReserve(t.view, effective),
+          if (t.plan.phase != AiPhase.defend) ...AiPlan.agiReserve(t.view, effective),
           // What is saved for a new capital is not sold either.
           ...CapitalRules.reserve(session.state, session.playerId),
         }).run();
@@ -163,21 +164,21 @@ class RuleBasedAgent implements PlayerAgent {
       Step('research', needs: Needs.economy, () => ResearchModule(t).run()),
       // The hack of the levels that have it (stage 4): after the research, which comes first for the stores.
       Step('cyber', needs: Needs.economy, () => CyberModule(t).run()),
-      Step('strike', () => StrikeModule(t).run(combatOnly: directive.fightingOnly)),
+      Step('strike', () => StrikeModule(t).run(combatOnly: !directive.economy)),
       // The covert moves of the level that has them (stage 2), and what it remembers of stealth units seen (every level
       // from `basic` reads it).
-      Step('covert', () => CovertModule(t).run(combatOnly: directive.fightingOnly)),
-      Step('defence', needs: Needs.economy, when: () => t.plan!.strategicArmy, () => DefenceModule(t).run()),
+      Step('covert', () => CovertModule(t).run(combatOnly: !directive.economy)),
+      Step('defence', needs: Needs.economy, when: () => t.plan.strategicArmy, () => DefenceModule(t).run()),
       // A player whose doctrine is turtle (fixed or adaptive) walls itself in.
       Step('fortify', needs: Needs.economy, when: () => effective.doctrines && _memory.doctrine == Doctrine.turtle,
           () => FortifyModule(t).run()),
       Step('air.train', needs: Needs.economy, () => air.train()),
-      Step('fleet', () => fleet.run(combatOnly: directive.fightingOnly)),
+      Step('fleet', () => fleet.run(combatOnly: !directive.economy)),
       Step('training', needs: Needs.economy, () => TrainingModule(t).run()),
       Step('expansion', needs: Needs.expansion, () => ExpansionModule(t).run()),
       Step('economy', needs: Needs.economy, () => EconomyModule(t).run()),
       Step('siege.claim', timed: false, () {
-        final plan = t.plan!;
+        final plan = t.plan;
         siege = plan.gathers && !plan.defendOnly && AiExperiment.on('siegeTower') ? SiegeModule(t) : null;
         siege?.claim();
       }),
@@ -197,8 +198,8 @@ class RuleBasedAgent implements PlayerAgent {
       Step('passage.end', timed: false, () => PassageExit.leave(session)),
       // A strategic player upgrades by payback, far beyond level 3; the others upgrade with their surplus up to level 3.
       Step('upgrade', needs: Needs.economy,
-          () => t.plan!.strategicArmy ? UpgradeModule(t).run() : SurplusUpgradeModule(t).run()),
-      Step('unitUpgrade', needs: Needs.economy, when: () => t.plan!.profile.arsenal.upgradesUnits, timed: false,
+          () => t.plan.strategicArmy ? UpgradeModule(t).run() : SurplusUpgradeModule(t).run()),
+      Step('unitUpgrade', needs: Needs.economy, when: () => t.plan.profile.arsenal.upgradesUnits, timed: false,
           () => UnitUpgradeModule(t, reserveIron: _memory.reserveIron).run()),
     ];
   }

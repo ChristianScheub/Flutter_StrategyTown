@@ -1,7 +1,7 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/covert.dart' show me, other, pos, unit;
+import 'package:test/test.dart';
 
 /// My tower and farm on open land, at peace with [other], whose soldier stands three tiles from the tower: land that a
 /// tower reaches from level 5 on.

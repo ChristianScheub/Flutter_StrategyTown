@@ -1,8 +1,9 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
-import '../../support/covert.dart' show planOf;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/covert.dart' show Recording, me, other, pos, unit, world;
+import 'package:test/test.dart';
+
+import '../../support/covert.dart' show planOf;
 
 void main() {
   setUp(() => GameRng.seed(1));

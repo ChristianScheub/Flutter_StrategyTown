@@ -1,20 +1,21 @@
-import '../ai_module.dart';
-import '../../memory/ai_memory.dart';
 import 'package:game_core/ai_support.dart';
-import '../../session/ai_timing.dart';
-import '../../planning/ai_plan.dart';
-import '../../perception/ai_view.dart';
+
 import '../../analysis/counter_picker.dart';
-import 'carrier_module.dart';
 import '../../dials/ai_profile.dart';
+import '../../memory/ai_memory.dart';
+import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../../session/ai_timing.dart';
+import '../ai_module.dart';
+import 'carrier_module.dart';
 
 /// The AI's air force: trains aircraft at its airfields and gives each one order a round from its base: it guards,
 /// strikes, scouts, drops paratroopers or relocates toward the war, and rests to repair when damaged.
 base class AirModule extends AiModule {
   final AiPlan plan;
 
-  AirModule(super.t) : plan = t.plan!;
+  AirModule(super.t) : plan = t.plan;
 
   static const _foodFloor = 120;
 

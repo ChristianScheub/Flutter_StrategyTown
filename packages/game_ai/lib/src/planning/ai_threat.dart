@@ -1,10 +1,11 @@
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
-import '../memory/ai_memory.dart';
-import '../dials/ai_profile.dart';
-import '../perception/ai_view.dart';
+
 import '../analysis/counter_picker.dart';
+import '../dials/ai_profile.dart';
+import '../memory/ai_memory.dart';
+import '../perception/ai_view.dart';
 
 /// How the AI feels about the other players right now.
 enum Posture {

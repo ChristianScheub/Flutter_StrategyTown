@@ -109,10 +109,11 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 
 ## Recipes
 
-- **A new module:** a file in the folder of its topic under `modules/`, a `base class` that extends `AiModule` and
-  takes the `TurnContext` in its constructor (`session`, `memory`, the dials of the turn, the `plan`), and one
-  `Step` in the list of `RuleBasedAgent`, at the place of the turn where it belongs. What it has to remember goes into
-  `AiMemory` when it counts in later turns, into the `TurnContext` when only in this one (`drafted`, `homeBusy`). What it shares with another topic lies further down.
+- **A new module:** a file in the folder of its topic under `modules/`, a `base class` that extends `AiModule` and takes
+  the `TurnContext` in its constructor (`session`, `memory`, the dials of the turn, the `plan`), and one `Step` in the
+  list of `RuleBasedAgent`, at the place of the turn where it belongs. What it has to remember goes into `AiMemory` when
+  it counts in later turns, into the `TurnContext` when only in this one (`drafted`, `homeBusy`). What it shares with
+  another topic lies further down.
 - **A new level or style:** the name in the engine (`models/ai/`), the dials in `dials/`; then
   [docs/ai](../../docs/ai/README.md), which says how strength is measured.
 - **A new question of a screen:** answer it in `AiInsight`, then ask `services/computer_players.dart` of the app.

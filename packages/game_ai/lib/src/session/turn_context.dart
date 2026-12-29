@@ -8,7 +8,8 @@ import 'ai_directive.dart';
 
 /// Everything one turn of one player works with. Made once per turn and handed to every module.
 final class TurnContext {
-  TurnContext(this.session, this.memory, this.profile, {this.plan, this.directive = AiDirective.free}) {
+  TurnContext(this.session, this.memory, this.profile, {AiPlan? plan, this.directive = AiDirective.free}) {
+    if (plan != null) this.plan = plan;
     drafted.addAll(directive.reserved);
   }
 
@@ -27,8 +28,8 @@ final class TurnContext {
   /// What the player is told for this turn.
   final AiDirective directive;
 
-  /// The plan of the turn: null until the step that plans has run. A module that plans by it is made after that.
-  AiPlan? plan;
+  /// The plan of the turn, set by the step that plans. A module that plans by it is made after that and keeps it.
+  late final AiPlan plan;
 
   /// Soldiers a module has drafted for something of its own this turn (a transport boat, the hunt, a ruin); the army
   /// leaves them be. The units somebody else steers are among them from the start.

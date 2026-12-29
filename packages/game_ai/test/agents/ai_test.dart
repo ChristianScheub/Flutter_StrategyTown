@@ -1,7 +1,7 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 /// Plays AI-only games headless and returns the final state.
 GameState play({

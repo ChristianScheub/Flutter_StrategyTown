@@ -1,19 +1,19 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../planning/ai_plan.dart';
+
 import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// Uses missiles through the same build, train and attack rules
 /// as the player. All target and threat choices use the AI's observed state.
 base class StrikeModule extends AiModule {
-  StrikeModule(super.t) : session = t.session, plan = t.plan!;
+  StrikeModule(super.t) : plan = t.plan;
 
-  final PlayerSession session;
   final AiPlan plan;
 
   /// An advanced AI retaliates only against a current enemy that hit it.
   bool mayLaunchNuclear(GameState state, String enemy) {
-    final me = session.playerId;
+    final me = s.playerId;
     return plan.profile.arsenal.usesStrategicStrikes &&
         DiplomacyRules.atWar(state, me, enemy) &&
         state.diplomacy.incidents.any((i) =>
@@ -33,8 +33,8 @@ base class StrikeModule extends AiModule {
 
   void run({bool combatOnly = false}) {
     if (!plan.profile.arsenal.usesMissiles) return;
-    final me = session.playerId;
-    final view = AiView(session.state, me);
+    final me = s.playerId;
+    final view = AiView(s.state, me);
     final silos = view.myBuildings.whereType<MissileSilo>().toList();
     if (!combatOnly && silos.isEmpty &&
         ResearchRules.canBuild(view.state, me, BuildingType.missileSilo)) {
@@ -45,20 +45,20 @@ base class StrikeModule extends AiModule {
     if (!combatOnly && ResearchRules.canBuild(view.state, me, BuildingType.missileDefence)) {
       final threats =
           view.visibleEnemyUnits.where((u) => u.spec.expendable).toList();
-      final area = CityArea.of(session.state);
+      final area = CityArea.of(s.state);
       for (final city in view.myCities) {
         if (!threats.any((u) =>
             u.position.manhattanDistance(city.position) <=
             u.combatCapability!.attackRange)) {
           continue;
         }
-        final batteries = area.countIn(session.state, city.id,
+        final batteries = area.countIn(s.state, city.id,
             (b) => b.type == BuildingType.missileDefence && b.ownerID == me);
         if (batteries == 0) _build(city, BuildingType.missileDefence);
       }
     }
 
-    final state = session.state;
+    final state = s.state;
     // Everything below fires a missile or trains one in a silo: without either there is nothing to look for.
     if (!AiView(state, me).myUnits.any((u) => u.spec.expendable) &&
         !BuildingsByOwner.of(state.buildings, me).any((b) => b is MissileSilo)) {
@@ -76,15 +76,15 @@ base class StrikeModule extends AiModule {
     for (final missile
         in state.units.where((u) => u.ownerID == me && u.spec.expendable)) {
       for (final target in missile.spec.nuclearBlast ? retaliation : targets) {
-        if (!CombatRules.canAttack(session.state, missile, target)) continue;
-        if (session.attack(missile.id, target)) break;
+        if (!CombatRules.canAttack(s.state, missile, target)) continue;
+        if (s.attack(missile.id, target)) break;
       }
     }
     if (combatOnly) return;
-    for (final silo in session.state.buildings
+    for (final silo in s.state.buildings
         .whereType<MissileSilo>()
         .where((s) => s.ownerID == me)) {
-      final current = session.state;
+      final current = s.state;
       if (!TrainingRules.hasMissileCapacity(current, me)) break;
       final types = [
         if (ResearchRules.hasLandmark(current, me, BuildingType.manhattanProject)) UnitType.nuclearWarhead,
@@ -104,14 +104,14 @@ base class StrikeModule extends AiModule {
             silo.position.manhattanDistance(b.position) <= spec.range && DiplomacyRules.atWar(state, me, b.ownerID) &&
             state.researchOf(b.ownerID).completed.contains('agi_1')).firstOrNull?.ownerID;
         if (!plan.canSpend(view, cost, against: against)) continue;
-        if (session.train(silo.id, type, against: against)) break;
+        if (s.train(silo.id, type, against: against)) break;
       }
     }
   }
 
   bool _build(Building city, BuildingType type) {
-    final state = session.state;
-    final me = session.playerId;
+    final state = s.state;
+    final me = s.playerId;
     final cost = ResearchRules.buildCost(state, me, type);
     if (!plan.canSpend(AiView(state, me), cost)) return false;
     final area = CityArea.of(state);
@@ -123,6 +123,6 @@ base class StrikeModule extends AiModule {
             area.cityAt(t.position)?.id == city.id &&
             BuildRules.buildAtError(state, me, type, t.position) == null,
         minRadius: 1);
-    return tile != null && session.issue(BuildAt(me, type, tile)).ok;
+    return tile != null && s.issue(BuildAt(me, type, tile)).ok;
   }
 }

@@ -1,12 +1,13 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
-import '../support/covert.dart' show planOf;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/covert.dart' show Recording, me, other, pos, unit, world;
-import '../support/cyber.dart' as lab;
-import 'package:game_core/testing/cyber.dart' as lab;
 import 'package:game_core/testing/covert_crossing.dart' as border;
+import 'package:game_core/testing/cyber.dart' as lab;
 import 'package:game_core/testing/espionage.dart' show setupSpy;
+import 'package:test/test.dart';
+
+import '../support/covert.dart' show planOf;
+import '../support/cyber.dart' as lab;
 
 void main() {
   setUp(() => GameRng.seed(17));

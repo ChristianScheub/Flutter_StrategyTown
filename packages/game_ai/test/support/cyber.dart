@@ -1,6 +1,6 @@
 // Helpers of the tests (`ai_cyber_module_test.dart`) that use the computer players, for tests of more than one package.
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/cyber.dart' show me;
 
 AiPlan planOf(GameState s, AiDifficulty level, [AiMemory? mem]) => AiPlan.decide(AiView(s, me), mem ?? AiMemory(), level.profile);

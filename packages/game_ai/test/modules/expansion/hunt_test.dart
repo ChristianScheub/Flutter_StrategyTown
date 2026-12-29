@@ -1,8 +1,9 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
-import '../../support/hunt.dart' show hunt, planOf, world;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/hunt.dart' show me, pos, rival;
+import 'package:test/test.dart';
+
+import '../../support/hunt.dart' show hunt, planOf, world;
 
 void main() {
   setUp(() => GameRng.seed(1));

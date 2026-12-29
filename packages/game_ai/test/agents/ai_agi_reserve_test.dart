@@ -1,10 +1,11 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
-import '../support/covert.dart' as fixture;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/covert.dart' as fixture;
-import '../support/cyber.dart' show planOf, turn;
 import 'package:game_core/testing/cyber.dart' show me, world;
+import 'package:test/test.dart';
+
+import '../support/covert.dart' as fixture;
+import '../support/cyber.dart' show planOf, turn;
 
 /// Exercise the purchase policy installed by the real turn pipeline, before
 /// the first module can change the treasury or the set of available trainers.

@@ -1,7 +1,7 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/event_response.dart' show build, hurt, pos, unit, world;
+import 'package:test/test.dart';
 
 /// The round before the first event of [kind] that comes (from round 70 on).
 int roundBefore(GameState s, EventKind kind) {

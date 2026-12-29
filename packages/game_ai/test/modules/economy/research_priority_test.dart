@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// The research choice of the computer players with the technologies of the arsenal concept (K-20, N-08): every technology of the tree has

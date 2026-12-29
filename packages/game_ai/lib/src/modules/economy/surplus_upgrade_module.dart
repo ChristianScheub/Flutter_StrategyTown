@@ -8,7 +8,7 @@ import '../ai_module.dart';
 base class SurplusUpgradeModule extends AiModule {
   final AiPlan plan;
 
-  SurplusUpgradeModule(super.t) : plan = t.plan!;
+  SurplusUpgradeModule(super.t) : plan = t.plan;
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.
   static const _keep = {

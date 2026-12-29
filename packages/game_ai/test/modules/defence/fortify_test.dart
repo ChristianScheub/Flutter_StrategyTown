@@ -1,9 +1,10 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
 import 'package:game_core/ai_support.dart' show MapScan;
-import 'package:test/test.dart';
-import '../../support/fortify.dart' show round;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/fortify.dart' show grass, me, pos, rival, world;
+import 'package:test/test.dart';
+
+import '../../support/fortify.dart' show round;
 
 List<Building> mine(GameState s, BuildingType t) => s.buildings.where((b) => b.ownerID == me && b.type == t).toList();
 

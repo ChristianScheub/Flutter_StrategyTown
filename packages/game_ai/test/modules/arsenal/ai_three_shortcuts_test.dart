@@ -1,7 +1,7 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
-import 'package:test/test.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/missile_strike.dart' show at, silo, unit, world;
+import 'package:test/test.dart';
 
 /// The strike module stops early without a silo or a missile, and a view keeps what it picked for its opponents.
 void main() {

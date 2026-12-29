@@ -1,8 +1,9 @@
-import 'package:game_core/game_core.dart';
-import 'package:test/test.dart';
 import 'package:game_ai/internals.dart';
-import '../../support/diplomacy.dart' show play;
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/diplomacy.dart' show pos, world;
+import 'package:test/test.dart';
+
+import '../../support/diplomacy.dart' show play;
 import '../../support/diplomacy.dart' show step;
 
 final basic = AiDifficulty.veryEasy.profile;

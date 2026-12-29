@@ -1,15 +1,16 @@
-import '../ai_module.dart';
-import '../../session/turn_context.dart';
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
-import '../../dials/deal_policy.dart';
-import '../../planning/idle_army.dart';
-import '../../memory/ai_memory.dart';
-import '../../planning/ai_plan.dart';
+
 import '../../dials/ai_levels.dart';
 import '../../dials/ai_profile.dart';
+import '../../dials/deal_policy.dart';
+import '../../memory/ai_memory.dart';
 import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/idle_army.dart';
+import '../../session/turn_context.dart';
+import '../ai_module.dart';
 
 /// What the AI says to the other players. One module for every level; the
 /// profile's [DiplomacyLevel] decides which rules are on:

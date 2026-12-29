@@ -1,10 +1,11 @@
 // The computer player with a spy.
 import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
-import 'package:test/test.dart';
 import 'package:game_core/testing/covert.dart' show Recording;
 import 'package:game_core/testing/covert_crossing.dart' show me, pos;
 import 'package:game_core/testing/espionage.dart' show setupSpy;
+import 'package:test/test.dart';
+
 import '../../support/covert.dart' show planOf;
 
 void main() {

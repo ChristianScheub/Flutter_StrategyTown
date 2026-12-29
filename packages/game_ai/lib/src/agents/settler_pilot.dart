@@ -1,9 +1,10 @@
 import 'package:game_core/ai_support.dart';
-import '../memory/ai_memory.dart';
-import '../perception/ai_view.dart';
-import '../modules/expansion/expansion_module.dart';
-import '../session/turn_context.dart';
+
 import '../dials/ai_profile.dart';
+import '../memory/ai_memory.dart';
+import '../modules/expansion/expansion_module.dart';
+import '../perception/ai_view.dart';
+import '../session/turn_context.dart';
 
 /// What a free settler did (or why it did nothing) when the pilot ran.
 enum SettlerOutcome {

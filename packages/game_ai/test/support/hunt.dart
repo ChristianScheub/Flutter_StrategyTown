@@ -1,6 +1,6 @@
 // Helpers of the tests (`hunt_test.dart`) that use the computer players, for tests of more than one package.
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/hunt.dart' show me, pos, rival;
 
 /// My land everywhere round; the rival's land (x 4..[rivalX], y -2..2) is ringed by

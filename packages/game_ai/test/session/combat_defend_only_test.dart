@@ -1,7 +1,7 @@
-import 'package:game_core/game_core.dart';
-import 'package:test/test.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:game_core/testing/combat.dart' show built, me, other, pos, unit, world;
+import 'package:test/test.dart';
 
 /// One turn of the Combat AI on [start]; the state after it and the orders that went through.
 ({GameState state, List<GameCommand> orders}) play(GameState start, {required bool defendOnly}) {
