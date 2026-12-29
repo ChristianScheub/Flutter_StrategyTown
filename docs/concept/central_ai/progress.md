@@ -21,7 +21,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 |---|---|---|---|---|
 | – | Stage 0, low levels | merged | #895 | |
 | 1 | Preparation | in work | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | |
-| 2 | Untangling | – | | |
+| 2 | Untangling | in work | | |
 | 3 | The move | – | | |
 | 4 | Orders | – | | |
 | 5 | Pilots | – | | |
