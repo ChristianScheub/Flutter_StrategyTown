@@ -19,7 +19,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | The second independent review of 4, 5b and 5d is worked off: ten points, all dealt with (D-53 to D-55, the fixes of the order path, two as text only) |
 | | 6 the pilot missions (#905): The Persian Gates, Prague, Vimy Ridge; the cookbook (concept 6.10) |
 | | 7 first half of the chapters (#906): Foundations, Hannibal, Genghis Khan, Frederick, Napoleon play on the central AI |
-| **In work** | 7 second half of the chapters (pull request 7): Alexander, Caesar, Foch, Eisenhower, Elin Varga; the next target in the free game (D-56, #909) |
+| | 7 second half of the chapters (#908): Alexander, Caesar, Foch, Eisenhower, Elin Varga; all 100 missions play on the central AI, their texts read against the play; ships under an order (D-58) |
+| | A unit that cannot get at its best target strikes the next one (D-56, #909) |
+| **In work** | – |
 | **Next** | 8 the overall acceptance and the end of the script AI |
 | **Open decision** | none |
 
@@ -27,12 +29,6 @@ Updated with every step, and by each pull request before it is merged: what is d
 
 | # | Name | Status | Pull request | Merged as |
 |---|---|---|---|---|
-| 2026-12-29 | 8, texts of Foundations to Napoleon read against the play (B), checked in the code (D): five corrected in `foundations_07`, `genghis_09`, `napoleon_05`, `_06` (en, de) and `napoleon_10` (en); historian and UX expert agreed | (this commit) | l10n and campaign tests of the app green | open |
-| 2026-12-29 | 7, texts of Alexander, Caesar, Foch, Eisenhower and Varga read against the play (17, "Texts"): ten corrected in `alexander_04`, `_06`, `_08`, `caesar_03`, `_07`, `_08`, `_10`, `foch_06`, `_10`, `varga_10` (en, de); historian and UX expert agreed (D) | (this commit) | l10n and campaign tests of the app green | open |
-| 2026-12-29 | 7, `ike_05`: the briefing tells the player to guard the commander (en, de); UX expert agreed (D) | (this commit) | l10n tests of the app green | open |
-| 2026-12-29 | 7, `ike_05` directed: the town stands and keeps its order, the counter-attack attacks at once, the paratroopers on the home airfield go for the headquarters; no piece added; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 4 losses (before: round 27, 7); blunt, idle and the plan-less plays never win | open |
-| 2026-12-29 | 7, `ike_08` directed: the boats attack at once, the battery stands and keeps its order; +4 destroyers; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 2 losses (before: round 24, 2), the late order wins too; blunt and idle never win | open |
-| 2026-12-29 | 7, a ship under an order does not make for a building it cannot harm (D-58): `enemyPositions` leaves it out for a ship, so `March.toEnemy` and the water it fires from ask the same rule; test in `march_test.dart` (D) | (this commit) | game-ai green, game-scenarios green but for the two tests of the model solution of `ike_08` (still on the script, it loses; converted next); in `mission_report` over all missions no other result or star changes | open |
 | – | Stage 0, low levels | merged | #895 | |
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
@@ -41,8 +37,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 3B | Architecture inside | merged | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | cbb388d4e |
 | 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
 | 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | |
-| 6 | Chapters, first half | reviewed, merges as soon as CI is green | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | |
-| 7 | Chapters, second half | – | | |
+| 6 | Chapters, first half | merged | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | 1e650c9f |
+| 7 | Chapters, second half | merged | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | 74cdf8a2 |
+| – | Next target (D-56) | merged | [#909](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/909) | 566f4cf0 |
 | 8 | The end | – | | |
 
 ## Steps
@@ -52,10 +49,16 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
 | 2026-12-29 | 8, D-59: a unit that has spent its shot at aircraft (SAM launcher, mobile flak) picks a target it can still attack; `CombatRules.spentOnAircraft` is the one place of that rule; two new tests in `engagement_test.dart` | (this commit) | game-core, game-ai, game-scenarios, architecture green; determinism differs in `missions` for `varga_10` only (300 games of all missions: `varga_09` and `varga_10`, same stars, rounds and losses). Refused attacks of this kind: 9 before, none now | open |
+| 2026-12-29 | 8, texts of Foundations to Napoleon read against the play (B), checked in the code (D): five corrected in `foundations_07`, `genghis_09`, `napoleon_05`, `_06` (en, de) and `napoleon_10` (en); historian and UX expert agreed | (this commit) | l10n and campaign tests of the app green | open |
+| 2026-12-29 | 7, texts of Alexander, Caesar, Foch, Eisenhower and Varga read against the play (17, "Texts"): ten corrected in `alexander_04`, `_06`, `_08`, `caesar_03`, `_07`, `_08`, `_10`, `foch_06`, `_10`, `varga_10` (en, de); historian and UX expert agreed (D) | (this commit) | l10n and campaign tests of the app green | open |
+| 2026-12-29 | 7, `ike_05`: the briefing tells the player to guard the commander (en, de); UX expert agreed (D) | (this commit) | l10n tests of the app green | open |
+| 2026-12-29 | 7, `ike_05` directed: the town stands and keeps its order, the counter-attack attacks at once, the paratroopers on the home airfield go for the headquarters; no piece added; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 4 losses (before: round 27, 7); blunt, idle and the plan-less plays never win | open |
+| 2026-12-29 | 7, `ike_08` directed: the boats attack at once, the battery stands and keeps its order; +4 destroyers; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 2 losses (before: round 24, 2), the late order wins too; blunt and idle never win | open |
+| 2026-12-29 | 7, a ship under an order does not make for a building it cannot harm (D-58): `enemyPositions` leaves it out for a ship, so `March.toEnemy` and the water it fires from ask the same rule; test in `march_test.dart` (D) | (this commit) | game-ai green, game-scenarios green but for the two tests of the model solution of `ike_08` (still on the script, it loses; converted next); in `mission_report` over all missions no other result or star changes | open |
+| 2026-12-29 | 7, `alexander_03` and `caesar_10` with and without D-56: model solutions only; Alesia's German riders all start on their ground (B) | f030a62f6 | game-scenarios (all, both states), architecture green | coordinator: no open point for Alexander, Caesar, Eisenhower part 1, Foch, `varga_02` to `_09`; open: `ike_01`, `_05`, `_08`, `_09`, `varga_01b`, `_10` (other sessions) |
 | 2026-12-29 | 8, Austerlitz (`napoleon_05`): Davout moves up and holds the ground of the right wing; before, he stood at the edge of the map where he had come in (on the script too); no test changed | (this commit) | game-scenarios, architecture green. Model solution unchanged: 3 stars, round 26, 28 losses; idle never wins | open |
 | 2026-12-29 | 8, Waterloo (`napoleon_10`): Ney holds the near side of La Haye Sainte instead of stopping three tiles short, where he never struck; he takes part in the fight and cannot take the farm; no test changed | (this commit) | game-scenarios, architecture green. Model solution 3 stars, round 47, 6 losses (before: round 50, 8); the plays without a plan and idle never win | open |
 | 2026-12-29 | 8, Out of the Forest (`foch_09`): the spearhead presses on until it meets the allied corps; before, both stood four tiles apart from round 12 to the end and only the guns fired (on the script too); the guard of the airfield +2 soldiers, because the plays without a plan won otherwise; no test changed | (this commit) | game-scenarios, architecture green. Model solution 3 stars, round 49, 11 losses (before: round 47, 9); the ten plays without a plan and idle never win (idle: lost in round 27, before: open) | open |
-| 2026-12-29 | 7, `alexander_03` and `caesar_10` with and without D-56: model solutions only; Alesia's German riders all start on their ground (B) | f030a62f6 | game-scenarios (all, both states), architecture green | coordinator: no open point for Alexander, Caesar, Eisenhower part 1, Foch, `varga_02` to `_09`; open: `ike_01`, `_05`, `_08`, `_09`, `varga_01b`, `_10` (other sessions) |
 | 2026-12-29 | 7, Torch (`ike_01`) directed: Vichy is a garrison with the order it had, the relief column storms; pieces unchanged; new model solution (all land, straight at the fort, the column received west of it); no test changed | (this commit) | game-scenarios, architecture green; determinism differs in `missions` for `ike_01` only. Model solution 3 stars, round 27, 5 losses (before: round 32, 8); the plays without a plan and idle never win | open |
 | 2026-12-29 | 7, The Night Before (`ike_09`) directed: the guards of the towers have the orders they had, the panzer reserve storms; the troops from the sea `Hold` the towers instead of `Advance`: advancing, they fought their way past them and were never counted; pieces and model solution unchanged; no test changed | (this commit) | game-scenarios, architecture green; determinism differs in `missions` for `ike_09` only. Model solution 3 stars, round 14, 1 loss (before: the same); the plays without a plan and idle never win | open |
 | 2026-12-29 | 7, Port Ambry (`varga_10`) directed: every body on land is a garrison with the orders it had, the fleet attacks; the coast defence stands where it is instead of `Hold` over the port (with room to step out it killed men of the siege army nobody had fought); pieces unchanged; no test changed | (this commit) | game-scenarios, architecture green; determinism differs in `missions` for `varga_10` only. Model solution 3 stars, round 40, 18 losses (before: round 41, 19); the plays without a thought, slipping past the siege army and idle never win | open |
@@ -72,6 +75,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | 2026-12-29 | 7, Caesar: `caesar_01` to `_03`, `_06`, `_08`, `_09`, `_19` directed; `caesar_05`, `_07`, `_10` not converted (the tests of their bonus stars fail with the central AI); pieces: `_01` 6 galleys for 2, `_02` +3 legionaries a line and +3 riders, `_09` +8 archers; no test, no text changed (B) | fabac98f6 | game-scenarios (all), architecture green; determinism differs in `missions` for converted missions only. Model solutions: stars as before or more; losses 18 (11) at Thapsus; idle never wins | open |
 | 2026-12-29 | 7, Alexander again: field armies free or holding only until hit, `Stand()` only where history or the map ties a group to its place (the galleys of Tyre with a measured reason); `alexander_06` +4 pikemen on each line, +4 archers (B) | 8fb5a9708 | game-scenarios (all), architecture green; determinism differs in `missions` for converted missions of the chapter only. Model solutions: same stars; losses 8 (4) at Gaugamela, else as before or near; idle never wins | open |
 | 2026-12-29 | 7, Alexander: the nine missions still on the script are directed (A's cookbook, `allies.md`); pieces: `alexander_01` +2 pikemen, `alexander_03` +2 pikemen on each line; model solution of `alexander_02` over the northern ford; no text, no order changed (B) | 2d32e063a | game-scenarios (all), architecture green; determinism differs in `missions` for `alexander_01` to `_04`, `_06` to `_10` only. Model solutions: same stars everywhere; idle never wins; blunt wins 7 (8) | open |
+| 2026-12-29 | Next target (D-56): a free unit that has no tile for its best target strikes the best it has one for. Share of the cities against the old way, 1000 rounds, with and without fog: Very easy 52.8 ± 1.2 %, Easy 51.9 ± 0.6 %, Medium 51.8 ± 2.0 %, Hard 50.5 ± 1.5 %, Very hard 50.9 ± 2.0 %. One seed of `ai_test` swapped (8 for 7: the game now stays open) (A) Missions: the model solution of `frederick_04` turns on the enemy at radius 10 instead of 9 (3 stars again, round 22, 6 losses); no other mission test changed. | (branch `claude/central-ai-next-target`) | before the merge of `main`: architecture, game-ai, game-core, game-scenarios green; speed `--no-slower 3`: +0.0 %. **Moves of the free game change** (label `game-change`) | coordinator: accepted |
 | 2026-12-29 | 7, Napoleon: all ten on the central AI; sallies of Toulon and Waterloo stay, two garrisons stand (Borodino redoubts, far bank of the Berezina), the rest free; more pieces and some new model solutions. Waterloo's model solution loses 31 units instead of 12 (no way found to bring it down) (A) | 0853cee, b9809f5 | game-scenarios, architecture green; determinism differs for `napoleon_01` to `_10` only | coordinator: measured again; Waterloo gets a new model solution in the second half |
 | 2026-12-29 | 7, Frederick: nine converted (`_06` was a pilot); Lobositz's star asks for at most 10 units lost (D-57) (A) | da34d15, 81c9079 | game-scenarios, architecture, app l10n green; determinism differs for the converted ones only | coordinator: no open point |
 | 2026-12-29 | 7, Genghis: all ten; more pieces for the player in eight (A) | d4586ea, 81c9079 | game-scenarios, architecture green; determinism differs for `genghis_01` to `_10` | coordinator: no open point |
@@ -139,6 +143,12 @@ What the owner gets to read at the end: decisions made for them, missions that s
   missions with three test players). Tried and not kept: with the army's own fighters counted too, 324 wait, but of those with an enemy within four tiles
   still 61 instead of 67 (this rest is not fully explained), 27 missions play differently and 7 model solutions lose. A task of its own. The wing of
   Prague keeps `sally` and charges.
+- **A free wing under fire stands and takes it on Medium** (seen at Prague, `frederick_06`; not new, the free game plays so): a single unit does not walk into
+  the reach of a stronger group (`_guard`, `safeAdvance`), and only a level with full tactics gets out of the way (`_evadeAll`). Situation: the Austrian
+  wing free from round 10, eight cannons of the player firing from four tiles; the musketeer at (22,15) and the cannon at (22,6) stay at x=22 until they
+  fall. The wing of the mission keeps `sally` and charges. Not changed.
+- **The computer players strike more often in the free game** (D-56): a unit that cannot get at its best target now takes the next one instead of standing
+  beside an enemy. Measured no weaker on any level. Something to look at while playing.
 - **Diplomacy window held sideways** (UX expert, seen with #907, not new): at 800×330 the list of countries is barely visible, already at text
   size 1.0 (of a country's card only the head shows). Proposed: below 500 dp of height the search field scrolls with the list and only title and tabs
   stay. A task of its own; ask the UX expert again with pictures before building it.
@@ -150,6 +160,9 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - **Nancy** (`foch_02`): the player has 2 howitzers more, and the star "Lose at most 16 units" counts them too.
 - **A star became easier to reach (D-57):** `frederick_05` asks for "at most 10" units lost instead of 6 (best measured with the central AI: 9). The model
   solutions of `frederick_05` and `_08` are new; `_08` has 6 cannons more for the player, so that its star "at most 7" holds.
+- **Pieces added in the second half** (the computer players hit harder): more for the player at Chaeronea, Issus, Gaugamela, the pirates,
+  Bibracte, Thapsus, Alesia (German riders), Lorraine, the Saint-Gond marshes, the last offensive of 1918, the race for Tunis, the Tunis
+  pocket, Salerno, `varga_04` and `_06`; the numbers are in the rows of the steps. New model solutions where the old plan no longer worked.
 - **Waterloo** (`napoleon_10`): the player's army is as it was before the rebuild; Ney goes up to La Haye Sainte but leaves it to the player; the model solution is new and takes 50 of the 60 rounds.
 - **Night Raid** (`varga_01b`): one drone boat less in each wave (4 and 3), the commander starts two fields further from the western shore, the radar tower is on level 2. The raiding party now runs past the troops at the commander.
 - **Port Ambry** (`varga_10`): no piece changed; the coast defence no longer steps out of its places.
@@ -158,10 +171,10 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - **The Decision (`ike_08`):** the player has 4 destroyers more, and the model solution is new: the fleet draws up in the lane and meets the boats as one.
 - **Sicily (`ike_05`):** the paratroopers who come down on the home airfield make for the headquarters and no longer for whatever stands nearest: who leaves the
   commander alone at home loses. The model solution is new: draw up on the beach between the two columns, then straight for the harbour.
+- **Out of the Forest** (`foch_09`): the spearhead now fights the allied corps instead of stopping before it; two more guards at the airfield.
 - **Allies who fall before the player arrives** (known, not new): at the Somme (`foch_06`) the British and at Port Ambry (`varga_10`) the coast defence are all
   dead by about round 20 when the model solution plays, and it arrives later. Before the rebuild it was the same (8e4f6945: by round 18 and round 21). Only the
   texts are corrected, they name the place and no longer the men; the pieces stay as they are.
-- **Out of the Forest** (`foch_09`): the spearhead now fights the allied corps instead of stopping before it; two more guards at the airfield.
 - **Launchers and stacked tiles (D-59, not changed):** the computer player no longer wastes its turn on this, but the rule itself holds for the player too: a
   SAM launcher or mobile flak that has spent its shot at aircraft cannot attack a ship while an aircraft stands on the same tile. Whether that is meant is
   the owner's choice.

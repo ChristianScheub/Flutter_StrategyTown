@@ -120,6 +120,21 @@ void main() {
     expect(_strike(stacked, _post, mayStand: _onPost), (Struck.hit, const Position(x: 2, y: 5)));
   });
 
+  test('a free unit that cannot get at the best target strikes the next', () {
+    // The wounded archer is worth more, but every tile beside it is taken.
+    final state = _hurt(
+        _start(const [soldier], const [
+          Piece.unit(UnitType.archer, 9, 3),
+          Piece.unit(UnitType.knight, 5, 4),
+          Piece.unit(UnitType.soldierTroop, 8, 3),
+          Piece.unit(UnitType.soldierTroop, 10, 3),
+          Piece.unit(UnitType.soldierTroop, 9, 2),
+          Piece.unit(UnitType.soldierTroop, 9, 4),
+        ]),
+        9, 3, 0.05);
+    expect(_strike(state, _post), (Struck.hit, const Position(x: 5, y: 4)));
+  });
+
   test('with nothing to hit from its tiles it does not strike', () {
     final state = _start(const [soldier], const [Piece.unit(UnitType.soldierTroop, 7, 3)]);
     expect(_strike(state, _post).$1, Struck.hit);

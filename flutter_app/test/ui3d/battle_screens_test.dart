@@ -436,8 +436,8 @@ void main() {
     testWidgets('holds for a mission that was converted since, and keeps its autosave', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final state = alesiaStart();
-      final seats = state.scenario!.seats.map((id, role) => MapEntry(id, SeatRole.directed));
-      final converted = state.copyWith(
+      final seats = state.scenario!.seats.map((id, role) => MapEntry(id, SeatRole.guard));
+      final before = state.copyWith(
           scenario: ScenarioState(
               id: state.scenario!.id,
               regions: state.scenario!.regions,
@@ -445,9 +445,9 @@ void main() {
               allianceLimit: state.scenario!.allianceLimit,
               seats: seats,
               objectives: state.scenario!.objectives));
-      // (saved as directed, under the definition of today, which is not: the same as the other way round)
+      // (saved with the roles of the script, as before the mission was converted)
       final old = (await tester.runAsync(() async {
-        expect(await SaveGameService.saveGame(converted, name: SaveGameService.autoSaveName), isTrue);
+        expect(await SaveGameService.saveGame(before, name: SaveGameService.autoSaveName), isTrue);
         return (await SaveGameService.getSaveList()).last['key'] as String;
       }))!;
       for (var i = 0; i < SaveGameService.autoSavesKept + 1; i++) {
