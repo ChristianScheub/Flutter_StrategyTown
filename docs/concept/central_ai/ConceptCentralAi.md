@@ -234,7 +234,7 @@ Non-functional requirements (determinism, performance, compatibility with saves,
 
 Every turn of a computer player has two inputs:
 
-- the **situation**: `AgentSession`, which exists today: the state as the player knows it, and the way to give commands;
+- the **situation**: `PlayerSession` (`AgentSession` today), handed in by the engine: the state as the player knows it, and the way to give commands;
 - the **directive**: new, a small value that says how this side is meant to play this turn.
 
 ```dart
@@ -263,7 +263,7 @@ final class AiDirective {
 
 Level and style are not in the directive. They decide **who** plays: `CentralPlayers` picks the agent for the setting of the seat, and a changed
 setting gives a new agent with an empty memory, as today. The directive says **how** that agent plays this turn. What the side sees belongs to
-the situation: the session of a directed side is opened with `AgentSession(real, playerId, ignoresFog: true)` (6.6).
+the situation: the session of a directed side is opened by the engine with `PlayerSession(real, playerId, ignoresFog: true)` (6.6).
 
 `RuleBasedAgent` asks in 24 places today whether it sees a `CombatSession`. Each of them becomes one question to the directive:
 
@@ -543,8 +543,8 @@ This is the subject of the whole concept. What changes for whom:
 - **A new condition** ("the bridge is gone"): one class in `rules/objectives/conditions.dart`. Works in `when` and `until` at once.
 - **A new order:** one class in `orders.dart`, one row in the executor's table, one row in the test table. The compiler finds every
   place, because `Behaviour` is sealed.
-- **A new unit with a special way to fight:** the tactics of the `combat` layer. Free play, orders and autopilots get it together.
-- **A new kind of brain:** implement `PlayerAgent` in the `brains` layer. The engine does not change, and orders work at once (`DirectedTurn`).
+- **A new unit with a special way to fight:** `analysis/tactics` or `actions/engagement`. Free play, orders and autopilots get it together.
+- **A new kind of brain:** implement `PlayerAgent` in `agents/`. The engine does not change, and orders work at once (`DirectedTurn`).
 
 ## 7. Visuals: mockups and screenshots
 
@@ -617,6 +617,9 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-47 | 2026-12-29 | The package gets a folder for every layer and every topic in it, tests in the same folders, and a README as its map (11.1, "Folders"). One architecture review by an independent strong reviewer comes before the move. | Owner: a clean build-up and a clear, sensible folder structure, not the chaos of before. Before the move a change of the tree costs nothing, afterwards it is a second move. | Decided (owner); the tree is the coordinator's |
 | D-48 | 2026-12-29 | Inside the package the first level of folders is the **kind** of building block (model, session, perception, memory, analysis, planner, module, agent), the topic comes second. Every kind has one job, a way to be named and things it must not do (11.1, "Kinds of building blocks"). The code is brought to these rules after the move, in commits of its own. | Owner: folders by topic alone are not yet an architecture. Counted at `f23985af`: sorted by kind, one import of all files points upwards, so the kinds are in the code already, only unnamed and mixed. | Decided (owner: by kind); the kinds are the coordinator's proposal until the review |
 | D-49 | 2026-12-29 | `packages/game_ai/README.md` describes the architecture for somebody who has never read this concept (contents in 11.1). It begins with the move and is brought up to the final state in stage 8; the overall acceptance checks it against the code. | Owner: a README that fits, at the end, with the architecture. | Decided (owner); contents by the coordinator |
+| D-50 | 2026-12-29 | Layers and kinds are one thing: `dials` → `perception` → `analysis` → `memory` → `planning` → `session` → `actions` → `modules` → `orders` → `agents` → `learning` (11.1). Inside `modules/` eight topics, no `combat/` and `empire/` above them. | Architecture review, recounted by the coordinator: with whole files as they are no import points upwards. The session stands above everything that judges, so "who judges cannot command" is a matter of imports and needs no search in the text. `actions/` gives orders and modules the same small acts, so `orders/` needs no module. | Decided (coordinator) |
+| D-51 | 2026-12-29 | The engine opens the session of a turn and hands it to the port: `playTurn(PlayerSession session, AiSetting setting)`. The class (today `AgentSession`) and later the lock live in `ports/`, beside `ComputerRound`, which catches a player that throws. | Architecture review: before, the port gave back any state, and "only commands change the game" was a rule of another package. Now the type says it, the owner's "the same interface for the AI and me" is true by construction, and a bot or a language model needs nothing of `game_ai`. Cheap before the move, dear after it. | Decided (coordinator) |
+| D-52 | 2026-12-29 | The code is brought to the rules of the kinds in a pull request of its own after the move (3B in 16): one context of the turn, one base for the modules, one list of steps. What is **not** done, and why, stands in 11.1. | Architecture review. The two sessions would otherwise build the orders on the old shape. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -681,7 +684,7 @@ rules. (Many equal moves of one stack take its faster twin `executeMovesAlike` i
 | Autopilots that follow plain rules (workers, marches, training, research, repair, architect) | service of the app → the same `dispatch` | no |
 | Autopilots for combat and settlers | service of the app asks `game_ai` what to do → the same `dispatch`, in your name | yes, because you switched it on |
 | Autopilot "Full" (whole side) | `GameController.playSide` → port → `game_ai` → `executeCommand` | yes, because you switched it on |
-| Computer players | `TurnService` → port → `game_ai` → `AgentSession.issue` → `executeCommand` | yes |
+| Computer players | `TurnService` → port → `game_ai` → `PlayerSession.issue` → `executeCommand` | yes |
 
 A mission gives no commands. It hands the engine its pieces, orders and briefs, and does not know who will play them.
 
@@ -708,9 +711,10 @@ what you do as the owner of the game rather than as a player in it: load, undo g
 keeps the one line that tells the recorder of a finished round. The logs it writes to lie in `commands/` and `rules/` already.
 
 **The round of the computer players is a rule too (D-32).** Who begins (`turn % count`), who is skipped because he is out, and the command `BeginTurn`
-before each of them stand in `TurnOrchestrator` today, that is in the AI. They become `commands/computer_round.dart` beside the end of a round:
-`ComputerRound` walks over the players and asks the port for one turn after the other. It hands on one state per player, so that the
-screen can draw in between, as today.
+before each of them stand in `TurnOrchestrator` today, that is in the AI. They become `ports/computer_round.dart` beside the port (above the commands,
+which must not know it):
+`ComputerRound` walks over the players and asks the port for one turn after the other. It opens the session of the turn (D-51), notes a player that
+throws and goes on with the next, and hands on one state per player, so that the screen can draw in between, as today.
 
 **One exception less for the AI (D-31).** `UpgradeBatch` writes upgraded buildings straight into the state, because one command per building was too
 slow. The calculation moves to `commands/`, beside `executeMovesAlike`, and the session puts the result in. So the AI has no way of its own into the
@@ -727,11 +731,12 @@ also fails when an edge disappears. So there is one home for each border: the fo
 | Only `services/game/default_players.dart` imports `agents/` | stage 2, until stage 3 |
 | The layers inside the AI (table below) | stage 2 |
 | `game_core` and `game_scenarios` do not import `game_ai`; `game_ai` does not import `game_scenarios` | stage 3 |
-| `game_ai/lib` imports of the engine only `package:game_core/ai_support.dart`, and no Riverpod (one named exception: `training/`) | stage 3 |
+| `game_ai/lib` imports of the engine only `package:game_core/ai_support.dart`, and no Riverpod (one named exception: `learning/`) | stage 3 |
 | In `flutter_app/lib` only `main.dart`, `main_3d.dart`, `combat_runner.dart`, `settler_runner.dart` and `services/computer_players.dart` import `game_ai` | stage 3 |
 | In `backend_service` only `bin/` imports `game_ai` | stage 3 |
 | Services of the app import no screen, but for the six files above | stage 3 |
-| Inside the AI only `session/` puts a new state in | stage 5 |
+| In `game_ai` nobody calls `executeCommand` or `executeMovesAlike` or sets a state: the session of the engine is the only way (until stage 5 `upgrade_batch` is the one exception) | stage 3, without the exception from stage 5 |
+| A folder of `modules/` imports no other topic, but for the 14 imports in the list, which may only shrink; `orders/` imports no module | stage 3 |
 
 **What the engine keeps, and why.** Data that rules, starts, saves and missions need is not AI:
 
@@ -753,82 +758,66 @@ extension DoctrineDials on Doctrine { StrategyKnobs get knobs => ...; }
 
 A static cannot be attached: `AiDifficulty.of(profile)` becomes `AiProfile.level` in `dials/` (about 30 callers, most of them tests).
 
-**Layers inside `game_ai`**, from the bottom up. A folder imports itself and the folders below it. Lines are
-today's, rounded.
+**Layers inside `game_ai`: one kind of building block each** (D-48, D-50; reasons and sources in ADR-007). A turn of the computer player is one flow in one
+direction: **look → judge → remember → plan → act**. From the bottom up; a folder imports itself and what stands above it in this table:
 
-| Layer | Folder | Contains | Lines |
-|---|---|---|---|
-| 1 | `dials/` | levels, profile, strategy dials, deal policy | 970 |
-| 2 | `session/` | `AgentSession`, `UnitLock`, `CombatSession`, `PlayerAgent`, `AiDirective`, timing | 430 |
-| 3 | `picture/` | what is on the map: `AiView`, land search, counter table, fort memory | 4,130 |
-| 4 | `mind/` | what the AI makes of it: memory, threat, plan, doctrine chooser | 2,380 |
-| 5 | `combat/` | fighting: **`Engagement`**, tactics, military, fleet, air, siege, defence, covert | 5,990 |
-| 6 | `empire/` | everything else: economy, research, training, expansion, diplomacy, hunt | 5,490 |
-| 7 | `orders/` | **`DirectedTurn`**, **`OrderExecutor`**, **`March`**, **`DirectiveReader`** | 450 → about 450 |
-| 8 | `brains/` | `RuleBasedAgent`; the network player with its input, weights and arithmetic; erratic player; settler pilot; **`CentralPlayers`** (today `TurnOrchestrator`) | 1,370 |
-| 9 | `training/` | training environment of the network, the only part with Riverpod. It serves tools and tests only and is not exported. It stays in `lib/src/training/`, because `game_core/tool/train_es.dart` has to import it by a package path; no other folder may import it | 860 |
-
-This is not a wish: [`analysis/layers.py`](analysis/layers.py) assigns all 70 files to these layers and checks today's imports. Slice 2d carries that check
-over into `tool/arch`; from then on the test is the gate and the script only the record of this analysis.
-Two imports point upwards today. After six cuts there are none, and no cycle is left inside the AI:
-
-| Cut | What moves |
-|---|---|
-| `ai_view` → `ai_plan` | one constant (`AiPlan.capitalBonus`) to `picture/` |
-| `ai_view` → `counter_picker` | two forwarding methods; callers ask `CounterPicker` |
-| `ai_memory` → `doctrine` | the enum (to the engine, see above); the chooser stays in `mind/` |
-| `ai_memory` → `idle_army` | the small class `LandReach` to `picture/` |
-| `idle_army` → `ai_plan` | the land search (about 440 of the 1,284 lines of `ai_plan.dart`) to `picture/land_field.dart` |
-| `air_module` → `rule_based_agent` | the static helper `timed` to `session/` |
-
-**Kinds of building blocks (proposal until the architecture review, D-47, D-48; reasons and sources in ADR-007).** A turn of the computer player is one
-flow in one direction: **look → remember → judge → plan → act**. Each kind of building block does one of these, and only the last one changes the game.
-From the bottom up; a folder imports itself and what stands above it in this table:
-
-| Kind (folder) | Known as | Job | Must not | Name |
+| Folder | Known as | Job | Must not | Lines |
 |---|---|---|---|---|
-| `models/` | model | A fixed value: level, dials, directive, plan of the turn, result of a judgement | change, look at the game, give commands | a noun |
-| `session/` | repository, gateway | The one door to the engine: reads the known state, takes commands, keeps locked units out | decide anything | `…Session` |
-| `perception/` | sensors | Answers what is on the map and keeps the answers for the turn | give commands, write into the memory | `…View`, `…Field`, `…Index` |
-| `memory/` | state, blackboard | What one player knows from round to round; one part per topic with one owner | judge, give commands | `…Memory` |
-| `analysis/` | domain service, calculator | Judges: same question, same answer (threat, counter table, tactics, ring of walls) | give commands, write into the memory | what it does: `CounterPicker`, `ThreatModel` |
-| `planning/` | use case | Makes the plan of the turn from the four above | give commands | `…Planner` |
-| `modules/` | use case, manager | Acts in one field with one `run()`; **the only kind that gives commands** (with `orders/`, which acts for ordered units) | make or ask another module; keep anything beyond the turn | `…Module` |
-| `orders/` | command handler | Carries out what a mission orders | use the modules of the empire | – |
-| `agents/` | controller | Puts a turn together: which modules in which order | contain rules of its own | `…Agent` |
-| `learning/` | tool | Trains the network | be imported by anything else | – |
+| `dials/` | configuration | Fixed values: level, style, profile, what a level accepts in a deal | look at the game | 960 |
+| `perception/` | sensors | Answers what is on the map and keeps the answers while the state is the same | remember beyond the turn | 3,500 |
+| `analysis/` | domain service, calculator | Judges without a memory: same question, same answer (tactics, counter table, ring of walls) | remember | 1,510 |
+| `memory/` | state, blackboard | What one player knows from round to round, one part per topic | judge | 470 |
+| `planning/` | use case | Judges with a memory (threat, idle army, choice of style) and makes the plan of the turn | write into parts of the memory that belong to a module | 1,470 |
+| `session/` | unit of work | What belongs to one turn: `TurnContext`, `AiDirective`, `PlayerAgent`, the session of the combat autopilot, timing. The door itself, `PlayerSession`, is handed in by the engine (D-51) | decide anything | 300 |
+| `actions/` | command | One act of one unit, the same for a free and an ordered one: **`Engagement`**, **`March`**, build something here | know a plan or a module | 170 → about 700 |
+| `modules/` | manager | Acts in one field, one folder per topic | use a module of another topic; keep anything beyond the turn | 10,800 |
+| `orders/` | command handler | Carries out what a mission orders: **`DirectiveReader`**, **`OrderExecutor`**, **`DirectedTurn`** | use a module | 450 → about 350 |
+| `agents/` | controller | Puts a turn together: which steps in which order. **`CentralPlayers`** (today `TurnOrchestrator`), `AiInsight`, the rule-based, network and erratic player, the settler pilot | contain rules of its own (`ErraticAgent` gives commands on purpose) | 1,300 |
+| `learning/` | tool | Trains the network; the only part with Riverpod, for tools only, not exported (until the move `neural/`) | be imported by anything else | 860 |
 
-There is no user interface in this package, so no widgets, containers or view models; those kinds live in the app (first table of 11.1).
+Only what stands from `actions/` on can give commands, because nothing below `session/` can see a session. There is no user interface in this package,
+so no
+widgets, containers or view models; those kinds live in the app (first table of 11.1). `tool/arch` holds the table since slice 2d, until the move with
+the older names (`picture`, `mind`, `combat`, `empire`, `brains`, `training`); the six cuts that were needed for it are done.
 
-**Folders: by kind where a thing is shared, by topic where it belongs to one field.** Before: 53 files side by side in `agents/rule_based/`, 41
-tests of the AI between 200 others.
+**Folders: by kind where a thing is shared, by topic where it belongs to one field** (D-47). Before: 53 files side by side in `agents/rule_based/`, 41
+tests of
+the AI between 200 others. In brackets what comes later.
 
 ```
 packages/game_ai/
-  README.md              the map: the kinds, how one turn runs, where a new thing goes, the rules
+  README.md
   lib/
-    game_ai.dart         for the app and the backend; exports name by name (`show`)
-    internals.dart       for tests and tools only
+    game_ai.dart      for the app and the backend; exports name by name (`show`)
+    internals.dart    for tests and tools only
     src/
-      models/            ai_profile, ai_levels, level_dials, strategy_knobs, doctrine_dials, deal_policy, land_reach, directive, plan
-      session/           agent_session, unit_lock, combat_session, player_agent, ai_timing
-      perception/        ai_view, unit_places
-        land/            land_field, land_parts, land_set
-        grid/            cell_index and the grids that stand in ai_view today
-      memory/            ai_memory and one part per topic (air_intel, fort_memory, hunt, settling, scouting, diplomacy)
-      analysis/          threat_model, counter_picker, tactics, ring_planner, farm_work, idle_army, doctrine_chooser
-      planning/          the planner of the turn (today AiPlan.decide)
-      modules/
-        combat/          engagement; army/, sea/, air/, defence/, covert/
-        empire/          economy/, growth/, research/, recruiting/, diplomacy/, hunt/
-      orders/            directed_turn, order_executor, march, directive_reader; scripted_agents until stage 8
-      agents/            central_players, ai_insight, rule_based_agent, erratic_agent, settler_pilot, combat_turn
-        network/         neural_agent, observation, legacy_techs, mlp, hard_weights
-      learning/          called `training/` above: features, episode, extended_model, game_env
-  test/                  the same folders as lib/src; support/ and fixtures/ beside them
+      dials/          ai_profile  ai_levels  ai_difficulty  strategy_knobs  deal_policy  (doctrine_dials)
+      perception/     ai_view  unit_places
+        grid/         cell_index  (the grids out of ai_view and the military)
+        land/         land_field  land_parts  land_set  land_reach
+      analysis/       tactics  counter_picker  ring_planner  farm_work  (event_outlook)
+      memory/         ai_memory  air_intel  fort_memory  (hunt, planner, stealth sightings)
+      planning/       ai_threat  idle_army  doctrine -> doctrine_chooser  ai_plan  (purchase_guard)
+      session/        combat_session  player_agent  ai_timing  (turn_context, ai_directive)
+      actions/        build_helper  upgrade_batch, until it is a rule (D-31)  (engagement, march)
+      modules/        (ai_module, the base)
+        army/         military_module  front_builder  siege_module
+        sea_air/      fleet_module  air_module  carrier_module
+        arsenal/      strike_module  covert_module  cyber_module
+        safety/       hazard_module  event_response  passage_exit
+        economy/      economy_module  training_module  research_module  trade_module  upgrade_module  unit_upgrade_module  capital_module
+        expansion/    expansion_module  explore_module  ruin_module  hunt_module  settle_water
+        defence/      defence_module  fortify_module
+        diplomacy/    diplomacy_module  diplomacy_texts
+      orders/         scripted_agents, until stage 8  (directive_reader, order_executor, directed_turn)
+      agents/         central_players  ai_insight  rule_based_agent  erratic_agent  settler_pilot  combat_turn, until 5c
+        network/      neural_agent  observation  legacy_techs  mlp  hard_weights
+      learning/       game_env  episode  features  extended_model
+  test/               the same folders as lib/src; support/ and fixtures/ beside them
 ```
 
-All 70 files of today sorted into this tree: no import points upwards.
+All 72 files of today are in this tree, whole and uncut: no import points upwards. 14 imports go from one topic of `modules/` to another; they are
+listed in `tool/arch`, and the list may only shrink.
 
 **The README of the package** (D-49), short and with links to `docs/ai/` instead of copies of it:
 
@@ -842,39 +831,71 @@ All 70 files of today sorted into this tree: no import points upwards.
 8. The rules that CI checks, and how to test, compare moves and measure the speed.
 
 - Nothing lies loose in `src/`, no folder holds more than about ten files, a file is called like its main class, tests mirror `lib/src/`.
-- `orders/` imports `modules/combat/` and below, never `modules/empire/`.
-- The table of layers above keeps its order; its names become those of the kinds when the review is through.
+- A small result type stays beside the class that makes it. The plan stays with the planner: it answers questions about the view.
+- **Memory:** a part belongs to the topic that writes it (91 of 101 fields have one writing file already). The few shared ones are named in the README.
 
-**Where the code breaks these rules today** (counted at `f23985af`), and what is done after the move. No step changes a move of the free game; each is a commit
-of its own with the comparison of moves and the check of the speed.
+**Where the code breaks these rules, and what is done about it (D-52).** After the move, in pull request 3B, each a commit of its own with the
+comparison of
+moves; none changes a move.
 
-| Break | Today | Afterwards |
-|---|---|---|
-| Modules have no common shape | 25 modules, their parameters in three orders; some have `run()`, some `train()` and `fly()` | one base class with one context of the turn (session, memory, plan, profile) and one `run()` |
-| The agent holds the turn in one method | 160 lines, 24 times "is this the combat autopilot?" | a list of steps, each with its condition; the combat autopilot is a second, shorter list |
-| The agent has rules of its own | upgrades with the surplus, what may be bought while a capital is saved for | a module and an analysis |
-| Modules ask or make other modules | 4 make another one (hunt, air, settling, military), 5 ask one for knowledge, 14 different questions | knowledge moves to `analysis/` or `memory/`; what is left is a short list in `tool/arch` that may only shrink |
-| One memory for everything | about 90 fields in one class, written by 21 files, 69 writes by the hunt alone | one part per topic with one owner |
-| The planner writes | 14 writes into the memory | caches go to the view of the turn, the rest is handed back with the plan |
-| Four files over 1,000 lines | `ai_view` 2,740, `military_module` 1,666, `diplomacy_module` 1,432, `hunt_module` 1,304 | cut along topics they already have, into classes and files of their own, not with `part` |
+| Step | Today | Afterwards | Check of the speed |
+|---|---|---|---|
+| 1 Base and context | 25 modules, constructors in six orders, 11 copies of the search for a unit | `AiModule` with a `TurnContext` (session, memory, dials, directive, plan, view). Constructors only, the bodies stay | yes |
+| 2 One list of steps | a method of 170 lines asks 24 times "is this the combat autopilot?" | one list; each step says what it needs of the directive and when it runs. No second list for the autopilot: two lists drift apart | yes |
+| 3 Rules out of the agent | the guard over purchases, the upgrades with the surplus, the choice of the dials | `planning/` and a module | – |
+| 4 Knowledge between modules | 14 imports from topic to topic; 13 are constants or questions of one line | to `dials/`, `analysis/` or a part of the memory. Left is the hunt that makes a military module; it goes with stage 4 | – |
+| 5 What lives for one turn | `drafted` and `homeBusy` lie in the memory and are cleared every turn | in the `TurnContext` | – |
+| 6 Parts of the memory | one class with 101 fields | a part for the hunt (about 40 fields) and one for the planner (about 17); the others when they are touched | – |
 
-One rule goes beyond the order of the layers: `orders/` and `empire/` do not import each other (drawn side by side in 12.1). The executor
-needs `combat/` and below; a side without a city never needs the economy code.
+**Later, when a change needs it:** dividing `ai_view` (2,740 lines whose lazy answers build on one another, used by 96 files) and `hunt_module`; the
+judge of
+treaties out of `diplomacy_module`, for `AiInsight`; the caches of `military_module` to `perception/`, with stage 4; the statics that hold something per
+player id (`externalKnobs`, `neuralPlayers`, `visionBonus`) into `CentralPlayers`.
+
+**Not at all, looked at and dropped:** a planner that writes nothing (its 15 writes are what it knows from the rounds before; moving them changes moves);
+one `run()` for every module (aircraft are trained and flown at two places of the turn); an interface or a container per module (A-27).
+
+```dart
+/// Everything one turn of one player works with. Made once per turn.
+final class TurnContext {
+  TurnContext(this.session, this.memory, this.profile, this.directive);
+  final PlayerSession session;
+  final AiMemory memory;
+  final AiProfile profile; // the dials as this turn bends them
+  final AiDirective directive;
+  late final AiPlan plan; // set by the step 'plan'
+  final Set<String> drafted = {}, homeBusy = {};
+  AiView get view => ...; // the same one until a command changes the state
+}
+
+abstract base class AiModule {
+  AiModule(this.t) : s = t.session, mem = t.memory;
+  final TurnContext t;
+  final PlayerSession s; // copies: a hot loop reads a field of its own object
+  final AiMemory mem;
+}
+
+/// One step of the turn. [needs] is asked of the directive (economy, expansion, diplomacy), [when] of level, plan and events.
+final class Step {
+  const Step(this.name, this.run, {this.needs = Needs.always, this.when});
+  ...
+}
+```
 
 **New building blocks** (small on purpose):
 
 | Block | Layer | Responsibility | Made from |
 |---|---|---|---|
-| `Engagement` | combat | "Strike the best target this unit can reach", and among which targets, from which tiles. Target choice, tile choice, command. | the target search of `MilitaryModule._engage` with its helpers; `MilitaryModule` calls it too |
-| `March` | orders | "Get this unit towards a place whatever is in the way": breach a wall, take passages, sail to water it can fire from. The marching code of the script AI, moved without a change but for one parameter, the state it looks at (the script AI hands in the real one, the executor the session's, or a directed side would see stealth units): next target or a breach when there is no way, farthest step the game accepts. The script AI calls it too until it goes, so missions that are not converted play on move for move and the code exists once from the start. It shares the search for ways (`PathFinder`) with the central AI, not its steps (`MapScan.stepToward` walks to the nearest tile instead). | the marching parts of the script AI |
+| `Engagement` | actions | "Strike the best target this unit can reach", and among which targets, from which tiles. Target choice, tile choice, command. | the target search of `MilitaryModule._engage` with its helpers; `MilitaryModule` calls it too |
+| `March` | actions | "Get this unit towards a place whatever is in the way": breach a wall, take passages, sail to water it can fire from. The marching code of the script AI, moved without a change but for one parameter, the state it looks at (the script AI hands in the real one, the executor the session's, or a directed side would see stealth units): next target or a breach when there is no way, farthest step the game accepts. The script AI calls it too until it goes, so missions that are not converted play on move for move and the code exists once from the start. It shares the search for ways (`PathFinder`) with the central AI, not its steps (`MapScan.stepToward` walks to the nearest tile instead). | the marching parts of the script AI |
 | `DirectedTurn` | orders | `play(agent, session, directive)`: locks reserved units, runs the executor, locks ordered units, calls the brain. The executor runs in a window of its own in which routes are remembered (`PathFinder.memoize`, `AiView.forgetLists`); the brain keeps its own, as today, so it never uses a route from before the executor's strikes. Without orders and reserved units it only calls the brain. | the start of `RuleBasedAgent.playTurn`, `CombatRunner` |
 | `OrderExecutor` | orders | The table of 6.2.2: chooses goal and limits, calls the two above | replaces `ScriptedAgent` |
 | `DirectiveReader` | orders | State → `AiDirective` for free game and mission | new |
-| `UnitLock` | session | Knows for each command which units it moves (with cargo and carriers) and refuses it when one is locked. Filled from the directive: `reserved` at the start of the turn, the ordered units after the executor has run. So the executor needs no special right, and `CombatSession` keeps no list of its own. | taken out of `CombatSession` |
-| `CentralPlayers` | brains | Implements the port: one turn of one player; agents and their memory, errors, log | `TurnOrchestrator`. The class keeps that name until stage 3, because two files of `neural/` use it; this document says `CentralPlayers` throughout |
-| `AiInsight` | brains | What a screen may ask about a computer player: forecast of an answer, present style. `AiInsight.of(players)` takes the port and answers "not known" when somebody else than `CentralPlayers` fills it. | `DiplomacyModule.prognosis`, `ruleAgents` |
+| `UnitLock` | engine, `ports/` | Knows for each command which units it moves (with cargo and carriers) and refuses it when one is locked. Filled from the directive: `reserved` at the start of the turn, the ordered units after the executor has run. So the executor needs no special right, and `CombatSession` keeps no list of its own. | taken out of `CombatSession` |
+| `CentralPlayers` | agents | Implements the port: one turn of one player; agents and their memory, errors, log | `TurnOrchestrator`. The class keeps that name until stage 3, because two files of `neural/` use it; this document says `CentralPlayers` throughout |
+| `AiInsight` | agents | What a screen may ask about a computer player: forecast of an answer, present style. `AiInsight.of(players)` takes the port and answers "not known" when somebody else than `CentralPlayers` fills it. | `DiplomacyModule.prognosis`, `ruleAgents` |
 | `OrderRules` | engine, `rules/objectives/` | State → which behaviour applies to which unit | `ScriptedAgent._orders` |
-| `ComputerRound` | engine, `commands/` | The round of the computer players: order, who is skipped, start of each turn (D-32) | `TurnOrchestrator.runAiPlayersSteps` |
+| `ComputerRound` | engine, `ports/` | The round of the computer players: order, who is skipped, start of each turn (D-32) | `TurnOrchestrator.runAiPlayersSteps` |
 | `SideBrief` | engine, `rules/objectives/` | Parameters of a directed side | new |
 | `SideStruck`, `EnemyNear` | engine, `rules/objectives/conditions.dart` | The two conditions of the quiet start; missions may use them too | `GroupStruck`, `Units` as patterns |
 
@@ -931,15 +952,14 @@ of a parse error. An older app version cannot read a save with `directed`; that 
 
 No new command: the AI uses the commands that exist. The replay format and `rulesVersion` stay.
 
-**The port** (engine, `ports/computer_players.dart`, below `services/`, so that the AI needs nothing of them), as small as the
-engine needs it:
+**The port** (engine, folder `ports/`, above `commands/` and below `services/`, so that the AI needs nothing of them), as small as the engine needs it:
 
 ```dart
 /// The computer players as the engine sees them. The package game_ai fills it in.
 abstract interface class ComputerPlayers {
-  /// Plays one turn of [playerId] with the level and style of [setting] and returns the state after it. An error of the
-  /// agent never leaves it: what it has done so far stays, as today. Only a missing installation throws.
-  GameState playTurn(GameState state, String playerId, AiSetting setting);
+  /// Plays the turn of the player of [session] with the level and style of [setting]. A turn never waits: a player that has to wait for a
+  /// network or a person is a seat that sends its commands from outside, like you do.
+  void playTurn(PlayerSession session, AiSetting setting);
 
   /// The player plays this side again (autopilot "Full" switched off).
   void handBack(String playerId);
@@ -947,13 +967,18 @@ abstract interface class ComputerPlayers {
   /// Forgets everything (new game, load).
   void reset();
 
-  /// Filled once at start-up, like `ObjectiveLibrary` and `Maps`.
-  static void install(ComputerPlayers Function() create) { ... }
+  /// Filled once at start-up, like `ObjectiveLibrary` and `Maps`. Returns what was installed before, so that a test can put it back.
+  static ComputerPlayers Function()? install(ComputerPlayers Function() create) { ... }
 }
 ```
 
-There are two callers: `ComputerRound` for every computer player of the round (D-32), and `GameController.playSide` for the autopilot "Full". Both
-bodies are the same in `TurnOrchestrator` today, written twice. A person's side gets no `BeginTurn`, as today: that happened when the round began.
+**The session belongs to the engine (D-51).** `PlayerSession` (today `AgentSession`; it imports nothing but the engine already) is what a computer
+player gets for one turn: the state as the player knows it, and `issue` for commands. `ComputerRound` opens it, hands it to the port, and takes the
+new state out of it afterwards. So whoever fills the port can only play by commands, and a player that throws is caught, noted and counted in one
+place: what it has done so far stays, the next one moves. Until the move the old name stays as a `typedef`.
+
+There are two callers, and both go through `ComputerRound.turn`: the round for every computer player (D-32), and `GameController.playSide` for the
+autopilot "Full". A person's side gets no `BeginTurn`, as today: that happened when the round began.
 
 `TurnService` gets its own instance from the installed factory when the first computer player has to move, so each game keeps its own memory and the
 order of installing and creating does not matter. Without an installation a stand-in takes its place and throws a clear error when a computer player
@@ -970,8 +995,8 @@ signature (two files of `neural/` call them): they write the setting into the st
 `services.dart`) stay until stage 3 as well.
 
 **The lock and the ways into a session.** `CombatSession` and the settler pilot override `issue` today, and `moveAlike` moves followers
-without it. A lock in `AgentSession.issue` alone would miss all three. (Upgrades of several buildings move no unit; they get a method of the
-session too, D-31.) `issue` therefore becomes the only door for a single command. `AgentSession` becomes a `final class`, so nobody can override it and no
+without it. A lock in `PlayerSession.issue` alone would miss all three. (Upgrades of several buildings move no unit; they get a method of the
+session too, D-31.) `issue` therefore becomes the only door for a single command. `PlayerSession` becomes a `final class`, so nobody can override it and no
 check is needed; the kinds of session differ in two functions that are handed in, `permits` and `send`. It asks three questions in a fixed order:
 
 ```dart
@@ -1041,7 +1066,7 @@ the engine rule, `game_screen.dart` the name of a level from the state.
 
 | Library | For | Exports |
 |---|---|---|
-| `game_ai.dart` | app and backend | `CentralAi`, `AiInsight`, `DirectedTurn`, `AiDirective`, `AgentSession`, `CombatSession`, `PlayerAgent`, `RuleBasedAgent`, `SettlerPilot` with `SettlerOutcome` and `SettlerReport`, `DealPolicy`, `SayOccasion`, the dials |
+| `game_ai.dart` | app and backend | `CentralAi`, `AiInsight`, `DirectedTurn`, `AiDirective`, `CombatSession`, `PlayerAgent`, `RuleBasedAgent`, `SettlerPilot` with `SettlerOutcome` and `SettlerReport`, `DealPolicy`, `SayOccasion`, the dials |
 | `internals.dart` | tests and tools only (`tool/arch` checks it) | the above and `CentralPlayers`, `AiMemory`, `AiExperiment`, `StrategyKnobs`, `externalKnobs`, plan, view and the modules that tests ask today |
 
 66 test files and 16 tools of the engine import files under `src/agents/` today. They change that one import to `internals.dart`.
@@ -1143,7 +1168,7 @@ the AI cannot reach the controller, the notifier, the selection or Riverpod even
 - **Status:** Proposed
 - **Date:** 2026-12-28
 - **Context:** `AiMemory.drafted` marks units for the modules; not every module asks it, and some take marks away.
-- **Decision:** `AgentSession` is the only door: `issue` for one command, `moveAlike` for a stack, one method for several upgrades (D-31). It
+- **Decision:** `PlayerSession` is the only door: `issue` for one command, `moveAlike` for a stack, one method for several upgrades (D-31). It
   refuses commands of locked units (`UnitLock`, 11.3). The mark stays as a hint, so that modules do not plan with units they cannot move.
 - **Consequences:** + holds for every module, also future ones; + the executor runs before the units are locked, so it needs no key;
   + `CombatSession` shrinks to "dispatch through the player's controller" and its rules about what may be done in the player's name.
@@ -1165,22 +1190,26 @@ the AI cannot reach the controller, the notifier, the selection or Riverpod even
 
 #### ADR-007: One flow through the package, one kind of building block per step
 
-- **Status:** Accepted (owner: a clear architecture by kinds, D-48); the details are open until the review (D-47)
+- **Status:** Accepted (owner: a clear architecture by kinds, D-48), reviewed (D-50 to D-52)
 - **Date:** 2026-12-29
-- **Context:** The files are sorted by nothing at all today. The kinds exist in the code, but nobody can see them, and nothing stops a module from keeping a
+- **Context:** The files are sorted by nothing at all today. The kinds exist in the code, but nobody can see them, and nothing stops a module from
+  keeping a
   memory or a planner from writing one.
-- **Decision:** *Functional core, imperative shell* with the flow that AIs of games commonly use (perceive, remember, judge, plan, act). Folders by kind
-  for what is shared, by topic inside `modules/`. `tool/arch` checks the direction of imports, that commands come from `modules/` and `orders/` only, and
-  that no module imports another one outside a list that may only shrink.
+- **Decision:** *Functional core, imperative shell* with the flow that AIs of games commonly use (perceive, judge, remember, plan, act). Folders by kind
+  for what is shared, by topic inside `modules/`. `tool/arch` checks the direction
+  of imports; that thinking gives no command follows from it, because the session stands above all layers that think. A list of the imports between
+  topics of
+  `modules/` may only shrink.
 - **What was looked at:**
   - The Flutter team recommends classes by responsibility and *a combination* of folders by type (what is shared) and by feature (what one feature
     owns), tests with the structure of `lib/`, helpers for tests apart. A domain layer is for complex logic only, because each layer costs something.
   - The Dart team recommends many small libraries, usually one class per file, no `part`, code under `lib/src/`, one main library that exports it.
   - *Battle for Wesnoth* separates evaluation, which may only read, from execution, which may write; its dials ("aspects") stand apart from both.
   - *0 A.D.* (Petra) has a headquarters that decides, managers per field below it, and one place that shares out the resources between them.
-- **Two names avoided:** "view" is a widget in Flutter, and a "service" is the way to an outside source there and an entrance of the engine in `game_core`.
-- **Consequences:** + a new thing has one obvious place; + judgement can be tested without a turn; + orders and the free turn are two lists of the same
-  modules. − some passing of values that a module simply looked up before; − the cleaning takes steps of its own after the move.
+- **Two names avoided for folders:** "view" is a widget in Flutter (the class `AiView` keeps its name), and a "service" is the way to an outside
+  source there and an entrance of the engine in `game_core`.
+- **Consequences:** + a new thing has one obvious place; + judgement can be tested without a turn; + orders and the free turn share the same
+  actions. − some passing of values that a module simply looked up before; − the cleaning takes steps of its own after the move.
 - **Alternatives:** A-25 to A-28.
 
 ## 12. UML and other diagrams
@@ -1274,7 +1303,7 @@ flowchart TB
     OE[OrderExecutor decides<br/>keeps to what it is told:<br/>hold the ford]
     RB[RuleBasedAgent decides<br/>by its own plan,<br/>as on the free map]
     EN[Engagement<br/>whom to strike,<br/>from which tile]
-    S[AgentSession<br/>the one way out]
+    S[PlayerSession<br/>the one way out]
     X[executeCommand<br/>in game_core]
 
     Q -->|yes| OE
@@ -1288,7 +1317,7 @@ flowchart TB
 ```
 
 How to read it: there are two parts that *decide*, but only one way on which commands are *carried out*. Whatever is decided leaves through the
-session (`AgentSession`). It is also the place of the lock, so a unit never gets commands from both (ADR-005). In the free game no unit is bound,
+session (`PlayerSession`). It is also the place of the lock, so a unit never gets commands from both (ADR-005). In the free game no unit is bound,
 so the `OrderExecutor` never has anything to do there. In a mission a unit is bound by an order ("hold the ford"), by the quiet start ("stand"), or
 by what the side does with units that have no order (`otherwise`, 6.2.4).
 
@@ -1298,21 +1327,25 @@ So the `OrderExecutor` leads the bound units, and the `RuleBasedAgent` all other
 mission, not that it is a second way into the engine. What you notice as a player, whom a unit strikes and from where, is the same code for both
 (`Engagement`). Only marching under an order stays a small piece of its own (11.1).
 
-**Picture 4: the layers inside `game_ai`.** An arrow means "uses"; every layer may use all below it. The thinking gets smaller from top to
-bottom: from the whole player (`brains`) over the wars and the economy down to the plain numbers of a level (`dials`).
+**Picture 4: one turn through the layers inside `game_ai`.** An arrow means "uses"; every layer may use all below it.
 
 ```mermaid
 flowchart TB
-    T[training] --> B[brains]
-    B --> O[orders]
-    B --> E[empire]
-    O --> C[combat]
-    E --> C
-    C --> M[mind]
-    M --> P[picture]
-    P --> S[session]
-    S --> D[dials]
+    L[learning<br/>trains the network] --> A
+    A[agents<br/>put the turn together] --> O[orders<br/>do what the mission says]
+    A --> M[modules<br/>act by the plan, one folder per topic]
+    O --> C[actions<br/>one act of one unit: strike, march]
+    M --> C
+    C --> S[session<br/>what belongs to this turn]
+    S --> P[planning<br/>threat, plan of the turn]
+    P --> R[memory<br/>what is known from before]
+    R --> N[analysis<br/>tactics, counters, walls]
+    N --> V[perception<br/>what is on the map]
+    V --> D[dials<br/>level and style]
 ```
+
+How to read it: from the bottom to `planning` the AI looks and thinks, and cannot give a command, because it cannot see the session. From `actions` on it
+acts. A free unit comes from the modules, one with an order from `orders`, and both strike with the same action.
 
 ### 12.2 Structure (class diagram)
 
@@ -1330,7 +1363,7 @@ classDiagram
         +state
         +dispatch(GameCommand) ActionResult
     }
-    class AgentSession {
+    class PlayerSession {
         <<computer player's side>>
         +state
         +issue(GameCommand) ActionResult
@@ -1349,13 +1382,13 @@ classDiagram
     }
     GameController --> GameStateNotifier
     GameStateNotifier --> executeCommand : same function
-    AgentSession --> executeCommand : same function
+    PlayerSession --> executeCommand : same function
     executeCommand ..> GameCommand : takes
     executeCommand ..> ActionResult : answers
 ```
 
 How to read it: two ways from above, your side and the computer player's, and one function below. They differ only in who holds the running game: the
-`GameStateNotifier` for the screens, an `AgentSession` for one computer player during its turn. Both hand over the same `GameCommand`, for example
+`GameStateNotifier` for the screens, an `PlayerSession` for one computer player during its turn. Both hand over the same `GameCommand`, for example
 `MoveUnit(playerId, unitId, target)`, to the same function, and get the same `ActionResult` back: a new state, or the reason why the rules refuse it.
 There is no command that only the AI has, and no second set of rules. This is so in the code today and stays so.
 
@@ -1365,13 +1398,14 @@ There is no command that only the AI has, and no second set of rules. This is so
 classDiagram
     class ComputerPlayers {
         <<interface, game_core>>
-        +playTurn(state, id, setting)
+        +playTurn(session, setting)
         +handBack(id)
         +reset()
     }
     class ComputerRound {
         <<game_core>>
-        +play(state)
+        +steps(state)
+        +turn(state, id)
     }
     class CentralPlayers {
         <<game_ai>>
@@ -1381,7 +1415,8 @@ classDiagram
         <<interface>>
         +playTurn(session, directive)
     }
-    class AgentSession {
+    class PlayerSession {
+        <<game_core, handed to the port>>
         +state
         +real
         +issue(command)
@@ -1419,16 +1454,17 @@ classDiagram
         +towards(unit, place)
     }
     ComputerRound --> ComputerPlayers : one turn after the other
+    ComputerRound --> PlayerSession : opens
     ComputerPlayers <|.. CentralPlayers
     CentralPlayers o-- PlayerAgent
     PlayerAgent <|.. RuleBasedAgent
     PlayerAgent <|.. NeuralAgent
     NeuralAgent --> RuleBasedAgent
-    PlayerAgent ..> AgentSession
+    PlayerAgent ..> PlayerSession
     PlayerAgent ..> AiDirective
-    AgentSession *-- UnitLock
-    AgentSession --> executeCommand
-    CombatSession ..> AgentSession : makes
+    PlayerSession *-- UnitLock
+    PlayerSession --> executeCommand
+    CombatSession ..> PlayerSession : makes
     AiDirective o-- Behaviour
     CentralPlayers --> DirectedTurn
     DirectedTurn --> OrderExecutor
@@ -1438,12 +1474,12 @@ classDiagram
     OrderExecutor --> Engagement
     OrderExecutor --> March
     MilitaryModule --> Engagement
-    Engagement ..> AgentSession
-    March ..> AgentSession
+    Engagement ..> PlayerSession
+    March ..> PlayerSession
 ```
 
 How to read it: from `CentralPlayers`, which the engine calls through the port, down to `executeCommand`. Everything between them only decides. The
-last step, from the `AgentSession` to `executeCommand`, is the one of the picture above. (`CombatSession` is the combat autopilot: it hands its
+last step, from the `PlayerSession` to `executeCommand`, is the one of the picture above. (`CombatSession` is the combat autopilot: it hands its
 commands to your `GameController`, because they are given in your name.)
 
 **Mission data in the engine.** A mission fills these in; it contains no command and no AI.
@@ -1515,7 +1551,7 @@ sequenceDiagram
 sequenceDiagram
     participant CR as ComputerRound
     participant AI as game_ai
-    participant S as AgentSession
+    participant S as PlayerSession
     participant X as executeCommand<br/>(shared)
     CR->>AI: playTurn(state, player, setting)
     AI->>AI: decide what to do
@@ -1538,7 +1574,7 @@ sequenceDiagram
     participant N as GameStateNotifier
     participant TS as TurnService
     participant CR as ComputerRound
-    participant AI as game_ai (AgentSession)
+    participant AI as game_ai (PlayerSession)
     participant X as executeCommand<br/>(shared)
     Y->>UI: End turn
     UI->>N: endTurnAsync, by the GameController
@@ -1570,7 +1606,7 @@ sequenceDiagram
     participant DT as DirectedTurn
     participant OE as OrderExecutor
     participant AG as RuleBasedAgent
-    participant S as AgentSession
+    participant S as PlayerSession
     participant X as executeCommand<br/>(shared)
     loop each computer player
         CR->>CP: playTurn(state, player, setting)
@@ -1725,6 +1761,7 @@ One line of work (D-26). The owner plays the finished whole at the end, after th
 | 1 Measure | Determinism check plays Hard, Very hard, missions and the combat autopilot too; label `mission-change`; check of the speed (N-04). Test players of the trial as a tool. | All new sets run in CI, twice with the same result; a slowdown built in on purpose turns the check of the speed red | any game | – |
 | 2 Untangle | The port; engine data out of `agents/`; `MapScan`, floods, points, statistics and the end of a round down to the rules (D-24, D-29); one owner for settings; the six cuts inside the AI; layers in `tool/arch` (for the AI a table of file names for the time being); list of static state | the test in `tool/arch` finds no upward import and no cycle inside the AI; `models`, `rules` and `commands` import nothing from above; `default_players.dart` is the only engine file that imports `agents/` (the two public exports stay until stage 3); nothing under `neural/` has changed | any game | 1 |
 | 3 Package | `packages/game_ai` with everything of `agents/`, the script AI included; `ai_support.dart`; `services/computer_players.dart` in the app, screens ask it; tests and tools follow; `TurnOrchestrator` becomes `CentralPlayers`; install lines, CI, `docs/ai`, all rules of 11.1 in `tool/arch` | all jobs green; `agents/` and `default_players.dart` are gone; no screen imports `game_ai`; network golden test unchanged | any game; content of `neural/` | 2, Q-01 |
+| 3d Architecture inside | The six steps of the cleaning in 11.1 | after each step the same moves; speed after steps 1 and 2 and at the end; no test for the combat autopilot left in the agent; one import left between topics of `modules/`; the README describes what is there | any game | 3 |
 | 4 Shared target choice | `Engagement` out of `MilitaryModule` | same moves, or few and explained (D-35); speed (N-04) | strength of any level | 3 |
 | 5 Orders | `OrderRules`, `until`, briefs, two conditions, `AiDirective`, `UnitLock`, the session as the only door (D-31), `DirectedTurn`, `OrderExecutor`, `March`, `fieldArmy`, `SeatRole.directed` (Medium by default, no head start, no economy), `Campaign.isOutdated`; `Land` goes. No mission uses them. The combat autopilot switches to the directive. | expectation tests, parity test, order table test, lock test | strength of any level | 4, 0 |
 | 6 Pilot | Three missions: The Persian Gates (`alexander_05`, fog, fortress with a city), Prague (`frederick_06`, sallies), Vimy Ridge (`foch_05`, fog, trenches) | model solutions win with the same stars; idle player never wins; all of `packages/game_scenarios/test` green, every changed test named in the pull request; texts read against the play (6.4); the table with its limits (below); N-03. Two of the three have fog: look at scouts and lookouts of a side that sees everything (`fogOfWar` stays on in the state). If a pilot cannot be saved, the ladder below decides | free game, other missions | 5 |
@@ -1792,9 +1829,10 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | Pull request | Stages | Session A | Session B | Status |
 | --- | --- | --- | --- | --- |
 | 1 Preparation | 1 | comparison of moves: Hard, Very hard, missions, both autopilots | check of the speed, the tool for the table per chapter | **done** ([898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898)) |
-| 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port | 2b levels and styles, then 2d inside of the AI; 3a screens last | in work ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
+| 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port, 2e session | 2b levels and styles, then 2d inside of the AI; 3a screens last | in work ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
 | 3 The move | 3b, 3c | all | – | open |
-| 4 Orders (**delicate**) | 4, 5 | 4 target choice, then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | open |
+| 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | open |
+| 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | open |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
 | 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | open |
 | 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
@@ -1835,7 +1873,8 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 - **Nobody is watching, so the work watches itself.** A log beside this document (`progress.md`: pull request, step, last green commit, who holds it,
   open decision) is updated with every step, so that a new coordinator can take over from the two files. A scheduled task wakes the coordinator
   several times a day; it reads the log and the checks and acts by the table above.
-- **No other work on the AI** runs from the start of 2 to the merge of 3, and none on the missions of a chapter while it is being converted.
+- **No other work on the AI** runs from the start of 2 to the merge of 3B (5a may start after 3: it changes the engine and the script AI only), and
+  none on the missions of a chapter while it is being converted.
 - **Steps stay in the repository (D-43).** The pull requests with several steps are merged with a merge commit, not squashed, so each step is a commit on
   `main` that can be read, compared and taken back alone.
 - **After the last merge** work goes on as usual (D-42).
@@ -1847,13 +1886,14 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 2. Stage 2a: unit strength, `MapScan`, floods, points, statistics and the end of a round down to the rules, with the first rule in `tool/arch`. 2b:
    level, style, handicap and `AiSetting` to the engine; the old files re-export the names, so that nothing under `neural/` has to be touched. 2c:
    port, `ComputerRound`, `default_players.dart`, settings only in the state, override for hand-made dials, `computerPlayers`; a test that
-   `playSide` gives the same commands as before. 2d: the six cuts, layer table (carried over from `layers.py`) and static state in `tool/arch`. 2a
+   `playSide` gives the same commands as before. 2e: the engine opens the session (D-51). 2d: the six cuts, layer table (carried over from
+   `layers.py`) and static state in `tool/arch`. 2a
    and 2d shorten the lists of `import_closure_test.dart`. The riskiest step is 2c: it touches the most callers; it only adds the new names beside
    the old ones, which go after 3a.
 3. Stage 3a: `AiInsight` and `services/computer_players.dart`, screens ask it (still inside the engine, so the move stays mechanical). 3b: the move,
    only `git mv`, imports, the one renamed class, `pubspec`, `ai_support.dart`, install lines, CI and the rules in `tool/arch`. Tests and tools stay
    where they are and change only their import, about 400 files are touched all the same; nothing else, so that a reviewer can check it by tool. 3c:
-   the tests that are about the AI move to `packages/game_ai/test`.
+   the tests that are about the AI move to `packages/game_ai/test`. 3d, in a pull request of its own: the six steps of the cleaning (D-52).
 4. Stage 4: `Engagement`, with the check of the speed (N-04).
 5. Stage 5a: `Land` goes, `Stand`, `Free` and the leash come, `OrderRules` (the script AI uses it at once), `until`, briefs, conditions, tests over
    all missions. 5b: `UnitLock` and the session as the only door, several upgrades included (with the check of the speed, N-04). 5c: directive,
@@ -1896,7 +1936,7 @@ roughly fits" means:
     Adaptive AI without an error of the agent (errors are caught per player, so nobody would notice).
   - `SideStruck`, `EnemyNear`: own and foreign allies, stealth unit, damaged wall, own march into the enemy.
   - `OrderExecutor`: a table test, one small map per row of 6.2.2 and per special case of 21.3.
-  - `UnitLock`: every command type with a locked unit, a locked passenger, a locked aircraft on a carrier; through `AgentSession`,
+  - `UnitLock`: every command type with a locked unit, a locked passenger, a locked aircraft on a carrier; through `PlayerSession`,
     `CombatSession`, the settler session and `moveAlike`. Every command with an actor is refused for a locked unit. A stack of three equal units that
     the combat autopilot moves in a game without fog arrives in the state of the `GameStateNotifier`.
   - `Campaign.isOutdated`: old roles under a new definition and the other way round; an automatic save of a converted mission is not cleaned up.
@@ -2014,11 +2054,16 @@ final review changed the order, and D-26 changed it again.
 | 2026-12-29 | Owner | after the last merge | No freeze until they have played; several reverts are fine | D-42; the freeze and the trial revert are gone (14, 16, 17) |
 | 2026-12-29 | Owner | where it is merged | Intermediate stages may go into `main` too, even if the game online is broken for a while | D-43; the branch for the missions and its rules are gone (16), K-14, A-21 |
 | 2026-12-29 | Owner | changes of missions | Ask the historian who did the research | D-44, section 16 |
+| 2026-12-29 | Owner | architecture of the package | Folders alone are no architecture; kinds of building blocks, as usual for such packages; look for good practice first | D-48, ADR-007 |
+| 2026-12-29 | AI reviewer 8, architecture of the package and the port, on the code of 2c ([report](reviews/2026-12-29-architecture.md)) | verdict | Go with changes: kinds and port are right, order of the layers and the folders of the modules are not | Counts done again by the coordinator (0 imports upwards, 14 between topics); D-50 to D-52, one table of layers instead of two, picture 4, a pull request for the cleaning |
+| 2026-12-29 | AI reviewer 8 | port | The session belongs to the engine, a turn never waits, `install` gives back what it replaces | Accepted: D-51, step 2e |
+| 2026-12-29 | AI reviewer 8 | rules that would not hold | One owner for every field of the memory; a planner that writes nothing; one `run()` for all; a second list of steps for the autopilot | Dropped or put honestly (11.1) |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | Architecture review worked in: one table of layers and kinds, the session opened by the engine, a step for the cleaning (D-50 to D-52). |
 | 2026-12-29 | What the README of the package has to say (D-49). |
 | 2026-12-29 | Kinds of building blocks inside the package, with their rules, what breaks them today and where the idea comes from (D-48, ADR-007). |
 | 2026-12-29 | Folders of the package, and an architecture review before the move (D-47). |

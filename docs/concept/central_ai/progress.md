@@ -13,7 +13,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | **In work** | 2 Untangling ([#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)), branch `claude/central-ai-2-untangling` |
 | **Session A** | 2a rules and data into the engine, then 2c the port |
 | **Session B** | 2b levels and styles into the engine, then 2d layers inside the AI, then 3a screens |
-| **Next** | architecture review of the port, the layers and the folders of the package (D-47), then 3 The move |
+| **Next** | 2e the engine opens the session (D-51), 3a screens; then 3 The move into the folders of 11.1, 3B the cleaning (D-52) |
 | **Open decision** | none |
 
 ## Pull requests
