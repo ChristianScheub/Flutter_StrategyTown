@@ -24,10 +24,10 @@ final hannibalOath = mission(
       unit(UnitType.commander, 6, 10),
       ...block(UnitType.soldierTroop, 7, 8, 8, width: 2), ...block(UnitType.rider, 9, 8, 3), ...block(UnitType.archer, 6, 7, 2, width: 2),
     ], techs: punicTechs, stock: stock(food: 700)),
-    scripted('near', 'Near hill village', SeatRole.guard, [
+    directed('near', 'Near hill village', [
       house(_near.x, _near.y), ...block(UnitType.soldierTroop, 11, 6, 6, width: 3, tag: 'near'),
-    ]),
-    scripted('far', 'Far hill village', SeatRole.guard, [
+    ], near: 2),
+    directed('far', 'Far hill village', [
       house(_far.x, _far.y), ...block(UnitType.soldierTroop, 26, 12, 8, width: 4, tag: 'far'),
     ]),
   ],
@@ -50,7 +50,13 @@ final hannibalOath = mission(
     ],
     // The warriors of the far hill come down to the ford once strangers are over the river.
     triggers: const [Trigger('crossed', Units(area: Area(20, 1, 34, 18)), [])],
-    orders: const [Order('far', Assault(), when: Fired('crossed'))],
+    orders: [
+      const Order('far', Assault(), when: Fired('crossed')),
+      // The near village is a garrison: left free or only until hit, it comes out and the star for few losses is lost.
+      const Order('near', Stand()),
+      // The far one holds until it is hit.
+      const Order('far', Hold(Area(26, 12, 29, 13)), id: 'farStands', until: GroupStruck({'far'})),
+    ],
     // The silver lies ready at the far village.
     waiting: const [Waiting('cart', UnitType.farmer, 24, 10, goal: 'home')],
     defeat: const [commanderLost, Not(Buildings(BuildingType.cityCenter)), GroupBeaten('silver')],

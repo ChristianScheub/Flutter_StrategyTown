@@ -191,7 +191,8 @@ final Map<String, Policy Function()> hannibalSolutions = {
             bot.march(id, group(bot, 'rome.consul').firstOrNull ?? nearestFoe(bot, u.position) ?? at(36, 13));
           } else {
             // Round the flank; in behind them once the legions are worn down.
-            bot.march(id, u.position.x < 34 || army > 48 ? at(38, north ? 3 : 24) : at(38, north ? 9 : 17));
+            // Not at once: the riders that set off early ride into the whole army.
+            if (bot.state.turn >= 9) bot.march(id, u.position.x < 34 || army > 48 ? at(38, north ? 3 : 24) : at(38, north ? 9 : 17));
           }
         }
         if (horse.isNotEmpty || stage == 'destroy') bot.strike(riders);

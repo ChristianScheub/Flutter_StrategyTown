@@ -10,11 +10,15 @@ final Map<String, Policy Function()> frederickSolutions = {
   'frederick_02': () => (bot) => stageOf(bot) == 'village' ? stand(bot, at(11, 9)) : against(bot, ['line', 'first'], at(22, 9)),
   // The Saxons and, later, the Austrians sally when shot at: turn on them early.
   'frederick_03': () => _near(11, (bot) => stageOf(bot) == 'saxons' ? against(bot, ['saxons'], at(18, 6)) : against(bot, ['austrians'], at(20, 9))),
-  'frederick_04': () => (bot) => stageOf(bot) == 'guns' && group(bot, 'field').length >= 4
+  // The Austrians are free to come: turn on them from farther off.
+  'frederick_04': () => _near(9, (bot) => stageOf(bot) == 'guns' && group(bot, 'field').length >= 4
       // The field army first, before it reaches the camp.
       ? against(bot, ['field'], at(24, 12))
-      : against(bot, ['battery', 'hussars', 'field'], at(20, 7)),
-  'frederick_05': () => (bot) => stageOf(bot) == 'relief' ? against(bot, ['column'], at(21, 9)) : against(bot, ['saxons'], at(8, 9)),
+      : against(bot, ['battery', 'hussars', 'field'], at(20, 7))),
+  // Wait at the river for the head of the column, and do not run far after what comes.
+  'frederick_05': () => _near(3, (bot) => bot.state.turn < 4
+      ? stand(bot, at(23, 9))
+      : stageOf(bot) == 'relief' ? against(bot, ['column'], at(21, 9)) : against(bot, ['saxons'], at(8, 9))),
   // Stand at the ponds and let the wing come into the guns, then the army.
   'frederick_06': () => (bot) => stageOf(bot) == 'wing' ? stand(bot, at(21, 12)) : against(bot, ['reserve', 'army'], at(24, 12)),
   // The ridge and the battery sally: hold the body together and turn only on who comes close.
@@ -28,7 +32,10 @@ final Map<String, Policy Function()> frederickSolutions = {
           walk(bot, at(3, 12));
         }
       }),
-  'frederick_08': () => (bot) => bot.state.turn < 7 ? walk(bot, at(34, 13)) : against(bot, ['column'], at(34, 14)),
+  'frederick_08': () => (bot) => bot.state.turn < 12
+      // Draw up across their way first, then fall on them.
+      ? stand(bot, at(30, 10))
+      : against(bot, ['column'], at(34, 14)),
   'frederick_09': () => (bot) => stageOf(bot) == 'bakery'
       ? against(bot, ['garrison'], at(21, 11))
       // The corps across the road first: there is no way round it.

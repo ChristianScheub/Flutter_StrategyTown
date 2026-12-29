@@ -22,14 +22,15 @@ final genghisBride = mission(
       library(3, 17), house(2, 16),
       unit(UnitType.commander, 4, 16),
       ...block(UnitType.rider, 6, 14, 5, width: 5), ...block(UnitType.archer, 6, 15, 3, width: 3),
-    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 1200)),
-    scripted('toghrul', "Toghrul's riders", SeatRole.assault, [...block(UnitType.rider, 11, 14, 3, width: 3)]),
-    scripted('merkit', 'Merkit camp', SeatRole.guard, [
+      ...block(UnitType.archer, 1, 12, 4),
+    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 1400)),
+    directed('toghrul', "Toghrul's riders", [...block(UnitType.rider, 11, 14, 3, width: 3)], quietRounds: 0, otherwise: const Assault()),
+    directed('merkit', 'Merkit camp', [
       house(26, 3), house(27, 4),
       ...block(UnitType.soldierTroop, 24, 3, 4, width: 2, tag: 'camp'), ...block(UnitType.archer, 25, 5, 2, width: 2, tag: 'camp'),
     ]),
     // Out hunting: they come back in at the map edge once the camp has fallen.
-    scripted('hunt', 'Merkit riders', SeatRole.guard),
+    directed('hunt', 'Merkit riders', const []),
   ],
   wars: const [War([you, 'merkit']), War([you, 'hunt']), War(['toghrul', 'merkit'])],
   alliances: const [Alliance([you, 'toghrul']), Alliance(['merkit', 'hunt'])],

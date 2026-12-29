@@ -21,18 +21,18 @@ final napoleonBorodino = mission(
       ...block(UnitType.musketeer, 11, 6, 24, width: 2), ...block(UnitType.soldierTroop, 9, 9, 8),
       ...block(UnitType.dragoon, 10, 17, 6, width: 1), ...block(UnitType.cannon, 14, 9, 6),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 9400)),
-    scripted('redoubts', 'Russian redoubts', SeatRole.guard, [
+    directed('redoubts', 'Russian redoubts', [
       tower(24, 8), tower(24, 17), fortress(31, 12),
       ...block(UnitType.musketeer, 25, 6, 6), ...block(UnitType.cannon, 26, 9, 2),
       ...block(UnitType.musketeer, 25, 15, 6), ...block(UnitType.cannon, 26, 18, 2),
       ...block(UnitType.musketeer, 32, 9, 6), ...block(UnitType.cannon, 33, 14, 2),
-    ], const {}, hostFood),
-    scripted('reserve', 'Russian reserve', SeatRole.guard, [
+    ], otherwise: const Stand()),
+    directed('reserve', 'Russian reserve', [
       ...block(UnitType.musketeer, 35, 7, 15, width: 2, tag: 'reserve'), ...block(UnitType.dragoon, 37, 8, 7, width: 1, tag: 'reserve'),
       // The fresh infantry for a redoubt waits in sight between the two.
       ...block(UnitType.musketeer, 29, 11, 8, width: 2, tag: 'fresh'),
-    ], const {}, hostFood),
-    scripted('platov', 'Platov and Uvarov', SeatRole.assault, const [], const {}, hostFood),
+    ]),
+    directed('platov', 'Platov and Uvarov', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['redoubts', 'reserve', 'platov']),
   alliances: const [Alliance(['redoubts', 'reserve', 'platov'])],

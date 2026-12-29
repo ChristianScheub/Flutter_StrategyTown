@@ -28,10 +28,10 @@ final robbersKeep = mission(
       unit(UnitType.commander, 8, 7), unit(UnitType.ram, 8, 6, 'ram'),
       unit(UnitType.soldierTroop, 9, 6), unit(UnitType.soldierTroop, 9, 7), unit(UnitType.soldierTroop, 9, 8),
     ], techs: {'bronze_weapons', 'writing', 'mathematics', 'siege_engineering'}, stock: stock(wood: 500, stone: 300, iron: 300, food: 600)),
-    scripted('robbers', 'Robbers', SeatRole.guard, [
+    directed('robbers', 'Robbers', [
       tower(19, 7), wall(17, 6), wall(17, 7), wall(17, 8),
       unit(UnitType.soldierTroop, 18, 7, 'garrison'), unit(UnitType.archer, 19, 8, 'garrison'),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['robbers']),
   objectives: const Objectives(

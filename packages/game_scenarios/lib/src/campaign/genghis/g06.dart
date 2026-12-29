@@ -24,13 +24,13 @@ final genghisXia = mission(
       ...block(UnitType.rider, 10, 6, 5), ...block(UnitType.archer, 9, 8, 6), ...block(UnitType.knight, 10, 12, 2),
       ...block(UnitType.catapult, 6, 13, 2, width: 2),
     ], techs: siegeTechs, stock: stock(wood: 900, stone: 300, iron: 300, food: 3000)),
-    scripted('xia', 'Western Xia', SeatRole.guard, [
+    directed('xia', 'Western Xia', [
       for (var y = 6; y <= 14; y++) wall(27, y),
       for (var y = 6; y <= 14; y++) wall(30, y),
       fortress(33, 10),
       ...block(UnitType.soldierTroop, 31, 7, 6, tag: 'garrison'), ...block(UnitType.archer, 29, 7, 5, tag: 'garrison'),
-    ]),
-    scripted('relief', 'Relief army', SeatRole.assault),
+    ], otherwise: const Stand()),
+    directed('relief', 'Relief army', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['xia', 'relief']),
   alliances: const [Alliance(['xia', 'relief'])],
