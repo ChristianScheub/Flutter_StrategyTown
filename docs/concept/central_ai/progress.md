@@ -26,7 +26,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | the merge commit of #899 |
 | 3 | The move | in work | | |
 | 3B | Architecture inside | – | | |
-| 4 | Orders | – | | |
+| 4 | Orders | in work | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
 | 5 | Pilots | – | | |
 | 6 | Chapters, first half | – | | |
 | 7 | Chapters, second half | – | | |
@@ -38,6 +38,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 5a: `Land` goes, `Stand`, `Free`, the leash; `OrderRules` (the script AI asks it); `until:` and the quiet start as implied triggers, `SideBrief`, `SideStruck`, `EnemyNear`; tests of the orders of every mission (B) | 955e2718a..d8a6f3eb6 | game-core, game-scenarios, flutter-app, architecture, backend-service green; determinism identical to the state before (123 games) | open |
 | 2026-12-29 | 3a: the screens ask `services/computer_players.dart` (`AiInsight`); `aiProfile`, `aiProfileOf`, `ruleAgents`, `allRuleLogic`, `aiPhases` and `aiDoctrines` leave the notifier (B) | 1f26de6c5, 27ce9715e | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green; determinism identical to the step before (123 games) | coordinator: points of 2026-12-29 worked in |
 | 2026-12-29 | 2e: the engine opens the session (`ports/player_session.dart`) and hands it to the port; `ComputerRound` beside the port catches a player that throws (A) | 14b6dd167, f11181bb5, 0fc372c42 | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green on top of 3a; determinism identical to the step before (123 games); speed `--no-slower 15` against cb4353003, before the rebase on 3a: -2.5 % | coordinator: no open point |
 | 2026-12-29 | 2d: the six cuts inside the AI (`ai_timing`, `land_reach`, `land_field`); `tool/arch` keeps its layers, no import cycle and its static variables (B) | 723c6c0b4..4a8596ada | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green; determinism identical to the step before (123 games); speed -2.0 % (limit 15 %) | coordinator: no open point |
