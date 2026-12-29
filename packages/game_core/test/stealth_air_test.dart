@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'stealth_rules_test.dart' show make, pos, world, me, foe;
+import 'package:game_core/testing/stealth_rules.dart' show foe, make, me, pos, world;
 
 void main() {
   test('the six new types survive a save with their domains and stats', () {

@@ -3,8 +3,7 @@ import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'city_area_test.dart' show land, pos;
+import 'package:game_core/testing/city_area.dart' show land, pos;
 
 /// Founds a city of the player with a new settler on [x], [y], by the command of the game.
 GameState found(GameState s, int x, int y) {

@@ -3,8 +3,8 @@ import 'package:test/test.dart';
 
 import '../tool/counter_matrix.dart' show unitRows;
 import '../tool/counter_matrix_passes.dart' show engagement;
-import 'rocket_launcher_test.dart' as battlefield show world;
-import 'stealth_rules_test.dart' show make, me, foe, pos, world;
+import 'package:game_core/testing/rocket_launcher.dart' as battlefield;
+import 'package:game_core/testing/stealth_rules.dart' show foe, make, me, pos, world;
 
 void main() {
   test('drones use the usual trainer, research, save and upkeep paths', () {

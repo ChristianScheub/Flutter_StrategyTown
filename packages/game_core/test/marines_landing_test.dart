@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'naval_test.dart' show coast, pos, unit;
+import 'package:game_core/testing/naval.dart' show coast, pos, unit;
 
 void main() {
   for (final type in [UnitType.marines, UnitType.soldierTroop]) {

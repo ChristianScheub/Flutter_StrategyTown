@@ -1,7 +1,7 @@
-import 'ai_cyber_module_test.dart' as multiplayer show world;
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'era_rules_test.dart' show world;
+import 'package:game_core/testing/cyber.dart' as multiplayer;
+import 'package:game_core/testing/era_rules.dart' show world;
 
 void main() {
   const won = PlayerResearch(completed: {'agi_1', 'agi_2'});

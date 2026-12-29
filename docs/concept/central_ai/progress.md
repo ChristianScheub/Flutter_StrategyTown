@@ -13,8 +13,10 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | 2 Untangling: the engine no longer asks the AI. It knows a port (`ComputerPlayers`) and opens the session in which a computer player gives its commands; levels, styles and all rules lie in the engine; the screens ask one place (`services/computer_players.dart`) |
 | | History of the computer sides for all 100 missions (`analysis/history_of_missions.md`) |
 | | 3 The move: the computer players are the package `packages/game_ai`, in the folders of 11.1; the engine knows them only through the port. 39 of their tests moved with them |
-| **In work** | 5a the order rules, on the branch of pull request 4 |
-| **Next** | 3B the cleaning is done (#903). In a pull request of its own after it (coordinator): the small worlds that AI tests and engine tests share go into a test library of the engine (`package:game_core/testing.dart`, for `test/` and `tool/` only, checked by `tool/arch`), then the other tests about the computer players move to `packages/game_ai/test` |
+| | 3B the cleaning inside `game_ai` (#903) |
+| | Test library (after 3B, a pull request of its own): no test imports another; the tests about the computer players lie in `packages/game_ai/test` |
+| **In work** | 5b to 5d, on the branch of pull request 4 |
+| **Next** | 6 the pilot missions |
 | **Open decision** | none |
 
 ## Pull requests
@@ -39,6 +41,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | Test library: the worlds that test files share are `game_core/lib/testing/` (for `test/` and `tool/` only, `tool/arch`), 27 more test files about the computer players move to `packages/game_ai/test`; no test imports another. Tests: game_core 2171 -> 1905, game_ai 418 -> 684, the same 2589 names (B) | (this pull request) | all jobs of `tool/check.sh` but determinism, which is not needed: under `lib/` only `testing/` is new | open |
 | 2026-12-29 | 3d, review: `fightingOnly` and `headStart` leave the directive (`levelSight` on the session), `late final` plan, imports ordered (`directives_ordering`) | the last commits of #903 | jobs of `tool/check.sh` green; determinism identical to 8e4f6945 | coordinator |
 | 2026-12-29 | 3d 6: `HuntMemory` and `PlannerMemory` as parts of `AiMemory` | de40b561d | game-ai, game-core, architecture, flutter-app green; determinism identical to the step before and to 8e4f6945 (123 games) | coordinator: no open point |
 | 2026-12-29 | 3d 5: `drafted` and `homeBusy` in the `TurnContext` | 9266594ee | game-ai, game-core, architecture green; determinism identical to the step before | coordinator: no open point |

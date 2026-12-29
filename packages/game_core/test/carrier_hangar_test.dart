@@ -1,39 +1,10 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_core/testing/carrier_hangar.dart' show pos, unit, world;
 
 /// The carrier and its hangar (arsenal concept 6.2.9): 5 seats (`UnitSpec.hangar`), plus one for every two levels of the owner's navy mastery
 /// (`MasteryRules.hangarBonus`), and a smaller repair than an airfield. What stands on a seat and how it gets there is tested with the air
 /// bases and orders (`air_bases_test.dart`, `air_test.dart`).
-
-Position pos(int x, int y) => Position(x: x, y: y);
-
-/// A unit of [type] with a fixed [id], so that the order of the ids is the one the test says.
-Unit unit(UnitType type, String id, int x, int y, [String owner = 'a']) =>
-    UnitFactory.createUnit(type, pos(x, y), ownerID: owner).copyWith(id: id);
-
-/// Players a and b at war; a has [navy] levels of the navy mastery. [units] and [buildings] stand where the test says (b has a city far away).
-GameState world({List<Unit> units = const [], List<Building> buildings = const [], int navy = 0, int turn = 5}) {
-  var s = GameState.empty().withEveryoneAtWar().copyWith(
-        playerManager: PlayerManager(players: {
-          for (final id in ['a', 'b']) id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
-        }),
-        currentPlayerId: 'a',
-        turn: turn,
-        units: units,
-        buildings: [
-          Building.create(BuildingType.cityCenter, pos(-300, 0), ownerID: 'a'),
-          Building.create(BuildingType.cityCenter, pos(300, 0), ownerID: 'b'),
-          ...buildings,
-        ],
-        research: {'a': PlayerResearch(mastery: {if (navy > 0) MasteryLine.navy: navy}), 'b': const PlayerResearch()},
-      );
-  var res = ResourcesCollection.empty();
-  for (final t in ResourceType.values) {
-    res = res.add(t, 100000);
-  }
-  s = s.updatePlayerResources('a', res);
-  return s;
-}
 
 /// Six fighters 'f1' to 'f6' (fuel 8) on [x], [y] and a carrier 'c1' at the origin.
 List<Unit> squadron({int count = 6, int x = 4, int y = 0}) =>

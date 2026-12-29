@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'unit_unlocker_test.dart' show free;
+import 'package:game_core/testing/unit_unlocker.dart' show free;
 
 /// R-24 of the arsenal concept (roster integrity). Every unit type has
 ///  - a combat role (`UnitSpec.role`; the type system gives every row one),
