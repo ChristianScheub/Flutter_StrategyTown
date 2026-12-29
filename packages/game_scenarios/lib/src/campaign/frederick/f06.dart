@@ -20,22 +20,22 @@ final frederickPrague = mission(
       library(3, 12), house(3, 14),
       unit(UnitType.commander, 7, 12),
       ...block(UnitType.musketeer, 10, 5, 20, width: 2), ...block(UnitType.dragoon, 8, 15, 8, width: 2),
-      ...block(UnitType.cannon, 13, 10, 5),
+      ...block(UnitType.cannon, 13, 10, 5), ...block(UnitType.cannon, 13, 15, 3), ...block(UnitType.musketeer, 9, 5, 4),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 7000)),
-    scripted('schwerin', 'Schwerin', SeatRole.guard, [
+    directed('schwerin', 'Schwerin', [
       unit(UnitType.commander, 10, 20, 'schwerin'), ...block(UnitType.musketeer, 11, 18, 5, width: 1, tag: 'column'),
-    ], const {}, hostFood),
-    scripted('wing', 'Austrian wing', SeatRole.guard, [
+    ]),
+    directed('wing', 'Austrian wing', [
       ...block(UnitType.musketeer, 22, 5, 12, width: 1, tag: 'wing'), ...block(UnitType.cannon, 23, 6, 3, width: 1, tag: 'wing'),
-    ], const {}, hostFood),
-    scripted('army', 'Austrian army', SeatRole.guard, [
+    ]),
+    directed('army', 'Austrian army', [
       house(33, 12),
       ...block(UnitType.musketeer, 28, 6, 14, width: 2, tag: 'army'), ...block(UnitType.dragoon, 30, 14, 8, width: 2, tag: 'army'),
-    ], const {}, hostFood),
+    ]),
     // In sight from the start; it marches once the wing is broken.
-    scripted('reserve', "Charles's reserve", SeatRole.guard, [
+    directed('reserve', "Charles's reserve", [
       ...block(UnitType.dragoon, 24, 23, 8, width: 4, tag: 'reserve'), ...block(UnitType.musketeer, 28, 23, 6, width: 3, tag: 'reserve'),
-    ], const {}, hostFood),
+    ]),
   ],
   wars: const [
     War([you, 'wing']), War([you, 'army']), War([you, 'reserve']),
@@ -52,12 +52,8 @@ final frederickPrague = mission(
       Stage('wing', [Goal('wing', GroupBroken({'wing'}, fewerThan: 4))]),
       Stage('army', [Goal('army', GroupBroken({'army'}, fewerThan: 8))]),
     ],
-    // Shot at from afar, nobody stands and takes it: the wing at its third loss, the others at once.
-    triggers: const [
-      Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), []),
-      Trigger('armyStruck', GroupStruck({'army'}), []),
-      Trigger('reserveStruck', GroupStruck({'reserve'}), []),
-    ],
+    // Shot at from afar, nobody stands and takes it: the wing charges at its third loss, the others are free at once.
+    triggers: const [Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), [])],
     orders: [
       // The old marshal stays behind his column.
       const Order('schwerin', Advance(Area(14, 19, 16, 20)), groups: {'schwerin'}),
@@ -65,9 +61,10 @@ final frederickPrague = mission(
       const Order('schwerin', Advance(Area(20, 19, 23, 20))),
       const Order('army', Assault(), when: AllOf([InStage('army'), RoundReached(6)])),
       const Order('reserve', Assault(), when: InStage('army')),
-      ...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16)),
-      ...sally('army', 'army', 'armyStruck', post: const Area(28, 6, 31, 20)),
-      ...sally('reserve', 'reserve', 'reserveStruck', post: const Area(24, 23, 30, 24)),
+      ...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true),
+      // Army and reserve hold until they are hit, then they decide for themselves.
+      const Order('army', Hold(Area(28, 6, 31, 20)), id: 'armyStands', until: GroupStruck({'army'})),
+      const Order('reserve', Hold(Area(24, 23, 30, 24)), id: 'reserveStands', until: GroupStruck({'reserve'})),
     ],
     defeat: const [Not(Units(min: 10))],
     roundLimit: 50,

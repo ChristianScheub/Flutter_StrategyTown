@@ -15,7 +15,8 @@ final Map<String, Policy Function()> frederickSolutions = {
       ? against(bot, ['field'], at(24, 12))
       : against(bot, ['battery', 'hussars', 'field'], at(20, 7)),
   'frederick_05': () => (bot) => stageOf(bot) == 'relief' ? against(bot, ['column'], at(21, 9)) : against(bot, ['saxons'], at(8, 9)),
-  'frederick_06': () => (bot) => stageOf(bot) == 'wing' ? against(bot, ['wing'], at(22, 12)) : against(bot, ['reserve', 'army'], at(24, 12)),
+  // Stand at the ponds and let the wing come into the guns, then the army.
+  'frederick_06': () => (bot) => stageOf(bot) == 'wing' ? stand(bot, at(21, 12)) : against(bot, ['reserve', 'army'], at(24, 12)),
   // The ridge and the battery sally: hold the body together and turn only on who comes close.
   'frederick_07': () => _near(4, (bot) {
         if (stageOf(bot) == 'try') {
