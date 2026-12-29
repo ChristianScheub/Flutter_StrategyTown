@@ -744,6 +744,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-54 | 2026-12-29 | On a side with an economy a unit without a weapon is only under an order that names its group. | Else the quiet start and `otherwise` stop every harvest and building, which 6.1 promises such a side. | Decided (coordinator) |
 | D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
 | D-57 | 2026-12-29 | Where no test player can earn a bonus star for few losses any more with the central AI: first up to 6 more units or a new model solution; if that does not help, the number of the star rises to the best measured value plus 1 (text in every language). The model solution must win; idle and blunt players must not. | No mission stays on the script AI (stage 8 deletes it). | Decided (coordinator) |
+| D-58 | 2026-12-29 | A ship under an order does not make for a building it cannot harm (harbour, library and the like). | It would lie beside it for good: the six submarines of `ike_08` lay at the harbour from round 12 to the end. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 

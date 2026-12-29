@@ -1,4 +1,5 @@
-// `March` judges the state it is told to look at: with the session's it does not see what stealth hides.
+// `March` judges the state it is told to look at: with the session's it does not see what stealth hides. A ship passes by
+// the buildings it cannot harm.
 import 'package:game_ai/internals.dart';
 import 'package:game_core/ai_support.dart';
 import 'package:game_core/game_core.dart' show ScenarioStart, Scenario, PlacedStart, Side, Seat, Piece, War, GameSetup, SketchWorld, Maps;
@@ -30,6 +31,32 @@ GameState _start() => ScenarioStart.build(
         worldSeed: 1)
     .state;
 
+const _coast = [
+  '......~~~~~~~~~~~~~~~',
+  '......~~~~~~~~~~~~~~~',
+  '......~~~~~~~~~~~~~~~',
+];
+
+/// The place of a submarine at (9,1) after one march after the nearest enemy; [foe] is what the enemy has.
+Position _sailed(List<Piece> foe) {
+  final game = ScenarioStart.build(
+          Scenario(
+            id: 'test.sail',
+            title: 'Sail',
+            wars: const [War(['foe', 'me'])],
+            start: PlacedStart(mapId: 'march_coast', rows: _coast, sides: [
+              Side(const Seat.human('Foe', id: 'foe'), foe),
+              const Side(Seat.ai('Me', id: 'me'), [Piece.unit(UnitType.submarine, 9, 1)]),
+            ]),
+          ).resolve(const GameSetup()),
+          worldSeed: 1)
+      .state;
+  final id = game.units.firstWhere((u) => u.ownerID == _me).id;
+  final session = PlayerSession(game, _me);
+  March(look: (s) => s.state).toEnemy(session, id);
+  return session.real.units.firstWhere((u) => u.id == id).position;
+}
+
 /// The column the rider stands in after marching after the nearest enemy it sees in [look].
 int _marched(GameState Function(PlayerSession) look) {
   final session = PlayerSession(_start(), _me);
@@ -39,7 +66,10 @@ int _marched(GameState Function(PlayerSession) look) {
 }
 
 void main() {
-  setUpAll(() => Maps.register('march_sketch', SketchWorld(_rows)));
+  setUpAll(() {
+    Maps.register('march_sketch', SketchWorld(_rows));
+    Maps.register('march_coast', SketchWorld(_coast));
+  });
   setUp(() => GameRng.seed(3));
 
   test('looking at the real state it goes for the hidden unit', () {
@@ -48,5 +78,25 @@ void main() {
 
   test('looking at what the side sees it goes for the soldier', () {
     expect(_marched((s) => s.state), lessThan(10));
+  });
+
+  group('a ship', () {
+    const harbour = Piece.building(BuildingType.harbour, 5, 1);
+
+    test('passes by the harbour beside it, which it cannot harm, and makes for the ship behind', () {
+      expect(_sailed(const [harbour, Piece.unit(UnitType.scoutBoat, 20, 1)]).x, greaterThan(9));
+    });
+
+    test('makes for a soldier on the harbour', () {
+      expect(_sailed(const [harbour, Piece.unit(UnitType.soldierTroop, 5, 1), Piece.unit(UnitType.scoutBoat, 20, 1)]).x, lessThan(9));
+    });
+
+    test('makes for a tower, which it can harm', () {
+      expect(_sailed(const [Piece.building(BuildingType.defensiveTower, 5, 1), Piece.unit(UnitType.scoutBoat, 20, 1)]).x, lessThan(9));
+    });
+
+    test('stays where it is when there is nothing else', () {
+      expect(_sailed(const [harbour]), const Position(x: 9, y: 1));
+    });
   });
 }
