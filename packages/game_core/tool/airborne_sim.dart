@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// A passive rival behind a tower ring, against one Very hard computer player:
 /// three cities ringed by level-12 towers and level-8 walls, a moat all round,
@@ -18,6 +19,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 /// `--trial` lets the AI play the improvements on trial (see AiExperiment.trial).
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -31,7 +33,7 @@ void main(List<String> args) {
   final moat = opt('moat', 'full');
   const human = 'human_player_1', ai = 'ai_player_1';
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   GameEventLog.enabled = true;
   GameEventLog.echo = false;

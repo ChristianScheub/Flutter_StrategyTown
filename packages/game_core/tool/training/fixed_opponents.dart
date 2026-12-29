@@ -3,7 +3,7 @@
 /// play styles do.
 library;
 
-import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
+import 'package:game_ai/internals.dart';
 
 const Map<String, StrategyKnobs> fixedOpponents = {
   // Attacks early and often, asks nobody for peace: it wins fast or falls fast.

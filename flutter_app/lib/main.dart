@@ -17,6 +17,7 @@ import 'services/music/music_director.dart';
 import 'services/music/music_host.dart';
 import 'theme/app_theme.dart';
 import 'ui_scene/realistic/scene_warm_up.dart';
+import 'package:game_ai/game_ai.dart';
 
 Future<void> main() async {
   // `--dart-define=EVENT_LOG=true` traces every command and its consequences ([EVENT] lines) and every computer turn
@@ -25,11 +26,12 @@ Future<void> main() async {
   const eventLog = bool.fromEnvironment('EVENT_LOG');
   GameEventLog.enabled = eventLog;
   GameEventLog.printTogether = true;
-  TurnOrchestrator.verbose = eventLog;
+  CentralPlayers.verbose = eventLog;
   // The texts of the app (every language is in one file); the menus draw with them from their first frame.
   WidgetsFlutterBinding.ensureInitialized();
   await AppTexts.load();
   Campaign.install();
+  CentralAi.install();
   await DeveloperMode.load();
   await FullVersion.startStore();
   runApp(

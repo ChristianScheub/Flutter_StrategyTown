@@ -4,11 +4,12 @@ import 'package:test/test.dart';
 
 import 'support/bot.dart';
 import 'support/solutions.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

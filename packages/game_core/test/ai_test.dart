@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays AI-only games headless and returns the final state.
 GameState play({
@@ -9,7 +10,7 @@ GameState play({
   int maxTurns = 250,
   AiDifficulty level = AiDifficulty.veryEasy,
 }) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   addTearDown(c.dispose);
@@ -23,6 +24,7 @@ GameState play({
 }
 
 void main() {
+  CentralAi.install();
   group('rule-based AI', () {
     // Seeds 2, 3 and 7: whether a 3-player game of 250 rounds is decided is path dependent (the usual end is an alliance that wins
     // together, a stalemate of two big rivals is the other). Seed 4 ended in round 69 before the build and settle rules of the

@@ -4,12 +4,13 @@ import 'package:test/test.dart';
 
 import 'support/bot.dart';
 import 'support/solutions.dart';
+import 'package:game_ai/internals.dart';
 
 /// Every star of Gaugamela can be earned, also "Lose at most 4 riders".
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

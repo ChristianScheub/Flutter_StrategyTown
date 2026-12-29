@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// The game the screenshots show: a seeded game on a Huge map with a city
 /// spacing of 12, played by Medium computer players for [rounds] rounds, then
@@ -7,7 +8,7 @@ import 'package:game_core/game_core.dart';
 /// that it has several cities.
 GameState playedGame({int seed = 5, int rounds = 45, int opponents = 2, StartDistance dist = StartDistance.near}) {
   GameRng.seed(seed);
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final c = ProviderContainer();
   final init = c.read(initGameForGuiServiceProvider);
   init.initAITestGame(aiPlayerCount: 0, distance: dist); // sets the spawn distance
@@ -54,7 +55,7 @@ GameState withHuman(GameState s, String id) {
 /// Medium computer players, on a Near map with a city spacing of 8.
 GameState diplomacyGame({int seed = 1, int rounds = 100, int opponents = 3}) {
   GameRng.seed(seed);
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final c = ProviderContainer();
   final init = c.read(initGameForGuiServiceProvider);
   init.initAITestGame(aiPlayerCount: 0, distance: StartDistance.near);
@@ -80,7 +81,7 @@ GameState diplomacyGame({int seed = 1, int rounds = 100, int opponents = 3}) {
 /// are what the screenshots of the world styles compare).
 GameState freshGame({int seed = 5}) {
   GameRng.seed(seed);
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initSinglePlayerGame(
       setup: GameSetup(levels: const ['easy', 'easy'], distance: StartDistance.near));

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/rules/city_names.dart';
-import 'package:game_core/src/agents/rule_based/explore_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -29,6 +29,7 @@ GameState moved(GameState state, Unit u, Position to) {
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('without fog of war', () {
@@ -129,7 +130,7 @@ void main() {
     });
 
     test('a player out of sight is still in the game as the others know it', () {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       final c = ProviderContainer();
       addTearDown(c.dispose);
       c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.far);
@@ -146,7 +147,7 @@ void main() {
     test('a computer player sees the game as its player knows it; its commands change the game itself', () {
       final mine = unit(UnitType.rider, pos(0, 0), 'me');
       final hidden = unit(UnitType.rider, pos(40, 0), 'ai');
-      final session = AgentSession(world(units: [mine, hidden]), 'me');
+      final session = PlayerSession(world(units: [mine, hidden]), 'me');
       expect(session.state.units.map((u) => u.id), [mine.id]);
       expect(session.real.units, hasLength(2));
     });
@@ -157,7 +158,7 @@ void main() {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'me');
       final rider = unit(UnitType.rider, pos(1, 0), 'me');
       final theirs = Building.create(BuildingType.cityCenter, pos(60, 0), ownerID: 'ai');
-      final session = AgentSession(withPlayers(world(units: [rider], buildings: [city, theirs])), 'me');
+      final session = PlayerSession(withPlayers(world(units: [rider], buildings: [city, theirs])), 'me');
       final mem = AiMemory();
       ExploreModule(session, mem).run();
       final moved = GameState.unitById(session.real.units, rider.id)!;
@@ -171,7 +172,7 @@ void main() {
       final rider = unit(UnitType.rider, pos(1, 0), 'me');
       for (final (fog, enemyAt) in [(false, 60), (true, 10)]) {
         final theirs = Building.create(BuildingType.cityCenter, pos(enemyAt, 0), ownerID: 'ai');
-        final session = AgentSession(world(units: [rider], buildings: [city, theirs], fog: fog), 'me');
+        final session = PlayerSession(world(units: [rider], buildings: [city, theirs], fog: fog), 'me');
         final mem = AiMemory();
         ExploreModule(session, mem).run();
         expect(mem.scoutId, isNull);
@@ -211,8 +212,8 @@ void main() {
       // Every step of the computer players' knowledge is compared with working it out anew.
       PerceptionTracker.check = true;
       addTearDown(() => PerceptionTracker.check = false);
-      TurnOrchestrator.verbose = false;
-      TurnOrchestrator.agentErrors = 0;
+      CentralPlayers.verbose = false;
+      CentralPlayers.agentErrors = 0;
       GameRng.seed(5);
       final c = ProviderContainer();
       addTearDown(c.dispose);
@@ -229,7 +230,7 @@ void main() {
       }
       recorder.stop();
       final end = c.read(gameStateProvider);
-      expect(TurnOrchestrator.agentErrors, 0);
+      expect(CentralPlayers.agentErrors, 0);
       expect(end.fogOfWar, isTrue);
       expect(end.fogMemory.values.any((m) => !m.isEmpty), isTrue, reason: 'someone found someone');
       final r = GameRecorder.replay(recorder.toText());

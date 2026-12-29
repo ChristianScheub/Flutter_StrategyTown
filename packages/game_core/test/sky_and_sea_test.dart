@@ -1,9 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/air_module.dart';
-import 'package:game_core/src/agents/rule_based/fleet_module.dart';
-import 'package:game_core/src/agents/rule_based/hunt_module.dart';
-import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -45,7 +41,7 @@ GameState world({int soldiers = 4}) {
 /// What one training round gives under [knobs]: (ships, aircraft).
 (int, int) trained(StrategyKnobs knobs, {int soldiers = 4}) {
   final s = world(soldiers: soldiers);
-  final session = AgentSession(s, me);
+  final session = PlayerSession(s, me);
   final mem = AiMemory()..knobs = knobs;
   final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
   for (var i = 0; i < 6; i++) {

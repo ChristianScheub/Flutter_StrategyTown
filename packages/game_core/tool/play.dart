@@ -2,15 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/defence_module.dart';
-import 'package:game_core/src/agents/rule_based/economy_module.dart';
-import 'package:game_core/src/agents/rule_based/expansion_module.dart';
-import 'package:game_core/src/agents/rule_based/front_builder.dart';
+import 'package:game_ai/internals.dart';
 import 'package:game_core/src/rules/map_scan.dart';
-import 'package:game_core/src/agents/rule_based/research_module.dart';
-import 'package:game_core/src/agents/rule_based/training_module.dart';
-import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// Play one seat yourself against AI players from a terminal (or a script).
@@ -33,6 +26,7 @@ import 'package:riverpod/riverpod.dart';
 /// switches the seat the following commands are for (default 1). Every seat
 /// moves in each round before the AI players.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -49,7 +43,7 @@ void main(List<String> args) {
   final humans = int.parse(opt('humans', '1'));
   final seats = [for (var k = 1; k <= humans; k++) 'human_player_$k'];
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = true;
   GameEventLog.echo = false;
   GameEventLog.includeMoves = false;
@@ -243,7 +237,7 @@ void main(List<String> args) {
     final assistMemory = memories[me]!;
     final order = orders[me]!;
     final orderAt = orderAts[me];
-    final session = AgentSession(st(), me);
+    final session = PlayerSession(st(), me);
     final plan = AiPlan.decide(AiView(session.state, me), assistMemory, assistProfile);
     assistPlans[me] = plan;
     ResearchModule(session, assistMemory, plan).run();

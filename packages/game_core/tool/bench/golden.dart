@@ -146,7 +146,7 @@ Future<int> goldenCommand(List<String> args, List<Target> targets) async {
           'meta': {
             // The game code these fingerprints describe (a commit with local changes is not a reference).
             'commit': _git(['rev-parse', '--short', 'HEAD']),
-            'dirty': _git(['status', '--porcelain', '--', '../../packages/game_core/lib']).isNotEmpty,
+            'dirty': _git(['status', '--porcelain', '--', '../../packages/game_core/lib', '../../packages/game_ai/lib']).isNotEmpty,
             'dart': Platform.version.split(' ').first,
             'time': DateTime.now().toUtc().toIso8601String(),
           },

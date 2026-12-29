@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/hunt_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -49,7 +48,7 @@ AiPlan planOf(GameState s) => AiPlan.decide(AiView(s, me), AiMemory(), AiDifficu
 
 /// One run of the hunt; the state after it.
 GameState hunt(GameState s, AiMemory mem) {
-  final session = AgentSession(s, me);
+  final session = PlayerSession(s, me);
   HuntModule(session, planOf(s), mem).run();
   return session.state;
 }
@@ -123,7 +122,7 @@ void main() {
     final s = world().copyWith(research: {me: PlayerResearch(completed: const {'tools'})});
     Set<String> asked(AiDifficulty level) {
       final mem = AiMemory();
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), level.profile), mem).run();
       return mem.urgentTechs;
     }
@@ -154,7 +153,7 @@ void main() {
     AiMemory after({bool together = true}) {
       if (!together) AiExperiment.offFor['seaScout'] = {me};
       final mem = AiMemory();
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       HuntModule(session, planOf(s), mem).run();
       AiExperiment.offFor.clear();
       return mem;
@@ -168,7 +167,7 @@ void main() {
     expect(mem.huntGoal, mem.huntSearch);
     AiMemory medium() {
       final mem = AiMemory();
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.medium.profile), mem).run();
       return mem;
     }
@@ -198,7 +197,7 @@ void main() {
         Building.create(BuildingType.cityCenter, pos(40, 0), ownerID: rival),
       ]);
       final mem = AiMemory();
-      HuntModule(AgentSession(s, me), planOf(s), mem).run();
+      HuntModule(PlayerSession(s, me), planOf(s), mem).run();
       return mem;
     }
 

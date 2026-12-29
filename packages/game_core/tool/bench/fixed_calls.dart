@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 
 import 'sim.dart';
+import 'package:game_ai/internals.dart';
 
 /// The fixed calls of the performance gate (arsenal concept, N-02 (2), PR 0.3c).
 ///
@@ -33,7 +34,7 @@ const String version = 'fixed-calls-1: reach+path of the first $unitLimit land u
 
 /// The program on the save [save] (the scenarios `calls-mid` and `calls-late`).
 Map<String, dynamic> runFixedCalls(String save, {String? stripTech}) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = false;
   GameRng.seed(1);
   final state = GameState.fromJson(jsonDecode(loadSaveText(save)) as Map<String, dynamic>);

@@ -28,6 +28,9 @@ dev_dependencies:
   # The scenarios are tested against the engine (the package depends on game_core, never the other way round at run time).
   game_scenarios:
     path: ../game_scenarios
+  # The computer players: tests and tools of the engine play against them.
+  game_ai:
+    path: ../game_ai
   vm_service: ^15.0.0
 
 # This is a pure Dart package - NO Flutter dependencies

@@ -17,6 +17,8 @@ dependencies:
   riverpod: ^2.3.6  # Nicht-Flutter Version von Riverpod
   game_core:
     path: ../packages/game_core
+  game_ai:
+    path: ../packages/game_ai
 
 dev_dependencies:
   lints: ^6.0.0

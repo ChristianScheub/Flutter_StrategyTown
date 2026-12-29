@@ -335,7 +335,7 @@ class Perception {
   /// the side it is [base] itself (the real state with fog off, the same fog state as before with fog on: the fast path, one scan of the
   /// unit list per new list). With fog off the filtered state also carries who is still in (`playersIn`, as the fog path does): elimination
   /// is public, and a rival whose only unit is a concealed submarine and who has no base must not read as eliminated on the perception.
-  /// Everybody reads this one state: the UI, every agent through `AgentSession.state`, and the tracker.
+  /// Everybody reads this one state: the UI, every agent through `PlayerSession.state`, and the tracker.
   static GameState conceal(GameState real, String player, GameState base, {Vision? sight}) =>
       _airView(real, player, _conceal(real, player, base), sight);
 

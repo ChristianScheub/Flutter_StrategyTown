@@ -7,6 +7,7 @@ import 'package:game_core/src/scenario/start/start_iron.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// A started Europe scenario.
 (ProviderContainer, GameState) _start({int seed = 5, GameSetup? setup, String? nation = 'DEU'}) {
@@ -21,10 +22,11 @@ import 'package:test/test.dart';
 String _idOf(GameState s, String name) => s.playerManager.allPlayers.firstWhere((p) => p.name == name).id;
 
 void main() {
+  CentralAi.install();
   late ProviderContainer c;
   late GameState state;
   setUpAll(() {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     (c, state) = _start();
   });
 
@@ -666,13 +668,13 @@ void main() {
 
   group('playing Europe', () {
     test('the computer players play the first rounds without errors', () {
-      final errors = TurnOrchestrator.agentErrors;
+      final errors = CentralPlayers.agentErrors;
       final ctl = c.read(gameControllerProvider);
       for (var t = 0; t < 3; t++) {
         ctl.endTurn();
       }
       final s = c.read(gameStateProvider);
-      expect(TurnOrchestrator.agentErrors, errors);
+      expect(CentralPlayers.agentErrors, errors);
       expect(s.turn, greaterThan(3));
       expect(s.isGameOver, isFalse);
       expect(s.activePlayerIds.length, europeNations.length);

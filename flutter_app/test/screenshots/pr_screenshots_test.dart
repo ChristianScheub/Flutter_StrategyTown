@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'scenario.dart';
 import 'shot_tools.dart';
 import '../diplomacy_window.dart';
+import 'package:game_ai/internals.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 

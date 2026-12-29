@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Builds a save for trying out the air units by hand: takes tool/saves/benchmark_unbesiegbar.json,
 /// gives the human player every technology, an airfield with a fighter, a bomber and a
 /// transport plane, and puts an enemy flak tower and fighter nearby.
 /// Usage: dart run tool/air_demo_save.dart > tool/saves/air_demo.json
 void main() {
+  CentralAi.install();
   final json = jsonDecode(File('tool/saves/benchmark_unbesiegbar.json').readAsStringSync());
   var s = GameState.fromJson(json as Map<String, dynamic>);
   const me = 'human_player_1';

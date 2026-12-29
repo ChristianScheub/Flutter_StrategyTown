@@ -3,6 +3,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'package:game_scenarios/game_scenarios.dart';
+import 'package:game_ai/internals.dart';
 
 /// A started game: the container it lives in and whether the start reported success.
 class Game {
@@ -26,7 +27,7 @@ class Game {
 void resetGlobals({int? seed}) {
   GameRecorder.active = null;
   WorldCatalog.reset();
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   if (seed == null) {
     GameRng.unseed();
   } else {

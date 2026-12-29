@@ -1,6 +1,7 @@
 // Reinforcements that come over the sea: they appear aboard.
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 const _rows = [
   '~~~~~~~~~~~~~~~~~~~~',
@@ -57,12 +58,12 @@ GameState _start() {
 void main() {
   setUpAll(() {
     Maps.register('landing_sketch', SketchWorld(_rows));
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(3));
 
   test('the boats hold as many as they need', () {
-    final state = TurnService.finishRound(TurnOrchestrator().runAiPlayers(_start()));
+    final state = TurnService.finishRound(CentralPlayers().runAiPlayers(_start()));
     final tags = state.scenario!.objectives!.tags;
     expect(tags['boats'], hasLength(2));
     expect(tags['landing'], hasLength(4));

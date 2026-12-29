@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 const _rows = [
   '~~~~~~~~',
@@ -33,7 +34,7 @@ final _scenario = Scenario(
 void main() {
   setUpAll(() {
     Maps.register('library_sketch', SketchWorld(_rows));
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
 
   test('what a scripted side without a library knows adds nothing to its strength', () {

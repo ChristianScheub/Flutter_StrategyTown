@@ -1,0 +1,126 @@
+# game_ai: the computer players
+
+Everything that thinks for a side of the game: the computer players of the free game, the two autopilots of the app that
+think, and (until stage 8 of the [concept of the central AI](../../docs/concept/central_ai/ConceptCentralAi.md)) the
+scripted sides of the missions. It holds **no rules of the game** (they are in `game_core`), **no screen** and **no
+missions** (`game_scenarios`). How the players think and how strong they are: [docs/ai](../../docs/ai/README.md).
+
+## Who knows whom
+
+```mermaid
+flowchart TD
+  app[flutter_app and backend_service] -->|game_ai.dart| ai[game_ai]
+  app --> core[game_core]
+  ai -->|ai_support.dart| core
+  core -.->|port ComputerPlayers| ai
+  scenarios[game_scenarios] --> core
+  core --> world[game_world]
+```
+
+The engine asks for one turn of one player through the port `ComputerPlayers` and hands over the `PlayerSession` of
+that turn. Commands given to the session are the only way a computer player changes the game. The package sees the
+engine through `package:game_core/ai_support.dart`, which hands on no service. A program uses `game_ai.dart`; tests and
+tools use `internals.dart`, which hands on everything.
+
+## How to use it
+
+Register the computer players once at the start of a program, as for the missions. A level and a play style are chosen
+through the engine.
+
+```dart
+CentralAi.install();
+final container = ProviderContainer();
+container.read(initGameForGuiServiceProvider).initSinglePlayerGame();
+final notifier = container.read(gameStateProvider.notifier);
+notifier.setAiSetting(const AiSetting(AiDifficulty.hardRules, style: 'turtle'));
+container.read(gameControllerProvider).endTurn();
+```
+
+Tools and tests reach further: `notifier.centralPlayers` (their memory and plans), `setAiProfile` and
+`setAiPlayerProfile` (hand-made dials; in play there are none). They last until a new or loaded game, or until a tool
+drops them (`forgetDials`); choosing a level does not. These extensions of the notifier lie in `learning/`, the one
+folder that may see the services of the engine, although they train nothing.
+
+## Kinds of building blocks
+
+A turn is one flow in one direction: **look → judge → remember → plan → act**. Each folder of `lib/src` is one layer and
+one kind. A folder imports itself and the folders above it in this table.
+
+| Folder | Job | Must not |
+|---|---|---|
+| `dials/` | fixed values: level, style, profile, what a level accepts in a deal | look at the game |
+| `perception/` | answers what is on the map, and keeps the answers while the state is the same | remember beyond the turn |
+| `analysis/` | judges without a memory: same question, same answer | remember |
+| `memory/` | what one player knows from round to round | judge |
+| `planning/` | judges with a memory and makes the plan of the turn | write into what belongs to a module |
+| `session/` | what belongs to one turn | decide anything |
+| `actions/` | one act of one unit | know a plan or a module |
+| `modules/` | acts in one field, one folder per topic | keep anything beyond the turn, take up a new other topic |
+| `orders/` | carries out what a mission orders | use a module |
+| `agents/` | puts a turn together: which steps in which order | hold rules of its own (`ErraticAgent` errs on purpose) |
+| `learning/` | trains the network; tools only, the only part with state management | be imported by anything else |
+
+Some files do not follow their kind yet; bringing them to it is stage 3d of the concept.
+
+## One turn
+
+```mermaid
+sequenceDiagram
+  participant E as ComputerRound (engine)
+  participant C as CentralPlayers
+  participant A as RuleBasedAgent
+  participant M as modules
+  participant S as PlayerSession (engine)
+  E->>C: playTurn(session, setting)
+  C->>A: playTurn(session) with the dials of the level
+  A->>A: look, judge, plan
+  A->>M: act
+  M->>S: issue(command)
+  S-->>M: result
+  C-->>E: the turn is over
+```
+
+A scripted side of a mission is played by `ScriptedAgent` in place of the rule-based one. The combat autopilot
+(`playCombatTurn`) plays the same agent through a `CombatSession`, which allows only fighting; the settler autopilot is
+`SettlerPilot`.
+
+## Map of the folders
+
+| Folder | Main classes |
+|---|---|
+| `dials/` | `AiProfile`, `AiLevels`, `AiDials`, `DealPolicy`, `StrategyKnobs` |
+| `perception/` (`grid/`, `land/`) | `AiView`, `UnitPlaces`, `CellIndex`, `LandField` |
+| `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `FarmWork` |
+| `memory/` | `AiMemory`, `AirIntel`, `FortMemory` |
+| `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser` |
+| `session/` | `CombatSession`, `PlayerAgent`, `AiTiming` |
+| `actions/` | `BuildHelper`, `UpgradeBatch` |
+| `modules/` | `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
+| `orders/` | `ScriptedAgent` |
+| `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |
+| `learning/` | `GameEnv`, episodes and features of the training |
+
+## Recipes
+
+- **A new module:** a file in the folder of its topic under `modules/`, called from `RuleBasedAgent`. What it shares with
+  another topic lies further down.
+- **A new level or style:** the name in the engine (`models/ai/`), the dials in `dials/`; then
+  [docs/ai](../../docs/ai/README.md), which says how strength is measured.
+- **A new question of a screen:** answer it in `AiInsight`, then ask `services/computer_players.dart` of the app.
+
+## Rules that CI checks, and how to test
+
+The tests lie in `test/`, in the folders of `lib/src`. Tests of the engine and the computer players together stay in
+`game_core`.
+
+The job `architecture` (`tool/arch`) refuses: an import upwards between the folders, an import cycle, a file outside the
+folders, a new import between topics of `modules/` (the list only shrinks), a module used by `orders/`, an import of the
+engine past `ai_support.dart`, a command or a state written past the session, a new static variable, a screen that
+imports this package.
+
+```bash
+dart test                                                              # here; the job game-ai
+tool/check.sh game-ai architecture determinism                         # from the root of the repository
+bash packages/game_core/tool/determinism_base_vs_head.sh HEAD <base>   # did a move of a computer player change?
+bash packages/game_core/tool/speedup_check.sh --no-slower 15 HEAD <base>
+```

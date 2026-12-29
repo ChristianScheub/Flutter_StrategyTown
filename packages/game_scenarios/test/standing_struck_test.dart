@@ -5,12 +5,13 @@ import 'package:test/test.dart';
 import 'support/bot.dart';
 import 'support/sniper.dart';
 import 'support/struck.dart';
+import 'package:game_ai/internals.dart';
 
 /// Troops that wait for their cue do not let themselves be shot from afar.
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

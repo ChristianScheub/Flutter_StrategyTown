@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
+  CentralAi.install();
   group('realistic world: terrain', () {
     test('the same seed gives the same water, in any order and far from the origin', () {
       for (final seed in [3, 8, 123456789]) {
@@ -192,7 +194,7 @@ void main() {
       var sites = 0;
       for (var seed = 1; seed <= 6; seed++) {
         GameRng.seed(seed);
-        TurnOrchestrator.verbose = false;
+        CentralPlayers.verbose = false;
         final c = ProviderContainer();
         addTearDown(c.dispose);
         c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2, distance: StartDistance.far);

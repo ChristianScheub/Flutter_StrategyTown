@@ -10,16 +10,8 @@ import 'package:test/test.dart';
 import 'allowlist.dart';
 import 'import_graph.dart';
 
-/// The one edge from the engine block into the start (the "façade"), frozen because `agents/` is
-/// not changed (concept C-01): `agents/neural` starts its games through the start service.
-const _startService = 'services/controlService/init_game_for_gui_service.dart';
 /// The folder of the scenario kit (PR 3a): what starts a game, above the engine.
 const _kit = 'scenario';
-
-const _frozenFacadeEdges = {
-  'agents/neural/episode.dart -> $_startService',
-  'agents/neural/game_env.dart -> $_startService',
-};
 
 void main() {
   final graph = ImportGraph.read('.');
@@ -30,16 +22,6 @@ void main() {
           file: 'allowed_barrel_importers.txt', what: 'files that import package:game_core/game_core.dart');
     });
 
-    test('agents/ reaches the start service only through the frozen façade edge', () {
-      final edges = {
-        for (final (from, to) in graph.fileEdges)
-          if (ImportGraph.folderOf(from) == 'agents' && to == _startService) '$from -> $to',
-      };
-      expect(edges, _frozenFacadeEdges,
-          reason: 'The frozen façade edge changed. A new edge from agents/ into the start is not '
-              'allowed (agents/ is frozen); a vanished one means the façade moved: update this test.');
-    });
-
     test('the folders of the engine import each other only along today\'s edges', () {
       printOnFailure('File-level edges today: ${graph.fileEdges.length} (information only).');
       // The scenario kit is a layer of its own, governed by the next two tests, not part of this list.
@@ -48,10 +30,8 @@ void main() {
     });
 
     test('the scenario kit sits above the engine and below the services', () {
-      // The engine (models, rules, commands, agents, providers) never imports the kit; the kit never imports the
-      // services. (The frozen façade edge of agents/ goes into the services, which may use the kit: a direct import
-      // rule does not follow it.)
-      const engine = {'agents', 'commands', 'models', 'ports', 'providers', 'rules'};
+      // The engine (models, rules, commands, providers) never imports the kit; the kit never imports the services.
+      const engine = {'commands', 'models', 'ports', 'providers', 'rules'};
       final offenders = [
         for (final (from, to) in graph.fileEdges)
           if (engine.contains(ImportGraph.folderOf(from)) && ImportGraph.folderOf(to) == _kit)

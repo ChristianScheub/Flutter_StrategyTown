@@ -9,6 +9,7 @@ import 'runner.dart';
 import 'scenarios.dart';
 import 'selftest.dart';
 import 'sim.dart';
+import 'package:game_ai/internals.dart';
 
 /// Benchmark of the game: how long the computer players and the engine take,
 /// in tables, plus the lock that tells whether the game still plays as before.
@@ -27,6 +28,7 @@ import 'sim.dart';
 const baselineDir = 'tool/bench/baseline';
 
 Future<void> main(List<String> args) async {
+  CentralAi.install();
   final cmd = args.isEmpty || args.first.startsWith('--') ? 'run' : args.first;
   final rest = args.isEmpty || args.first.startsWith('--') ? args : args.sublist(1);
   int code;

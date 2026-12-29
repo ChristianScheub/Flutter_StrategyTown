@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'start_era.dart';
+import 'package:game_ai/internals.dart';
 
 /// The measurement of the hack (arsenal concept, stage 4, checklist 4, PR 4.3): over the ten rounds of a hack window the research ticks
 /// that the victim's universities apply are 70 % of the unhacked sum, within one tick per university, and 85 % within one tick with
@@ -34,6 +35,7 @@ import 'start_era.dart';
 ///
 /// Exits 1 when a window of the criterion fails (and prints it), else 0.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -55,7 +57,7 @@ void main(List<String> args) {
     exit(64);
   }
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final watch = Stopwatch()..start();
   final tally = _Tally();
   final failures = <String>[];

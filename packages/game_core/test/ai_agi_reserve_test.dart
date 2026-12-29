@@ -1,15 +1,12 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/trade_module.dart';
-import 'package:game_core/src/agents/rule_based/strike_module.dart';
-import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 import 'ai_covert_module_test.dart' as fixture;
 import 'ai_cyber_module_test.dart' show world, me, planOf, turn;
 
 /// Exercise the purchase policy installed by the real turn pipeline, before
 /// the first module can change the treasury or the set of available trainers.
-class _PurchaseProbe extends AgentSession {
+class _PurchaseProbe extends PlayerSession {
   final List<GameCommand> requests;
   final decisions = <bool>[];
   _PurchaseProbe(GameState state, this.requests) : super(state, me);
@@ -65,7 +62,7 @@ void main() {
     for (final techs in [ordinary, {...ordinary, 'agi_1'}, {...ordinary}..remove('main_battle_tank')]) {
       final state = world(mine: techs, stock: 3000000, turn: 320).copyWith(researchVictory: false);
       final memory = AiMemory();
-      final session = AgentSession(state, me);
+      final session = PlayerSession(state, me);
       final plan = planOf(state, AiDifficulty.hardRules, memory);
       final view = AiView(state, me);
       expect(AiPlan.agiReserve(view, plan.profile), isEmpty);
@@ -87,7 +84,7 @@ void main() {
     var state = world(mine: all, stock: 3000000, turn: 320);
     final memory = AiMemory();
     for (final id in ['agi_1', 'agi_2']) {
-      final session = AgentSession(state, me);
+      final session = PlayerSession(state, me);
       ResearchModule(session, memory, planOf(state, AiDifficulty.hardRules, memory)).run();
       state = session.state;
       expect(state.researchOf(me).active.values.map((a) => a.techId), contains(id));
@@ -159,7 +156,7 @@ void main() {
   test('surplus food covers a chapter deficit even above ordinary market targets', () {
     final s = world(mine: ordinary, stock: 10000);
     final market = Building.create(BuildingType.market, const Position(x: 0, y: 1), ownerID: me);
-    final session = AgentSession(s.copyWith(buildings: [...s.buildings, market]), me);
+    final session = PlayerSession(s.copyWith(buildings: [...s.buildings, market]), me);
     TradeModule(session, reserve: TechTree.standard.byId('agi_1')!.cost).run();
     expect(session.state.getPlayerResources(me).getAmount(ResourceType.wood), greaterThan(10000));
     for (final t in [ResourceType.iron, ResourceType.stone]) {
@@ -174,7 +171,7 @@ void main() {
     final market = Building.create(BuildingType.market, const Position(x: 0, y: 1), ownerID: me);
     final state = s.copyWith(buildings: [...s.buildings, market]).updatePlayerResources(
         me, ResourcesCollection.empty().add(ResourceType.wood, wood + 2000));
-    final session = AgentSession(state, me);
+    final session = PlayerSession(state, me);
     TradeModule(session, reserve: cost).run();
     expect(session.state.getPlayerResources(me).getAmount(ResourceType.wood), inInclusiveRange(wood, wood + 1999));
   });
@@ -187,11 +184,11 @@ void main() {
       'foe': const PlayerResearch(completed: {'agi_1'}, active: {'u': ActiveResearch('agi_2', 4)})});
     expect(DiplomacyRules.leaveAlliance(racing, me).ok, isTrue);
     expect(DiplomacyRules.leaveAlliance(racing.copyWith(researchVictory: false), me).error, ActionError.allianceLocked);
-    final off = AgentSession(racing.copyWith(researchVictory: false), me);
+    final off = PlayerSession(racing.copyWith(researchVictory: false), me);
     DiplomacyModule(off, AiMemory(), AiDifficulty.hardRules.profile).run();
     expect(DiplomacyRules.atWar(off.state, me, 'foe'), isFalse);
     expect(off.state.diplomacy.relation(me, 'foe').status, DiplomaticStatus.alliance);
-    final session = AgentSession(racing, me);
+    final session = PlayerSession(racing, me);
     DiplomacyModule(session, AiMemory(), AiDifficulty.hard.profile).run();
     expect(DiplomacyRules.atWar(session.state, me, 'foe'), isTrue);
     final finished = racing.copyWith(research: {'foe': const PlayerResearch(completed: {'agi_1','agi_2'})});

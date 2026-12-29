@@ -5,6 +5,7 @@ import 'package:test/test.dart';
 import 'support/bot.dart';
 import 'support/solutions.dart';
 import 'support/solutions_caesar.dart';
+import 'package:game_ai/internals.dart';
 
 /// Everybody who fights, the commander left at home.
 List<String> _soldiers(Bot bot) => [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u.id];
@@ -42,7 +43,7 @@ GameState startOf(Scenario m) => ScenarioStart.build(m.resolve(const GameSetup()
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 
@@ -133,14 +134,14 @@ void main() {
     test('${m.id} starts, plays on while the player waits, and survives saving', () {
       var state = startOf(m);
       expect(state.isGameOver, isFalse);
-      final orchestrator = TurnOrchestrator();
-      final errors = TurnOrchestrator.agentErrors;
+      final orchestrator = CentralPlayers();
+      final errors = CentralPlayers.agentErrors;
       final limit = (m.objectives!.roundLimit ?? 40) + 5;
       while (!state.isGameOver && state.turn < limit) {
         state = TurnService.finishRound(orchestrator.runAiPlayers(state));
         if (state.turn == 4) state = GameState.fromJson(state.toJson());
       }
-      expect(TurnOrchestrator.agentErrors, errors);
+      expect(CentralPlayers.agentErrors, errors);
       final verdict = state.scenario!.objectives!.verdict;
       print('${m.id}: waiting ends ${verdict == null ? 'open' : verdict.won ? 'WON' : 'lost'} in round ${verdict?.round}');
       expect(verdict?.won ?? false, isFalse, reason: 'doing nothing must not win');
@@ -162,7 +163,7 @@ void main() {
 
     test('is not won by closing the ring and then sitting still', () {
       var state = closed();
-      final orchestrator = TurnOrchestrator();
+      final orchestrator = CentralPlayers();
       while (!state.isGameOver && state.turn < 95) {
         state = TurnService.finishRound(orchestrator.runAiPlayers(state));
       }

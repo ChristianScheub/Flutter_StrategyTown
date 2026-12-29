@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/expansion_module.dart';
-import 'package:game_core/src/agents/rule_based/front_builder.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'build_territory_test.dart' show world, bld, pos, me;
@@ -25,7 +23,7 @@ void main() {
     final s = world([bld(BuildingType.cityCenter, 0, 0), bld(BuildingType.cityCenter, 21, 0, owner: 'ai_player')],
         units: [architect]).copyWith(research: {me: const PlayerResearch(completed: {'watchtowers'})});
     final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.hardRules.profile);
-    final session = AgentSession(s, me);
+    final session = PlayerSession(s, me);
     FrontBuilder(session, plan).run();
     final tower = session.state.buildings.singleWhere((b) => b.type == BuildingType.defensiveTower);
     expect(BuildRules.zoneError(s, me, tower.type, tower.position), isNull);
@@ -42,7 +40,7 @@ void main() {
     expect(TerritoryRules.isClosedAt(s, me, pos(1, 0)), isTrue);
     expect(BuildRules.citySiteError(s, me, pos(10, 0)), isNull);
     final memory = AiMemory()..settleTargets[settler.id] = pos(10, 0);
-    final session = AgentSession(s, me);
+    final session = PlayerSession(s, me);
     ExpansionModule(session, memory).run();
     expect(memory.settleTargets[settler.id], isNull);
   });

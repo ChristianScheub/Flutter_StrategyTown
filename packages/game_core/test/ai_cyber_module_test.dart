@@ -1,8 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_threat.dart' show Posture;
-import 'package:game_core/src/agents/rule_based/cyber_module.dart';
-import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// What the computer players do with the hack (arsenal concept 6.5, stage 4): `CyberModule` hacks at `advanced` only, at the enemy that
@@ -79,17 +76,17 @@ GameState world({
 AiPlan planOf(GameState s, AiDifficulty level, [AiMemory? mem]) => AiPlan.decide(AiView(s, me), mem ?? AiMemory(), level.profile);
 
 /// The module of [level] for one turn on [s]; returns the session (its state is the result).
-AgentSession turn(GameState s, AiDifficulty level, {AiMemory? mem}) {
-  final session = AgentSession(s, me);
+PlayerSession turn(GameState s, AiDifficulty level, {AiMemory? mem}) {
+  final session = PlayerSession(s, me);
   final memory = mem ?? AiMemory();
   CyberModule(session, planOf(s, level, memory), memory).run();
   return session;
 }
 
-int hacks(AgentSession session) => session.accepted['hack'] ?? 0;
+int hacks(PlayerSession session) => session.accepted['hack'] ?? 0;
 
 /// The research hacked of [id] in [s] (0: not hacked).
-int until(AgentSession session, String id) => session.state.researchOf(id).hackedUntil;
+int until(PlayerSession session, String id) => session.state.researchOf(id).hackedUntil;
 
 void main() {
   setUp(() => GameRng.seed(1));
@@ -148,7 +145,7 @@ void main() {
       var session = turn(world(theirs: const {'foe': {'networks'}}), AiDifficulty.hardRules);
       expect(hacks(session), 1);
       for (final (round, expected) in [(41, 0), (47, 0), (48, 1)]) {
-        final next = AgentSession(session.state.copyWith(turn: round), me);
+        final next = PlayerSession(session.state.copyWith(turn: round), me);
         CyberModule(next, planOf(next.state, AiDifficulty.hardRules), AiMemory()).run();
         expect(hacks(next), expected, reason: 'round $round');
       }
@@ -195,7 +192,7 @@ void main() {
       expect(mem.hackedBy, {'foe': 38});
       expect(until(session, 'foe'), 50, reason: 'it hacks back');
       // 30 rounds later the grudge is over (and the hack that named the author has long ended).
-      final later = AgentSession(s.copyWith(turn: 38 + CyberModule.grudgeRounds), me);
+      final later = PlayerSession(s.copyWith(turn: 38 + CyberModule.grudgeRounds), me);
       CyberModule(later, planOf(later.state, AiDifficulty.hardRules, mem), mem).run();
       expect(hacks(later), 0);
       // Below advanced nothing is written down and nothing happens.
@@ -301,7 +298,7 @@ void main() {
 
     test('a refused hack is no crash: the module asks the rule first', () {
       final s = world();
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       final mem = AiMemory();
       CyberModule(session, planOf(s, AiDifficulty.hardRules, mem), mem).run();
       expect(session.rejected.keys.where((k) => k.startsWith('hack')), isEmpty);
@@ -313,7 +310,7 @@ void main() {
         world(mine: done, theirs: theirs, dataCentre: false);
 
     String? firstPick(GameState s, AiDifficulty level) {
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       final mem = AiMemory();
       ResearchModule(session, mem, planOf(s, level, mem)).run();
       final active = session.state.researchOf(me).active.values.map((a) => a.techId).toList();
@@ -366,7 +363,7 @@ void main() {
 
     bool builds(AiDifficulty level, {Set<String> mine = known, int rounds = 8}) {
       var s = withArchitect(mine: mine);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       final mem = AiMemory();
       for (var round = 0; round < rounds; round++) {
         ResearchModule(session, mem, planOf(session.state, level, mem)).run();
@@ -399,7 +396,7 @@ void main() {
     test('a Hard player with everything in place hacks in its turn, a Medium player does not', () {
       final s = world();
       for (final (level, expected) in [(AiDifficulty.hardRules, 1), (AiDifficulty.medium, 0), (AiDifficulty.easy, 0)]) {
-        final session = AgentSession(s, me);
+        final session = PlayerSession(s, me);
         RuleBasedAgent(profile: level.profile).playTurn(session);
         expect(hacks(session), expected, reason: level.name);
       }

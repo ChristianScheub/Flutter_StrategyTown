@@ -3,7 +3,6 @@ import 'package:game_core/src/models/ai/ai_handicap.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/ai/ai_setting.dart';
 import 'package:game_core/src/ports/computer_players.dart';
-import 'package:game_core/src/services/game/default_players.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/game_events.dart';
@@ -89,10 +88,13 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// The computer players of the running game.
   ComputerPlayers get computerPlayers => _turnService.computerPlayers;
 
+  /// The seats the computer players move.
+  List<String> get aiPlayerIds => [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
+
   /// Every computer player plays [setting] from its next turn on.
   void setAiSetting(AiSetting setting) {
     _turnService.setAiSetting(setting);
-    final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
+    final ai = aiPlayerIds;
     state = state.copyWith(
         aiLevels: {for (final id in ai) id: setting.level.name}, aiStyles: _stylesWith(state.aiStyles, ai, setting.style));
     GameRecorder.active?.levels(state);
@@ -100,7 +102,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   /// [playerId] plays [setting] from its next turn on.
   void setAiPlayerSetting(String playerId, AiSetting setting) {
-    _turnService.forgetDials(playerId);
     state = state.copyWith(
       aiLevels: {...state.aiLevels, playerId: setting.level.name},
       aiStyles: _stylesWith(state.aiStyles, [playerId], setting.style),
@@ -111,27 +112,15 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// The level and style of computer players whose seat has none.
   AiSetting get defaultAiSetting => _turnService.defaultSetting;
 
+  /// What [playerId] plays: what the state records for it, else the default.
+  AiSetting _aiSettingOf(String playerId) =>
+      AiSetting.resolve(state.aiLevels[playerId], style: state.aiStyles[playerId]) ?? _turnService.defaultSetting;
+
   /// The level [playerId] plays on.
-  AiDifficulty aiLevelOf(String playerId) => _turnService.aiProfileOf(playerId).level;
+  AiDifficulty aiLevelOf(String playerId) => _aiSettingOf(playerId).level;
 
   /// What [playerId] gets on top of the rules at the start.
-  AiHandicap aiHandicapOf(String playerId) => _turnService.aiProfileOf(playerId).handicap;
-
-  /// Gives every computer player hand-made dials (tools and tests; the app uses [setAiSetting]).
-  void setAiProfile(AiProfile profile) {
-    _turnService.setAiProfile(profile);
-    final name = profile.level.name;
-    final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
-    // No player has a profile of its own after this, so none has a play style of its own either.
-    state = state.copyWith(aiLevels: {for (final id in ai) id: name}, aiStyles: _stylesWith(state.aiStyles, ai, null));
-    // Hand-made dials are no level: the state cannot name them, so each player keeps them as its own.
-    if (!identical(profile, profile.level.profile)) {
-      for (final id in ai) {
-        _turnService.setAiPlayerProfile(id, profile);
-      }
-    }
-    GameRecorder.active?.levels(state);
-  }
+  AiHandicap aiHandicapOf(String playerId) => _aiSettingOf(playerId).level.handicap;
 
   /// [styles] with the fixed play style [doctrine] noted for [players] (or removed, when there is none): a play style lives
   /// only in the profile, so the game state records it for a save to keep it (`GameState.aiStyles`).
@@ -141,15 +130,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
       doctrine == null ? next.remove(id) : next[id] = doctrine;
     }
     return next;
-  }
-
-  void setAiPlayerProfile(String playerId, AiProfile profile) {
-    _turnService.setAiPlayerProfile(playerId, profile);
-    state = state.copyWith(
-      aiLevels: {...state.aiLevels, playerId: profile.level.name},
-      aiStyles: _stylesWith(state.aiStyles, [playerId], profile.fixedDoctrine),
-    );
-    GameRecorder.active?.levels(state);
   }
 
   /// Switches fog of war on or off (when a game is set up; see GameState.fogOfWar).

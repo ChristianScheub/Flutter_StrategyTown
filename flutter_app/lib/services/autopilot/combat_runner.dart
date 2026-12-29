@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import 'package:game_ai/game_ai.dart';
 
 /// Who moves the troops: the player, or the AI that only defends, or the AI that goes for the enemies of a war as well.
 enum CombatStance { manual, defend, attack }

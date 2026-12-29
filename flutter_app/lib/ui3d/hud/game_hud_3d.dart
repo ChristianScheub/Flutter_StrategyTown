@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton, kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 

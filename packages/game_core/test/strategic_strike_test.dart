@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/strike_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -189,7 +188,7 @@ void main() {
         diplomacy: retaliate.diplomacy
             .copyWith(defaultStatus: DiplomaticStatus.peace));
     int attacks(GameState state, ArsenalSkill skill) {
-      final session = AgentSession(state, 'a');
+      final session = PlayerSession(state, 'a');
       final profile = AiProfile.balanced.copyWith(arsenal: skill);
       final plan =
           AiPlan.decide(AiView(session.state, 'a'), AiMemory(), profile);

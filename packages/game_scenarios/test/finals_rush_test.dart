@@ -5,13 +5,14 @@ import 'support/bot.dart';
 import 'support/solutions_modern.dart';
 import 'support/solutions_ww1.dart';
 import 'support/solutions_ww2.dart';
+import 'package:game_ai/internals.dart';
 
 /// No way past the army: in the three great finales nobody wins by sending a part of the army straight at the enemy
 /// general and breaking an army that has not been fought.
 void main() {
   final all = [...ww1Missions, ...ww2Missions, ...modernMissions];
   final sols = {...ww1Solutions, ...ww2Solutions, ...modernSolutions};
-  setUpAll(() { Campaign.install(); for (final m in all) { ObjectiveLibrary.register(m.id, m.objectives!); final s = m.start as PlacedStart; Maps.register(s.mapId, SketchWorld(s.rows)); } TurnOrchestrator.verbose = false; });
+  setUpAll(() { Campaign.install(); for (final m in all) { ObjectiveLibrary.register(m.id, m.objectives!); final s = m.start as PlacedStart; Maps.register(s.mapId, SketchWorld(s.rows)); } CentralPlayers.verbose = false; });
   final groups = <String, bool Function(Unit)>{
     'air': (u) => u.isAir, 'fast': (u) => const {UnitType.dragoon, UnitType.tank, UnitType.mainBattleTank, UnitType.airship}.contains(u.type),
     'all': (u) => u.type != UnitType.commander, 'sea': (u) => u.isNaval,

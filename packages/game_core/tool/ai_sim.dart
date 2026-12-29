@@ -1,10 +1,12 @@
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Lets N rule-based AI players play against each other, no human.
 /// Usage: dart run tool/ai_sim.dart [turns] [reportEvery] [seed] [players] [veryEasy|easy] [alltech]
 void main(List<String> args) {
-  TurnOrchestrator.verbose = false;
+  CentralAi.install();
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = true;
   GameEventLog.entries.clear();
   final turns = args.isNotEmpty ? int.parse(args[0]) : 100;

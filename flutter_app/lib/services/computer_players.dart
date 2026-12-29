@@ -4,7 +4,9 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
-export 'package:game_core/game_core.dart' show AiForecast, AiInsight, SayOccasion;
+import 'package:game_ai/game_ai.dart';
+
+export 'package:game_ai/game_ai.dart' show AiForecast, AiInsight, DealWeights, SayOccasion;
 
 /// What a screen may ask about the computer players of the running game.
 final computerPlayersProvider =

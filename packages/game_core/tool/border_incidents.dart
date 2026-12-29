@@ -9,8 +9,10 @@ import 'dart:io';
 
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 void main(List<String> args) {
+  CentralAi.install();
   String option(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -20,7 +22,7 @@ void main(List<String> args) {
   final players = int.parse(option('players', '3'));
   final turns = int.parse(option('turns', '200'));
   final level = AiDifficulty.byName(option('level', 'medium')) ?? AiDifficulty.medium;
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final totals = <String, int>{};
   for (final seed in seeds) {
     GameRng.seed(seed);

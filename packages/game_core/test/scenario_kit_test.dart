@@ -8,10 +8,12 @@ import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 GameState _roundTrip(GameState s) => GameState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
 
 void main() {
+  CentralAi.install();
   group('ScenarioState', () {
     test('is saved with sorted keys and only what is set', () {
       const bare = ScenarioState(id: 'europe_2020', regions: 'europe_modern');

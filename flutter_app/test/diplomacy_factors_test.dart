@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'diplomacy_window.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   GameState start({int turn = 30, int warSince = 10}) {

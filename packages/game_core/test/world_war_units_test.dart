@@ -1,5 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The land units of stage 12 (arsenal concept, 6.3): the heavy tank, the rocket launcher, the light tank, the mechanised infantry, the

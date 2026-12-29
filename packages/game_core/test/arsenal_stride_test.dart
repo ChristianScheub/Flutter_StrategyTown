@@ -1,11 +1,7 @@
-import 'package:game_core/src/agents/rule_based/military_module.dart';
-import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_ai/internals.dart';
 import 'ai_cyber_module_test.dart' as home;
 import 'dart:math';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/erratic_agent.dart';
-import 'package:game_core/src/agents/rule_based/event_response.dart';
-import 'package:game_core/src/agents/rule_based/ruin_module.dart';
 import 'package:game_core/src/rules/map_scan.dart';
 import 'ai_event_response_test.dart' as events;
 import 'fortify_test.dart' as fort;
@@ -154,7 +150,7 @@ void main() {
               ]),
             ),
             me);
-        final session = AgentSession(state, me);
+        final session = PlayerSession(state, me);
         final memory = AiMemory();
         MilitaryModule(session, memory,
                 home.planOf(state, AiDifficulty.hardRules, memory))
@@ -183,7 +179,7 @@ void main() {
             ]),
           ),
           me);
-      final session = AgentSession(state, me);
+      final session = PlayerSession(state, me);
       final memory = AiMemory();
       ResearchModule(session, memory,
               home.planOf(state, AiDifficulty.hardRules, memory))
@@ -208,7 +204,7 @@ void main() {
       final state = applyStride(
           EventRules.forceStart(start.copyWith(map: clear), EventKind.plague),
           'c');
-      final session = AgentSession(state, 'c');
+      final session = PlayerSession(state, 'c');
       EventResponseModule(session, AiMemory()).run();
       expect(session.real.units.single.position, pos(-7 - 2 * stride, 9));
 
@@ -245,7 +241,7 @@ void main() {
               ])),
           'c');
       for (final event in [true, false]) {
-        final session = AgentSession(state, 'c');
+        final session = PlayerSession(state, 'c');
         if (event) {
           EventResponseModule(session, AiMemory()).run();
         } else {
@@ -261,7 +257,7 @@ void main() {
     test('raiding soldiers follow the same budget at stride $stride', () {
       final fighter = unit(UnitType.soldierTroop, -8, 10);
       final start = applyStride(world(units: [fighter]), me);
-      final session = AgentSession(start, me);
+      final session = PlayerSession(start, me);
       final agent = ErraticAgent(_Wait(), Random(3), 0)
         ..raidLeft = 1
         ..raidOn = 'player';
@@ -283,7 +279,7 @@ void main() {
           map: open.map.withTile(open.map
               .getTile(pos(-2, 0))
               .copyWith(resourceType: ResourceType.food)));
-      final session = AgentSession(state, me);
+      final session = PlayerSession(state, me);
       final agent = RuleBasedAgent(profile: AiDifficulty.hardRules.profile);
       agent.memory.builders.add(worker.id);
       agent.memory.buildSites[worker.id] = pos(-2, 0);
@@ -299,5 +295,5 @@ void main() {
 
 class _Wait implements PlayerAgent {
   @override
-  void playTurn(AgentSession session) {}
+  void playTurn(PlayerSession session) {}
 }

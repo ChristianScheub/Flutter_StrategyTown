@@ -3,8 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
-import 'package:game_core/src/agents/neural/hard_weights.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
+import 'package:game_ai/internals.dart';
 
 import 'environment.dart';
 import 'es.dart';
@@ -24,6 +23,7 @@ import 'game_mix.dart';
 /// Starts from the built-in weights; a run in an existing `<dir>` goes on where
 /// it stopped.
 Future<void> main(List<String> args) async {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

@@ -41,7 +41,7 @@ sync_main() {
   behind=$(git -C "$REPO" rev-list --count HEAD..origin/main 2>/dev/null || echo 0)
   [ "$behind" -gt 0 ] || return
   before=$(git -C "$REPO" rev-parse HEAD)
-  changed=$(git -C "$REPO" diff --name-only HEAD origin/main -- packages/game_core/lib packages/game_core/tool | wc -l | tr -d ' ')
+  changed=$(git -C "$REPO" diff --name-only HEAD origin/main -- packages/game_core/lib packages/game_core/tool packages/game_ai/lib | wc -l | tr -d ' ')
   if ! git -C "$REPO" merge -q --no-edit origin/main > /dev/null 2>&1; then
     git -C "$REPO" merge --abort > /dev/null 2>&1
     say "main has $behind new commits but merging them conflicts: not taken"

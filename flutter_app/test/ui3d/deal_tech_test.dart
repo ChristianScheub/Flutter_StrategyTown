@@ -11,6 +11,7 @@ import 'package:game_core/game_core.dart';
 
 import 'era_world.dart';
 import '../diplomacy_window.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   // The player ('h', era III) and Rival 3 ('c', era IV with more technologies, an ally);

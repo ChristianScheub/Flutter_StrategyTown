@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/farm_work.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'ai_counter_picker_test.dart' show world, me, pos;
@@ -26,7 +25,7 @@ void main() {
   ]));
 
   int farmersTrained(GameState s) {
-    final session = AgentSession(s, me);
+    final session = PlayerSession(s, me);
     final agent = RuleBasedAgent(profile: AiDifficulty.hardRules.profile);
     agent.playTurn(session);
     return session.real.units.where((u) => u.ownerID == me && u.type == UnitType.farmer).length;

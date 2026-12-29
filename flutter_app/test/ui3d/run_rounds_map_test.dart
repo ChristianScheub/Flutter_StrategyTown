@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:game_ai/internals.dart';
 
 /// While rounds run on their own the map is drawn once per round, or once for all rounds that follow each other closely;
 /// before, after and when the player does something it is as ever.
@@ -20,7 +21,7 @@ void main() {
     ('rounds that run close together share a picture of the map', const Duration(seconds: 1)),
   ]) {
     testWidgets('$name, and the end shows the game as it is', (tester) async {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       SharedPreferences.setMockInitialValues({});
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = const Size(1600, 1000);

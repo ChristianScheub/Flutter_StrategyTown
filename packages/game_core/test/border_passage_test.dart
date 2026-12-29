@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/passage_exit.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The right of passage (concept ConceptBorder.md 6.2, D-22, P-09): a lasting deal term that opens the land of the other player
@@ -152,7 +152,7 @@ void main() {
     final medium = AiDifficulty.medium.profile;
 
     GameState turnOf(GameState s, String id) {
-      final session = AgentSession(s.copyWith(currentPlayerId: id), id);
+      final session = PlayerSession(s.copyWith(currentPlayerId: id), id);
       DiplomacyModule(session, AiMemory(), medium).run();
       return session.state;
     }
@@ -175,7 +175,7 @@ void main() {
       }
 
       final u = stranger(rival);
-      final session = AgentSession(ending(u).copyWith(currentPlayerId: rival), rival);
+      final session = PlayerSession(ending(u).copyWith(currentPlayerId: rival), rival);
       PassageExit.leave(session);
       final land = Territory.of(session.state);
       final out = session.state.units.single.position;
@@ -187,7 +187,7 @@ void main() {
       PassageExit.leave(session);
       expect(Territory.of(session.state).ownerAt(session.state.units.single.position), isNot(me));
       // Allies cross freely: nothing to leave.
-      final allied = AgentSession(ending(stranger(rival), status: DiplomaticStatus.alliance).copyWith(currentPlayerId: rival), rival);
+      final allied = PlayerSession(ending(stranger(rival), status: DiplomaticStatus.alliance).copyWith(currentPlayerId: rival), rival);
       PassageExit.leave(allied);
       expect(allied.state.units.single.position, pos(-7, 0));
     });
@@ -201,7 +201,7 @@ void main() {
 
       final u = soldier(-6, 0, owner: rival);
       GameState exit(GameState s) {
-        final session = AgentSession(s.copyWith(currentPlayerId: rival), rival);
+        final session = PlayerSession(s.copyWith(currentPlayerId: rival), rival);
         PassageExit.leave(session);
         return session.state;
       }

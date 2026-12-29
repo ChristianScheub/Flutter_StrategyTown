@@ -30,6 +30,7 @@ on:
       - 'packages/game_core/**'
       - 'packages/game_world/**'
       - 'packages/game_scenarios/**'
+      - 'packages/game_ai/**'
       - '.github/workflows/release-android.yml'
       - 'tool/sdk_versions.env'
       - '.github/scripts/**'

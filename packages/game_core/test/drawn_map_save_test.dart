@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// 48 x 48 of grass with a wood, water and a fish in a corner.
 DrawnMap _map() => DrawnMap(
@@ -31,6 +32,7 @@ void _expectSame(TileMap back) {
 }
 
 void main() {
+  CentralAi.install();
   test('a game on a drawn map is saved whole and loads without the map being known anywhere', () {
     expect(Maps.has(_map().id), isFalse);
     _expectSame(GameState.fromJson(_saved()).map);
@@ -63,7 +65,7 @@ void main() {
   });
 
   test('a recorded game on a drawn map replays on the drawn map', () {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     GameRng.seed(11);
     final container = ProviderContainer();
     addTearDown(container.dispose);

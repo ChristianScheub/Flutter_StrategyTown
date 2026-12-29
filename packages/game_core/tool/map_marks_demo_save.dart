@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Builds a save to look at the strategic buildings, sea mines, a ruin and the magic sword on the map: takes
 /// tool/saves/benchmark_unbesiegbar.json and puts them around the human player's first city (or around a city near water,
@@ -10,6 +11,7 @@ import 'package:game_core/game_core.dart';
 /// Usage: dart run tool/map_marks_demo_save.dart [save.json] > map_marks_demo.json (a coastal save, for example
 /// tool/overseas_demo.json, gives the mines water to lie in)
 void main(List<String> args) {
+  CentralAi.install();
   final json = jsonDecode(File(args.isEmpty ? 'tool/saves/benchmark_unbesiegbar.json' : args.first).readAsStringSync());
   var s = GameState.fromJson(json as Map<String, dynamic>);
   const me = 'human_player_1';

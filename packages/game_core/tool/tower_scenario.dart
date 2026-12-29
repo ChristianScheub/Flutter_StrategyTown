@@ -1,4 +1,5 @@
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// 100 tanks walk up to one tower (or two stacks of 50), the tower fires at the end of each round.
 ///   dart run tool/tower_scenario.dart [--breach-only]
@@ -191,6 +192,7 @@ void breachTables() {
 }
 
 void main(List<String> args) {
+  CentralAi.install();
   if (!args.contains('--breach-only')) {
     costTable();
     for (final mode in ['stack', 'two stacks', 'spread']) {

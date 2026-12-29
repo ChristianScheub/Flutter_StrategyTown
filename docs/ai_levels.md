@@ -1,7 +1,7 @@
 # Computer player levels: one brain, a few switches
 
 There is **one** rule AI. The levels differ only by the switches in
-`packages/game_core/lib/src/agents/rule_based/ai_levels.dart`: one row per level, one column per switch. Nothing else
+`packages/game_ai/lib/src/dials/ai_levels.dart`: one row per level, one column per switch. Nothing else
 holds a level value, and the modules read the switches, never a level. `AiProfile` (`ai_profile.dart`) defines the
 fields.
 
@@ -197,7 +197,7 @@ Edit its row in `ai_levels.dart`, or the package thresholds below the table. `di
 and `coalition_test` state what each level has, so they change with it. A change in how a level plays shows in the
 `determinism` check.
 
-The network (`lib/src/agents/neural/`) relies on the parameter names of `AiProfile.copyWith`, on `AiProfile.balanced`
+The network (`packages/game_ai/lib/src/agents/network/`, `packages/game_ai/lib/src/learning/`) relies on the parameter names of `AiProfile.copyWith`, on `AiProfile.balanced`
 keeping `style: neutral`, on the Adaptive AI having `neural` and no handicap, and on the order of `StrategyKnobs`.
 
 ## Measured

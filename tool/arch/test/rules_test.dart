@@ -42,6 +42,7 @@ void main() {
       '$_core/game_rng.dart': '',
       'packages/game_core/lib/game_core.dart': "export 'package:game_world/game_world.dart';",
       '$_scenarios/game_scenarios.dart': '',
+      'packages/game_ai/lib/game_ai.dart': '',
     };
     expect(run(nativeOnlyBehindBarrels, sources),
         everyElement(contains('packages/game_world/lib/src/b.dart -> dart:io')));
@@ -64,6 +65,7 @@ void main() {
           '$_world/src/web.dart': '',
           'packages/game_core/lib/game_core.dart': '',
           '$_scenarios/game_scenarios.dart': '',
+          'packages/game_ai/lib/game_ai.dart': '',
         };
     // The web side replaces the native one: fine.
     expect(run(nativeOnlyBehindBarrels, repo("export 'src/native.dart' if (dart.library.js_interop) 'src/web.dart';")),
@@ -106,7 +108,7 @@ void main() {
   });
 
   test('a part of a library in a higher layer', () {
-    expect(run(upwardImports, {'$_core/models/a.dart': "part of '../agents/x.dart';"}), hasLength(1));
+    expect(run(upwardImports, {'$_core/models/a.dart': "part of '../services/x.dart';"}), hasLength(1));
   });
 
   test('a package that uses a higher one, by name, by path or in the pubspec', () {
@@ -154,29 +156,16 @@ void main() {
         hasLength(3));
   });
 
-  test('the game rules use neither the computer players nor the services, the scenario kit not the services', () {
+  test('the game rules use neither the services nor, the scenario kit, the services', () {
     expect(
         run(upwardImports, {
           '$_core/models/a.dart': "import '../services/s.dart';",
-          '$_core/rules/b.dart': "import '../agents/x.dart';",
+          '$_core/rules/b.dart': "import '../providers/x.dart';",
           '$_core/commands/c.dart': "import '../services/s.dart';",
           '$_core/scenario/d.dart': "import '../services/s.dart';",
           '$_core/rules/e.dart': "import '../commands/c.dart';",
-          '$_core/commands/f.dart': "import '../ports/p.dart';",
-          '$_core/ports/g.dart': "import '../commands/c.dart';",
         }),
-        hasLength(5));
-  });
-
-  test('the computer players are imported by default_players and the barrels only', () {
-    expect(
-        run(computerPlayerImports, {
-          '$_core/services/game/default_players.dart': "import '../../agents/a.dart';",
-          '$_core/services/game/b.dart': "import '../../agents/a.dart';",
-          '$_core/rules/c.dart': "import 'package:game_core/src/agents/a.dart';",
-          '$_core/agents/d.dart': "import 'a.dart';",
-        }),
-        hasLength(2));
+        hasLength(4));
   });
 
   test('Riverpod below services', () {
@@ -188,7 +177,7 @@ void main() {
   test('the services may pause, but not read the clock', () {
     const pause = 'Future<void> f() => Future<void>.delayed(Duration.zero);';
     expect(run(nondeterminism, {'$_core/services/a.dart': pause}), isEmpty);
-    expect(run(nondeterminism, {'$_core/agents/a.dart': pause}), hasLength(1));
+    expect(run(nondeterminism, {'$_core/rules/a.dart': pause}), hasLength(1));
     expect(run(nondeterminism, {'$_core/services/a.dart': 'var a = DateTime.now();'}), hasLength(1));
   });
 
@@ -212,54 +201,115 @@ void main() {
     expect(run(nondeterminism, {'$_core/rules/a.dart': clean}), isEmpty);
   });
 
-  const ai = '$_core/agents';
+  const ai = 'packages/game_ai/lib/src';
+  const support = "import 'package:game_core/ai_support.dart';";
 
-  /// Every file of the tables, empty, so that only the case under test is reported.
-  Map<String, String> aiFiles([Map<String, String> changed = const {}]) => {
-        for (final names in aiLayers.values)
-          for (final name in names) '$ai/$name.dart': '',
-        ...changed,
-      };
-
-  test('a computer player file that imports a higher layer, the barrel, or has no layer', () {
-    expect(run(aiLayerViolations, aiFiles()), isEmpty);
-    expect(run(aiLayerViolations, aiFiles({'$ai/rule_based/ai_view.dart': "import 'ai_plan.dart';"})),
-        ['$ai/rule_based/ai_view.dart (picture) -> rule_based/ai_plan (mind)']);
-    expect(run(aiLayerViolations, aiFiles({'$ai/rule_based/ai_plan.dart': "import 'ai_view.dart';"})), isEmpty);
-    expect(run(aiLayerViolations, aiFiles({'$ai/rule_based/ai_view.dart': "import '../agents.dart';", '$ai/agents.dart': ''})),
-        ['$ai/rule_based/ai_view.dart -> agents.dart']);
-    expect(run(aiLayerViolations, aiFiles({'$ai/rule_based/new_module.dart': ''})),
-        ['$ai/rule_based/new_module.dart has no layer in aiLayers']);
-    expect(run(aiLayerViolations, aiFiles()..remove('$ai/agent_session.dart')),
-        ['aiLayers names agent_session, which does not exist']);
+  test('a computer player file that imports a higher layer or a public library of the package', () {
+    expect(run(aiLayerViolations, {
+      '$ai/perception/ai_view.dart': "import '../dials/ai_profile.dart';",
+      '$ai/dials/ai_profile.dart': '',
+    }), isEmpty);
+    expect(run(aiLayerViolations, {
+      '$ai/perception/ai_view.dart': "import '../planning/ai_plan.dart';",
+      '$ai/planning/ai_plan.dart': '',
+    }), ['perception/ai_view -> planning/ai_plan']);
+    expect(run(aiLayerViolations, {
+      '$ai/perception/ai_view.dart': "import '../../internals.dart';",
+      'packages/game_ai/lib/internals.dart': '',
+    }), ['$ai/perception/ai_view.dart -> ../../internals.dart']);
   });
 
-  test('orders and empire do not import each other', () {
-    expect(
-        run(aiLayerViolations,
-            aiFiles({'$ai/scripted/scripted_agents.dart': "import '../rule_based/economy_module.dart';"})),
-        hasLength(1));
+  test('a loose file and an unknown folder in the computer players', () {
+    final found = run(blindSpots, {'$ai/loose.dart': '', '$ai/helpers/h.dart': '', '$ai/dials/a.dart': ''});
+    expect(found, contains(contains('loose.dart is in no folder of aiLayers')));
+    expect(found, contains(contains('helpers/h.dart is in no folder of aiLayers')));
+    expect(found.where((f) => f.contains('dials/a.dart')), isEmpty);
+  });
+
+  test('a new import between the topics of modules/, and a module in orders/', () {
+    List<String> news(Map<String, String> sources) =>
+        run(aiTopicViolations, sources).where((l) => !l.startsWith('aiTopicImports names')).toList();
+    final sources = {
+      '$ai/modules/army/a.dart': "import '../safety/event_response.dart';\nimport 'b.dart';",
+      '$ai/modules/army/b.dart': '',
+      '$ai/modules/army/military_module.dart': "import '../safety/event_response.dart';",
+      '$ai/modules/safety/event_response.dart': '',
+      '$ai/orders/o.dart': '',
+    };
+    expect(news(sources), ['army/a -> safety/event_response']);
+    expect(news({...sources, '$ai/orders/o.dart': "import '../modules/army/b.dart';"}),
+        ['army/a -> safety/event_response', 'orders/o -> modules/army/b']);
+    expect(run(aiTopicViolations, {}),
+        contains(contains('aiTopicImports names army/military_module -> safety/event_response')));
+  });
+
+  test('a computer player file that reaches into the engine past ai_support.dart, or takes Riverpod', () {
+    final sources = {'$ai/agents/a.dart': support, '$ai/learning/env.dart': "import 'package:game_core/game_core.dart';"};
+    expect(run(aiEngineImports, sources), isEmpty);
+    for (final line in [
+      "import 'package:game_core/game_core.dart';",
+      "import 'package:game_core/src/rules/r.dart';",
+      "import 'package:riverpod/riverpod.dart';",
+    ]) {
+      expect(run(aiEngineImports, {...sources, '$ai/agents/a.dart': line}), hasLength(1), reason: line);
+    }
+  });
+
+  test('a computer player that moves past the session', () {
+    List<String> news(String source) => run(aiOwnMoves, {'$ai/agents/a.dart': source})
+        .where((l) => !l.startsWith('aiStateWriters names'))
+        .toList();
+    expect(news('void f(S s) { if (s.real == s.state) return; final state = s.state; }'), isEmpty);
+    for (final code in [
+      'var a = executeCommand(s, c);',
+      'var a = executeMovesAlike(a, b, c, d);',
+      'void f(S s, G g) { s.real = g; }',
+      'void f(S s, G g) { s.state = g; }',
+      'void f(N n, G g) { n.updateState(g); }',
+    ]) {
+      expect(news(code), hasLength(1), reason: code);
+    }
+    expect(run(aiOwnMoves, {}), contains(contains('upgrade_batch.dart, which writes nothing')));
+  });
+
+  test('a screen, the backend API and a service that import the computer players', () {
+    const import = "import 'package:game_ai/game_ai.dart';";
+    final found = run(computerPlayerImports, {
+      'flutter_app/lib/main.dart': import,
+      'flutter_app/lib/ui3d/a.dart': import,
+      'flutter_app/lib/services/b.dart': "export 'package:game_ai/game_ai.dart' show CentralAi;",
+      'backend_service/lib/api.dart': import,
+      'backend_service/bin/server.dart': import,
+    });
+    expect(found.where((l) => !l.startsWith('appUsersOfAi names')), hasLength(3));
+  });
+
+  test('a service of the app that imports a screen', () {
+    final found = run(serviceImportsOfScreens, {
+      'flutter_app/lib/services/a.dart': "import '../screens/s.dart';",
+      'flutter_app/lib/providers/b.dart': "import 'package:flutter_city_frontend/widgets/w.dart';",
+      'flutter_app/lib/services/c.dart': "import '../l10n/l.dart';",
+      'flutter_app/lib/screens/s.dart': "import '../widgets/w.dart';",
+    });
+    expect(found.where((l) => !l.startsWith('serviceScreenImports names')), hasLength(2));
   });
 
   test('two computer player files that import each other', () {
-    expect(run(aiImportCycles, aiFiles({'$ai/rule_based/tactics.dart': "import 'military_module.dart';"})), isEmpty);
-    expect(
-        run(aiImportCycles, aiFiles({
-          '$ai/rule_based/tactics.dart': "import 'military_module.dart';",
-          '$ai/rule_based/military_module.dart': "import 'tactics.dart';",
-        })),
-        ['rule_based/military_module <-> rule_based/tactics']);
+    final sources = {'$ai/analysis/a.dart': "import 'b.dart';", '$ai/analysis/b.dart': ''};
+    expect(run(aiImportCycles, sources), isEmpty);
+    expect(run(aiImportCycles, {...sources, '$ai/analysis/b.dart': "import 'a.dart';"}), ['analysis/a <-> analysis/b']);
   });
 
   test('a static variable of the computer players that is not named', () {
-    List<String> news(String source) => run(aiStaticStateViolations, {'$ai/rule_based/new_module.dart': source})
+    List<String> news(String source) => run(aiStaticStateViolations, {'$ai/modules/army/new_module.dart': source})
         .where((line) => !line.startsWith('aiStaticState names'))
         .toList();
     expect(news('class A { static final Map<int, int> kept = {}; static const n = 1; int own = 0; }'), isEmpty);
-    expect(news('class A { static int count = 0; }'), ['$ai/rule_based/new_module.dart -> A.count']);
+    expect(news('class A { static int count = 0; }'), ['$ai/modules/army/new_module.dart -> A.count']);
     expect(news('mixin M { static int? last; } enum E { x; static var y = 0; } extension X on int { static late String z; }'),
         hasLength(3));
-    expect(news('int runs = 0;\nfinal ok = <int>[];'), ['$ai/rule_based/new_module.dart -> runs']);
-    expect(run(aiStaticStateViolations, {}), contains('aiStaticState names ai_timing AiTiming.measure, which does not exist'));
+    expect(news('int runs = 0;\nfinal ok = <int>[];'), ['$ai/modules/army/new_module.dart -> runs']);
+    expect(run(aiStaticStateViolations, {}),
+        contains('aiStaticState names session/ai_timing AiTiming.measure, which does not exist'));
   });
 }

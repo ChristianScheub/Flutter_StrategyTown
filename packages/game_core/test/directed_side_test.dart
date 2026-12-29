@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/ports/computer_round.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 const _rows = [
@@ -43,7 +44,7 @@ GameState _start(SeatRole? role) {
 void main() {
   setUpAll(() {
     Maps.register('directed_sketch', SketchWorld(_rows));
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(3));
 
@@ -69,7 +70,7 @@ void main() {
   test('until something can play it, its turn is an error that says so', () {
     final state = _start(SeatRole.directed);
     final errors = ComputerRound.agentErrors;
-    final after = TurnOrchestrator().runAiPlayers(state);
+    final after = CentralPlayers().runAiPlayers(state);
     expect(ComputerRound.agentErrors, errors + 1);
     expect(after.units, state.units);
   });

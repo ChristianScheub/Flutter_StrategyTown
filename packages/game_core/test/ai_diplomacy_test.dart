@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
@@ -31,7 +32,7 @@ GameState step(GameState s, GameCommand c) {
 }
 
 GameState play(GameState s, AiProfile profile) {
-  final session = AgentSession(s, 'a');
+  final session = PlayerSession(s, 'a');
   DiplomacyModule(session, AiMemory(), profile).run();
   return session.state;
 }
@@ -46,7 +47,7 @@ void main() {
   group('the war target of the planning pass', () {
     /// One turn of the diplomacy of `a` in round [turn]; returns the round its kept target is from.
     int? madeIn(AiMemory mem, int turn) {
-      final session = AgentSession(world(soldiers: {'a': 20}, turn: turn), 'a');
+      final session = PlayerSession(world(soldiers: {'a': 20}, turn: turn), 'a');
       DiplomacyModule(session, mem, smart).run();
       return mem.warPlanTurn;
     }
@@ -148,7 +149,7 @@ void main() {
 
     test('it does not ask again at once', () {
       var s = world(soldiers: {'b': 20}, turn: 40);
-      final session = AgentSession(s, 'a');
+      final session = PlayerSession(s, 'a');
       final mem = AiMemory();
       DiplomacyModule(session, mem, full).run();
       final first = session.state.diplomacy.proposals.length;
@@ -197,7 +198,7 @@ void main() {
     });
 
     test('and the weaker of the last two does not ask the stronger for one either', () {
-      final session = AgentSession(duel(), 'b');
+      final session = PlayerSession(duel(), 'b');
       DiplomacyModule(session, AiMemory(), full).run();
       // A pact would only stop the game: it plays on, or asks for peace once it is at war.
       expect(session.state.diplomacy.proposals.where((p) => p.from == 'b' && p.kind != ProposalKind.peace), isEmpty);

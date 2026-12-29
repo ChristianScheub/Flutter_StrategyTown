@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays a mission as a player would, command by command: the proof that it can be won.
 class Bot {
@@ -18,7 +19,7 @@ class Bot {
 
   /// Whether [strike] leaves the aircraft at home: a player who gives them their orders one by one.
   bool holdAir = false;
-  final orchestrator = TurnOrchestrator();
+  final orchestrator = CentralPlayers();
   String get me => ScenarioStart.humanId;
   Verdict? get verdict => state.scenario!.objectives!.verdict;
 

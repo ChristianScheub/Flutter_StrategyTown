@@ -1,4 +1,4 @@
-import 'package:game_core/src/agents/rule_based/covert_module.dart';
+import 'package:game_ai/internals.dart';
 import 'ai_covert_module_test.dart' show Recording, planOf;
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';

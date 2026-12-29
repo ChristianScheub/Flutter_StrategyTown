@@ -2,10 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/features.dart';
-import 'package:game_core/src/agents/neural/legacy_techs.dart';
-import 'package:game_core/src/agents/neural/observation.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import '../tool/neural_golden.dart';

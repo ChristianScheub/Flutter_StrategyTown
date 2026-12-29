@@ -3,8 +3,7 @@ import 'dart:io';
 
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/training_module.dart';
+import 'package:game_ai/internals.dart';
 
 import 'start_era.dart';
 
@@ -45,6 +44,7 @@ final legacyRoles = {for (final t in legacyTypes) UnitSpecs.of(t).role};
 const double band = 10.0;
 
 void main(List<String> args) {
+  CentralAi.install();
   if (args.contains('--mix')) {
     exit(mix(args));
   }
@@ -122,7 +122,7 @@ Map<String, dynamic> _mixOf(Map<String, int> trained) {
 }
 
 int mix(List<String> args) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = false;
   final games = int.parse(_opt(args, 'games', '20'));
   final turns = int.parse(_opt(args, 'turns', '150'));
@@ -216,7 +216,7 @@ String _table(Map<String, dynamic> now, Map<String, dynamic>? base) {
 // ---------------------------------------------------------------- what the AIs ended up with
 
 void units(List<String> args) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final turns = args.isNotEmpty ? int.parse(args[0]) : 150;
   GameRng.seed(args.length > 1 ? int.parse(args[1]) : 4);
   final players = args.length > 2 ? int.parse(args[2]) : 2;
@@ -260,7 +260,7 @@ const versusArmies = <String, List<UnitType>>{
 
 /// The land units that [level] trains in [rounds] rounds against the army [enemy] (a key of [versusArmies]), by type name.
 Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3}) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = false;
   GameRng.seed(1);
   const me = 'ai_player', foe = 'player';
@@ -296,7 +296,7 @@ Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3}) {
   }
   s = s.updatePlayerResources(me, res);
   final trained = <String, int>{};
-  final session = AgentSession(s, me);
+  final session = PlayerSession(s, me);
   for (var r = 0; r < rounds; r++) {
     final before = {for (final u in session.state.units) u.id};
     final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
@@ -305,7 +306,7 @@ void main() {
     }
 
     GameState play(GameState s, {String me = 'a', AiMemory? mem}) {
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       DiplomacyModule(session, mem ?? AiMemory(), medium).run();
       return session.state;
     }

@@ -7,6 +7,7 @@ import 'support/army_tactics.dart';
 import 'support/bot.dart';
 import 'support/solutions.dart';
 import 'support/solutions_frederick.dart';
+import 'package:game_ai/internals.dart';
 
 const _gate = Position(x: 36, y: 17);
 
@@ -60,7 +61,7 @@ Policy _ride(Position via) {
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
 
   test('Leuthen: skipping the feint or the march costs far more than the plan', () {

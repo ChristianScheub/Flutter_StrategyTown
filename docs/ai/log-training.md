@@ -37,7 +37,7 @@ Started as one detached chain, independent of any session:
 
 After a restart of the Mac, double click `1-training-starten.command`; finished games are kept.
 The network that is trained has today's inputs and outputs; the larger inputs
-(`lib/src/agents/neural/extended_model.dart`) are not connected yet.
+(`packages/game_ai/lib/src/learning/extended_model.dart`) are not connected yet.
 
 ## Why armies do not decide (tool/stall_probe.dart, round by round)
 
@@ -79,10 +79,10 @@ Two open games replayed (seed 100001, `--distance medium`):
 
 Code that matters:
 
-- `lib/src/agents/rule_based/diplomacy_module.dart`: after peace a war needs a target from ally,
+- `packages/game_ai/lib/src/modules/diplomacy/diplomacy_module.dart`: after peace a war needs a target from ally,
   plan, boredom or revenge; the boredom target needs `armyPower >= 0.7 * defenceOf(target)`.
-- `lib/src/agents/rule_based/training_module.dart`: at most 8 new soldiers wished for per round.
-- `lib/src/agents/rule_based/ai_plan.dart`: army target and `armyCap`.
+- `packages/game_ai/lib/src/modules/economy/training_module.dart`: at most 8 new soldiers wished for per round.
+- `packages/game_ai/lib/src/planning/ai_plan.dart`: army target and `armyCap`.
 - `lib/src/rules/tower_balance.dart`: tower attack grows by 1.3 per level without limit.
 
 Reproduce a game:

@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// An open field with a lake in the middle.
 const _rows = [
@@ -57,7 +58,7 @@ GameState _start(Objectives objectives, {SeatRole role = SeatRole.guard, bool la
   return ScenarioStart.build(_scenario(objectives, role: role, lake: lake).resolve(const GameSetup()), worldSeed: 1).state;
 }
 
-GameState _round(GameState state) => TurnService.finishRound(TurnOrchestrator().runAiPlayers(state));
+GameState _round(GameState state) => TurnService.finishRound(CentralPlayers().runAiPlayers(state));
 
 Unit _of(GameState state, String tag) {
   final id = state.scenario!.objectives!.tags[tag]!.first;
@@ -70,7 +71,7 @@ void main() {
   setUpAll(() {
     Maps.register('orders_sketch', SketchWorld(_rows));
     Maps.register('orders_lake', SketchWorld(_lake));
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(3));
 

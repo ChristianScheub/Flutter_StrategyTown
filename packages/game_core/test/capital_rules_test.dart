@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/capital_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The capital rule (docs/concept/capital): countdown, escape, allies, the
@@ -433,7 +432,7 @@ void main() {
         s.updatePlayerResources(foe, ResourcesCollection.empty().add(ResourceType.food, 500));
 
     test('names another city its capital as soon as it can pay', () {
-      final session = AgentSession(lost().copyWith(currentPlayerId: foe), foe);
+      final session = PlayerSession(lost().copyWith(currentPlayerId: foe), foe);
       CapitalModule(session).run();
       expect(session.state.capitalClaims, isEmpty);
       expect(session.state.capitals[foe], at(session.state, 28, 0).id);
@@ -446,7 +445,7 @@ void main() {
           units: [soldier(26, 3, owner: me)], // by its own city, far from the old capital of the other
           buildings: [for (final b in s.buildings) b.position == pos(0, 0) ? b.copyWith(level: 7) : b],
           currentPlayerId: foe);
-      final session = AgentSession(s, foe);
+      final session = PlayerSession(s, foe);
       CapitalModule(session).run();
       expect(session.state.capitals[foe], at(session.state, 28, 0).id);
       expect(session.state.capitalClaims.map((c) => c.loser), [me]);
@@ -481,7 +480,7 @@ void main() {
 
     test('fights the holder when it cannot pay, and makes no peace with them', () {
       final s = broke(lost()).copyWith(diplomacy: const Diplomacy(), currentPlayerId: foe);
-      final session = AgentSession(s, foe);
+      final session = PlayerSession(s, foe);
       DiplomacyModule(session, AiMemory(), AiDifficulty.medium.profile).run();
       expect(DiplomacyRules.atWar(session.state, foe, me), isTrue);
       final asked = DiplomacyModule.prognosis(session.state.copyWith(turn: 40), foe, me, ProposalKind.peace,

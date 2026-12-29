@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// Players a, b, c and d. d is far ahead: eight cities against three each. Everybody has ten soldiers.
 GameState world({
@@ -29,7 +30,7 @@ GameState world({
 }
 
 GameState play(GameState s, String me, AiProfile profile, {AiMemory? memory}) {
-  final session = AgentSession(s, me);
+  final session = PlayerSession(s, me);
   DiplomacyModule(session, memory ?? AiMemory(), profile).run();
   return session.state;
 }

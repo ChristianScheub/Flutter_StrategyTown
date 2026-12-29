@@ -10,6 +10,7 @@ import 'solutions_caesar.dart';
 import 'solutions_modern.dart';
 import 'solutions_ww1.dart';
 import 'solutions_ww2.dart';
+import 'package:game_ai/internals.dart';
 
 typedef Policy = void Function(Bot bot);
 

@@ -4,12 +4,13 @@ import 'package:flutter_city_frontend/services/autopilot/mode_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// The full mode with the real game: the computer logic plays the human's side
 /// round after round, through the same controller the buttons use.
 void main() {
   test('hand over, play three rounds: the side grows, digests come, take over ends it', () async {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     GameRng.seed(4);
     final c = ProviderContainer();
     addTearDown(c.dispose);
