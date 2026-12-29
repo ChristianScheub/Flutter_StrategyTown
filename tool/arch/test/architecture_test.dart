@@ -64,6 +64,11 @@ void main() {
         'added to aiStaticState (tool/arch/lib/rules.dart).');
   });
 
+  group('test library', () {
+    rule('only test/ and tool/ import it', testLibraryImports,
+        'game_core/lib/testing holds the worlds of the tests: move what a program needs into lib/src.');
+  });
+
   group('app', () {
     rule('the services of the app import no screen', serviceImportsOfScreens,
         'Move what both need out of the screen part, or hand it in from the screen.');

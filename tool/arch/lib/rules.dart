@@ -333,7 +333,9 @@ List<String> blindSpots(Repo repo) => [
           'packages/game_ai/lib/src/$layer is named by the rules and does not exist',
       for (final MapEntry(key: name, value: known) in publicLibraries.entries)
         for (final file in repo.filesOf(name))
-          if (file.underSrc.isEmpty && !known.contains(file.path.substring('${packages[name]}/lib/'.length)))
+          if (file.underSrc.isEmpty &&
+              !file.path.startsWith(_testLibrary) &&
+              !known.contains(file.path.substring('${packages[name]}/lib/'.length)))
             '${file.path} is not one of publicLibraries',
     ]..sort();
 
@@ -536,6 +538,22 @@ List<String> computerPlayerImports(Repo repo) {
     if (!used.contains(path)) found.add('appUsersOfAi names $path, which does not import game_ai: remove the line');
   }
   return found..sort();
+}
+
+/// The test library of the engine: each file in it is a world or a set of helpers of its own, since their names repeat.
+final _testLibrary = '${packages['game_core']}/lib/testing/';
+
+/// The test library is for tests and tools: no program imports it.
+List<String> testLibraryImports(Repo repo) {
+  return [
+    for (final file in [
+      for (final name in packages.keys) ...repo.filesOf(name, const ['lib', 'bin', 'hook']),
+      ...repo.appFiles.values,
+    ])
+      for (final uri in file.uris)
+        if (!file.path.startsWith(_testLibrary) && (repo.resolve(file, uri)?.startsWith(_testLibrary) ?? false))
+          '${file.path} -> $uri',
+  ]..sort();
 }
 
 /// The imports of a screen part by a service of the app that are there today. **This list can only shrink.**

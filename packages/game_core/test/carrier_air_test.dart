@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'carrier_hangar_test.dart' show pos, unit, world;
+import 'package:game_core/testing/carrier_hangar.dart' show pos, unit, world;
 
 void main() {
   test('a carrier repairs less than an airfield and trains nothing', () {

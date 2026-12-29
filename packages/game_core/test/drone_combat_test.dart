@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'rocket_launcher_test.dart' show healthOf, pos, unit, world;
+import 'package:game_core/testing/rocket_launcher.dart' show healthOf, pos, unit, world;
 
 void main() {
   test('a swarm hits enemies within one tile of the aim and spends its actions',

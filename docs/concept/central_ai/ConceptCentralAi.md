@@ -1901,7 +1901,8 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 3. Stage 3a: `AiInsight` and `services/computer_players.dart`, screens ask it (still inside the engine, so the move stays mechanical). 3b: the move,
    only `git mv`, imports, the one renamed class, `pubspec`, `ai_support.dart`, install lines, CI and the rules in `tool/arch`. Tests and tools stay
    where they are and change only their import, about 400 files are touched all the same; nothing else, so that a reviewer can check it by tool. 3c:
-   the tests that are about the AI move to `packages/game_ai/test`. 3d, in a pull request of its own: the six steps of the cleaning (D-52).
+   the tests that are about the AI move to `packages/game_ai/test` (those whose worlds engine tests share follow after 3B, with a test library of the engine,
+   `game_core/lib/testing/`: one library per world, because their names repeat, and `tool/arch` keeps it for `test/` and `tool/`). 3d, in a pull request of its own: the six steps of the cleaning (D-52).
 4. Stage 4: `Engagement`, with the check of the speed (N-04).
 5. Stage 5a: `Land` goes, `Stand`, `Free` and the leash come, `OrderRules` (the script AI uses it at once), `until`, briefs, conditions, tests over
    all missions. 5b: `UnitLock` and the session as the only door, several upgrades included (with the check of the speed, N-04). 5c: directive,

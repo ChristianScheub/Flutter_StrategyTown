@@ -2,8 +2,7 @@ import 'dart:math';
 
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'modernisation_test.dart' show at, field, me, other;
+import 'package:game_core/testing/modernisation.dart' show at, field, me, other;
 
 /// The looks at the buildings skip the parts of the map no eye reaches: they must find what asking every building finds.
 void main() {

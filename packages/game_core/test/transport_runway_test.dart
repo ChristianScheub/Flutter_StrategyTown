@@ -1,6 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'air_test.dart' show world, pos;
+import 'package:game_core/testing/air.dart' show pos, world;
 
 Unit u(UnitType type, int x, int y) =>
     UnitFactory.createUnit(type, pos(x, y), ownerID: 'player');

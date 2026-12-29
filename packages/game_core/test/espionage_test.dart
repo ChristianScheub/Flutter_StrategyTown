@@ -1,19 +1,7 @@
-import 'package:game_ai/internals.dart';
-import 'ai_covert_module_test.dart' show Recording, planOf;
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'covert_crossing_test.dart' show world, me, owner, pos, unit;
-
-GameState setupSpy(Unit spy, {Set<String> known = const {}, Set<String> rival = const {'tools'}, bool library = true}) {
-  final s = world(units: [spy], done: {owner: rival, me: known},
-      extra: [Building.create(BuildingType.cityCenter, pos(-10, 0), ownerID: me), if (library) Building.create(BuildingType.library, pos(-9, 0), ownerID: me)]);
-  var map = s.map;
-  for (var x = -10; x < 0; x++) {
-    map = map.withTile(Tile(position: pos(x, 0), type: TileType.grass));
-  }
-  return s.copyWith(map: map);
-}
+import 'package:game_core/testing/covert_crossing.dart' show me, owner, pos, unit;
+import 'package:game_core/testing/espionage.dart' show setupSpy;
 
 void main() {
   setUp(() => GameRng.seed(1));
@@ -77,15 +65,6 @@ void main() {
     final recorded = DiplomacyRules.recordCovertIntrusion(s, me, owner, kind: IncidentKind.espionage);
     expect(CovertRules.settle(recorded, {}).$2, isEmpty);
     expect(CovertRules.settle(recorded.copyWith(turn: s.turn + 3), {}).$2, hasLength(1));
-  });
-
-  test('only advanced spies move and steal with a remaining action', () {
-    final spy = UnitFactory.createUnit(UnitType.spy, pos(-5, 0), ownerID: me);
-    for (final skill in ArsenalSkill.values) {
-      final session = Recording(setupSpy(spy), me);
-      CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).run();
-      expect(session.real.researchOf(me).completed.contains('tools'), skill == ArsenalSkill.advanced);
-    }
   });
 
   test('a stolen technology counts towards the next era immediately', () {

@@ -289,6 +289,20 @@ void main() {
     expect(found.where((l) => !l.startsWith('appUsersOfAi names')), hasLength(3));
   });
 
+  test('a program that imports the test library', () {
+    const import = "import 'package:game_core/testing/air.dart';";
+    final found = run(testLibraryImports, {
+      'packages/game_core/lib/testing/air.dart': 'const a = 1;',
+      'packages/game_core/test/a_test.dart': import,
+      'packages/game_core/tool/t.dart': import,
+      'packages/game_ai/test/support/s.dart': import,
+      'packages/game_core/lib/src/rules/r.dart': "import '../../testing/air.dart';",
+      'packages/game_ai/lib/src/dials/d.dart': import,
+      'flutter_app/lib/main.dart': import,
+    });
+    expect(found, hasLength(3));
+  });
+
   test('a service of the app that imports a screen', () {
     final found = run(serviceImportsOfScreens, {
       'flutter_app/lib/services/a.dart': "import '../screens/s.dart';",

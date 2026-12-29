@@ -1,8 +1,8 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
-import 'modernisation_test.dart' show at, field, me, other, unit;
 import 'package:game_ai/internals.dart';
+import 'package:game_core/testing/modernisation.dart' show at, field, me, other, unit;
 
 void main() {
   test('shared sight ends when the alliance ends', () {

@@ -3,28 +3,7 @@ import 'package:test/test.dart';
 import 'package:game_ai/internals.dart';
 
 import '../tool/counter_matrix_strikes.dart';
-
-Position at(int x, [int y = 0]) => Position(x: x, y: y);
-
-MissileSilo silo(String owner, int x) =>
-    MissileSilo(id: 'silo$owner', position: at(x), ownerID: owner);
-Unit unit(UnitType type, String owner, int x) =>
-    UnitFactory.createUnit(type, at(x), ownerID: owner);
-Building battery(int y) =>
-    CityBuilding.create(BuildingType.missileDefence, at(7, y), ownerID: 'b');
-
-GameState world(List<Unit> units, List<Building> buildings) =>
-    GameState.empty().copyWith(
-      diplomacy: Diplomacy().copyWith(defaultStatus: DiplomaticStatus.war),
-      playerManager: PlayerManager(players: {
-        for (final id in ['a', 'b'])
-          id: Player.ai(
-              id: id, name: id, resources: ResourcesCollection.initial()),
-      }),
-      currentPlayerId: 'a',
-      units: units,
-      buildings: buildings,
-    );
+import 'package:game_core/testing/missile_strike.dart' show at, battery, silo, unit, world;
 
 void main() {
   setUp(() => GameRng.seed(7));
