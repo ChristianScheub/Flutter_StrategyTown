@@ -41,7 +41,7 @@ abstract final class ComputerRound {
   /// One turn of [id]: opens its session, asks [players] to play it and returns the game after it. A player that throws
   /// never blocks the round for everyone else: what it has done so far stays. Only a missing installation throws.
   static GameState turn(GameState state, ComputerPlayers players, String id, AiSetting setting) {
-    final session = PlayerSession(state, id);
+    final session = PlayerSession(state, id, ignoresFog: state.scenario?.seats[id] == SeatRole.directed);
     try {
       // Until the executor of the orders is built (stage 5d), a directed side is not played, and says so.
       if (state.scenario?.seats[id] == SeatRole.directed) {

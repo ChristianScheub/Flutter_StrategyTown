@@ -35,7 +35,7 @@ final class PlayerSession implements UpgradeHost {
   @override
   final String playerId;
 
-  PlayerSession(this.real, this.playerId, {this.levelSight = true, Permits? permits, Send? send})
+  PlayerSession(this.real, this.playerId, {this.levelSight = true, this.ignoresFog = false, Permits? permits, Send? send})
       : _permits = permits,
         _send = send;
 
@@ -46,6 +46,11 @@ final class PlayerSession implements UpgradeHost {
   /// for the troops of a human on combat autopilot it does not.
   final bool levelSight;
 
+  /// Whether the player sees the whole map although the game has fog of war: a side directed by its mission. Stealth
+  /// units stay hidden from it.
+  final bool ignoresFog;
+  GameState? _wholeOf, _whole;
+
   /// The units this session gives no orders to.
   final UnitLock lock = UnitLock();
 
@@ -53,7 +58,15 @@ final class PlayerSession implements UpgradeHost {
 
   /// The game as [playerId] knows it: without fog of war the game itself.
   @override
-  GameState get state => _known.of(real);
+  GameState get state {
+    if (!ignoresFog) return _known.of(real);
+    // (a state never changes: the same game has the same answer, and a turn asks again and again)
+    if (!identical(real, _wholeOf)) {
+      _whole = Perception.conceal(real, playerId, real);
+      _wholeOf = real;
+    }
+    return _whole!;
+  }
 
   /// Sets the game itself (for tests and tools that place things by hand).
   /// The known game follows it on: a game whose remembered buildings differ

@@ -206,7 +206,10 @@ class AiPlan {
   })  : _farms = farmsTarget,
         _farmsWhenAsked = farmsWhenAsked;
 
-  static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
+  /// With [fieldArmy] (the directive of a mission's side) a player that is nothing but an army (`AiView.fieldArmy`)
+  /// judges from where the army stands, and weighs strength as a player with a city does instead of storming.
+  static AiPlan decide(AiView v, AiMemory mem, AiProfile profile, {bool fieldArmy = false}) {
+    final inTheField = fieldArmy && v.fieldArmy;
     final cities = v.myCities.length;
     final turn = v.turn;
     final farms = v.buildingCount(BuildingType.farm);
@@ -259,7 +262,7 @@ class AiPlan {
     // A war enemy the army can walk to goes before one it cannot.
     final targetOwnerEarly = retake?.holder ??
         leader ??
-        IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy));
+        IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy, fromArmy: inTheField));
     final probe = v.army.firstOrNull;
     // Only cities the army can reach by land are a campaign's goal;
     // a weak city across the water drew the whole army to the shore for good.
@@ -368,7 +371,7 @@ class AiPlan {
 
     final targetOwner = retake?.holder ??
         leader ??
-        IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy));
+        IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy, fromArmy: inTheField));
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
     // Starting an attack needs the full siege army (more after heavy losses).
@@ -440,7 +443,7 @@ class AiPlan {
     final attackNow = mem.planner.held('attack', attackReady || counter, turn, profile.reactionChance);
 
     AiPhase phase;
-    if (cities == 0) {
+    if (cities == 0 && !inTheField) {
       phase = AiPhase.found;
     } else if (fieldWarNow) {
       phase = AiPhase.attack;

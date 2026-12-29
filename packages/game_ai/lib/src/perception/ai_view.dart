@@ -2096,13 +2096,32 @@ class AiView {
     return army + fell;
   }
 
+  /// Whether this player is nothing but an army: no city, no settler to found one with, and fighters.
+  bool get fieldArmy =>
+      myCities.isEmpty && army.isNotEmpty && !state.units.any((u) => u.ownerID == me && u.type == UnitType.settler);
+
   /// The enemy that is easiest and closest to attack, or null.
   ///
   /// With [busyDiscount] below 1, a rival that is at war with somebody else
   /// counts as that much weaker (its army is busy elsewhere).
-  String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1}) {
+  ///
+  /// With [fromArmy] (for a side that is a [fieldArmy]) it is the enemy nearest to the army, with or without a city.
+  String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1, bool fromArmy = false}) {
     String? best;
     var bestScore = double.infinity;
+    if (fromArmy) {
+      final from = army.first.position;
+      for (final owner in opponents.toList()..sort()) {
+        final target = attackTargetOf(owner, from);
+        if (target == null) continue;
+        final score = distanceWeight * from.manhattanDistance(target);
+        if (score < bestScore) {
+          bestScore = score;
+          best = owner;
+        }
+      }
+      return best;
+    }
     final cities = myCities;
     List<String>? active;
     for (final owner in enemyOwnersWithCities) {
