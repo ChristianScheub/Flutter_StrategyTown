@@ -94,7 +94,7 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 | `memory/` | `AiMemory`, `AirIntel`, `FortMemory` |
 | `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser` |
 | `session/` | `CombatSession`, `PlayerAgent`, `AiTiming` |
-| `actions/` | `BuildHelper`, `UpgradeBatch` |
+| `actions/` | `BuildHelper`, `UpgradeBatch`, `March` |
 | `modules/` | `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
 | `orders/` | `ScriptedAgent` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |

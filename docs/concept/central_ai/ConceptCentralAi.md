@@ -802,7 +802,7 @@ packages/game_ai/
       memory/         ai_memory  air_intel  fort_memory  (hunt, planner, stealth sightings)
       planning/       ai_threat  idle_army  doctrine -> doctrine_chooser  ai_plan  (purchase_guard)
       session/        combat_session  player_agent  ai_timing  (turn_context, ai_directive)
-      actions/        build_helper  upgrade_batch, until it is a rule (D-31)  (engagement, march)
+      actions/        build_helper  march  upgrade_batch, until it is a rule (D-31)  (engagement)
       modules/        (ai_module, the base)
         army/         military_module  front_builder  siege_module
         sea_air/      fleet_module  air_module  carrier_module

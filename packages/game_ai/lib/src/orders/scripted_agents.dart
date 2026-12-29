@@ -1,8 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:game_core/ai_support.dart';
+import '../actions/march.dart';
 import '../session/player_agent.dart';
-import '../perception/ai_view.dart';
 
 /// The one place that turns a seat role of a mission into its behaviour. Scripted agents keep no memory, so a loaded
 /// game plays on exactly as it would have.
@@ -14,6 +12,10 @@ final class ScriptedAgent implements PlayerAgent {
   const ScriptedAgent(this.role);
 
   final SeatRole role;
+
+  /// A side of the script judges the real state.
+  static const March _march = March(look: _real);
+  static GameState _real(PlayerSession session) => session.real;
 
   @override
   void playTurn(PlayerSession session) {
@@ -58,10 +60,10 @@ final class ScriptedAgent implements PlayerAgent {
     if (!unit.spec.airOrders.contains(AirOrder.attack)) return false;
     final radius = AirFlight.radiusOf(state, unit);
     final targets = [
-      for (final p in _enemyPositions(state, me, hunter: unit))
+      for (final p in enemyPositions(state, me, hunter: unit))
         if (unit.position.manhattanDistance(p) <= radius && AirMissions.sees(state, me, p)) p,
-    ]..sortSame((a, b) => _nearer(unit.position, a, b));
-    for (final target in targets.toSet().take(_tries)) {
+    ]..sortSame((a, b) => nearerTile(unit.position, a, b));
+    for (final target in targets.toSet().take(March.tries)) {
       final (result, report) = AirMissions.attack(state, me, [unit.id], target);
       if (!result.ok || report!.shotDown.contains(unit.id)) continue;
       if (session.issue(AirAttack(me, [unit.id], target)).ok) return true;
@@ -81,7 +83,7 @@ final class ScriptedAgent implements PlayerAgent {
   void _storm(PlayerSession session, String id) {
     if (_unit(session, id)?.combatCapability == null) return;
     if (_attackInReach(session, id)) return;
-    _march(session, id);
+    _march.toEnemy(session, id);
     _attackInReach(session, id);
   }
 
@@ -97,14 +99,14 @@ final class ScriptedAgent implements PlayerAgent {
         if (_attackInReach(session, id)) return;
         final unit = _unit(session, id);
         if (unit == null || area.contains(unit.position)) return;
-        _moveInto(session, id, area);
+        _march.into(session, id, area);
         _attackInReach(session, id);
       case Advance(:final area):
         if (_attackInReach(session, id)) return;
-        _moveInto(session, id, area);
+        _march.into(session, id, area);
         _attackInReach(session, id);
       case Flee(:final area):
-        _moveInto(session, id, area);
+        _march.into(session, id, area);
       case Protect(:final group, :final reach):
         final ward = OrderRules.wardOf(session.real, session.playerId, group, id);
         if (ward == null) return _byRole(session, id);
@@ -112,187 +114,16 @@ final class ScriptedAgent implements PlayerAgent {
         final at = ward.position;
         final unit = _unit(session, id);
         if (unit == null || unit.position.manhattanDistance(at) <= reach) return;
-        _moveInto(session, id, Area(at.x - reach, at.y - reach, at.x + reach, at.y + reach), near: at);
+        _march.into(session, id, Area(at.x - reach, at.y - reach, at.x + reach, at.y + reach), near: at);
         _attackInReach(session, id);
     }
   }
-
-  /// Sails [boat] as far as this turn reaches towards the one of [goals] with the shortest way over open water. Water
-  /// that cannot be reached (a pond, a blockade) is passed over; where none can be, the boat comes as close as the water
-  /// lets it, near enough to attack what bars the way.
-  void _sail(PlayerSession session, Unit boat, Set<Position> goals) {
-    if (goals.isEmpty || goals.contains(boat.position)) return;
-    final state = session.real;
-    final held = _held(state, boat);
-    int short(Position p) => goals.map(p.manhattanDistance).reduce(math.min);
-    // One flood over the water from the boat, nearest first, until a goal is met.
-    final seen = <Position>{boat.position};
-    final queue = <Position>[boat.position];
-    var closest = boat.position;
-    var gap = short(closest);
-    for (var i = 0; i < queue.length && i < _flood; i++) {
-      final from = queue[i];
-      for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final next = Position(x: from.x + dx, y: from.y + dy);
-        if (seen.contains(next) || held.contains(next) || !_fits(state, boat, next)) continue;
-        seen.add(next);
-        queue.add(next);
-        if (goals.contains(next) && _towards(session, boat, next)) return;
-        final left = short(next);
-        // (the first of equals in the order of the flood, the same in every run)
-        if (left < gap) (closest, gap) = (next, left);
-      }
-    }
-    if (closest != boat.position) _towards(session, boat, closest);
-  }
-
-  /// Moves [boat] as far along its way to [goal] as this turn reaches; false where there is no way.
-  bool _towards(PlayerSession session, Unit boat, Position goal) {
-    final path = PathFinder.path(session.real, boat, goal);
-    if (path == null) return false;
-    for (var step = path.length - 1; step >= 0; step--) {
-      if (session.move(boat.id, path[step])) break;
-    }
-    return true;
-  }
-
-  /// How many water tiles a boat looks over for its way to a beach.
-  static const int _flood = 4000;
 
   /// The units that act, in the order of the state: the fighters and everybody with an order.
   List<String> _units(PlayerSession session, Map<String, Behaviour> orders) => [
         for (final u in session.real.units)
           if (u.ownerID == session.playerId && (u.combatCapability != null || orders.containsKey(u.id))) u.id,
       ];
-
-  /// How many targets, nearest first, a unit looks for a way to.
-  static const int _tries = 4;
-
-  void _march(PlayerSession session, String id) {
-    final unit = _unit(session, id);
-    if (unit == null || !unit.canAct) return;
-    final state = session.real;
-    // Nobody marches after what it cannot hit: troops under a parked plane would stand there for good.
-    final targets = _enemyPositions(state, session.playerId, hunter: unit).toList()
-      ..sortSame((a, b) => _nearer(unit.position, a, b));
-    var path = _wayToNearest(state, session.playerId, unit, targets);
-    // All of the nearest lie out at sea: troops go for the nearest they can walk up to.
-    if (path == null && !unit.isNaval) {
-      path = _wayToNearest(state, session.playerId, unit, targets.where((t) => _byLand(state, t)));
-    }
-    if (path == null) {
-      // All of the nearest lie inland: a ship makes for water it can shoot one of them from, however far down the list.
-      if (unit.isNaval && unit.canMove) _sail(session, unit, _firingWater(state, unit, targets));
-      return;
-    }
-    // As far along the way as this turn reaches.
-    for (var i = path.length - 1; i >= 0; i--) {
-      if (session.move(id, path[i])) return;
-    }
-  }
-
-  /// The way towards the nearest of [targets] that can be reached; past a plugged ford the next one is taken.
-  List<Position>? _wayToNearest(GameState state, String me, Unit unit, Iterable<Position> targets) {
-    for (final goal in targets.take(_tries)) {
-      var path = _wayTo(state, unit, goal);
-      if (path == null) {
-        final wall = AiView(state, me).findBreach(unit, goal);
-        if (wall != null) path = _wayTo(state, unit, wall.position);
-      }
-      if (path != null) return path;
-    }
-    return null;
-  }
-
-  /// Whether troops can stand on [target] or right beside it.
-  bool _byLand(GameState state, Position target) => [
-        for (final (dx, dy) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) Position(x: target.x + dx, y: target.y + dy),
-      ].any((p) => state.map.isValidPosition(p) && state.map.getTile(p).isWalkable);
-
-  /// The water tiles from which [boat] reaches one of [targets] with its guns. Buildings it cannot damage do not count.
-  Set<Position> _firingWater(GameState state, Unit boat, List<Position> targets) {
-    final guns = boat.combatCapability!;
-    final reach = guns.attackRange;
-    final spared = {
-      for (final b in state.buildings)
-        if (b is! Wall && !CombatRules.fallsByDamage(b) && !boat.isSiege) b.position,
-    }..removeAll([for (final u in state.units) u.position]);
-    return {
-      for (final t in targets)
-        if (!spared.contains(t))
-          for (var y = t.y - reach; y <= t.y + reach; y++)
-            for (var x = t.x - reach; x <= t.x + reach; x++)
-              if (guns.canAttackAt(Position(x: x, y: y), t) && _fits(state, boat, Position(x: x, y: y)))
-                Position(x: x, y: y),
-    };
-  }
-
-  /// Moves [id] as far as this turn reaches towards [area]: its tile nearest to [near] (to the unit when null) that has
-  /// a way there.
-  void _moveInto(PlayerSession session, String id, Area area, {Position? near}) {
-    final unit = _unit(session, id);
-    if (unit == null || !unit.canMove) return;
-    final state = session.real;
-    final from = near ?? unit.position;
-    final goals = [
-      for (var y = area.top; y <= area.bottom; y++)
-        for (var x = area.left; x <= area.right; x++)
-          if (_fits(state, unit, Position(x: x, y: y))) Position(x: x, y: y),
-    ]..sortSame((a, b) => _nearer(from, a, b));
-    if (goals.contains(unit.position) && near == null) return;
-    final held = _held(state, unit);
-    List<Position>? path;
-    for (final goal in goals.where((g) => !held.contains(g)).take(_tries)) {
-      if (goal == unit.position) return;
-      path = PathFinder.path(state, unit, goal);
-      if (path != null) break;
-    }
-    // All of it is held: march up to it.
-    if (path == null && goals.isNotEmpty && held.contains(goals.first)) path = _wayTo(state, unit, goals.first);
-    if (path == null) return;
-    final reachable = PathFinder.moveCosts(state, unit);
-    for (var i = path.length - 1; i >= 0; i--) {
-      if (reachable.containsKey(path[i]) && session.move(id, path[i])) return;
-    }
-  }
-
-  /// The tiles [unit] cannot enter because an enemy stands or has built there.
-  Set<Position> _held(GameState state, Unit unit) {
-    bool enemy(String owner) => owner != unit.ownerID && DiplomacyRules.atWar(state, unit.ownerID, owner);
-    return {
-      for (final u in state.units)
-        if (enemy(u.ownerID)) u.position,
-      for (final b in state.buildings)
-        if (enemy(b.ownerID) && (!unit.canCapture || b is Wall || CombatRules.fallsByDamage(b))) b.position,
-    };
-  }
-}
-
-/// Whether [unit] could stand on [p] at all: water for a ship, open ground for everybody else.
-bool _fits(GameState state, Unit unit, Position p) {
-  if (!state.map.isValidPosition(p)) return false;
-  final tile = state.map.getTile(p);
-  return unit.isNaval ? tile.type == TileType.water : tile.isWalkable;
-}
-
-int _nearer(Position from, Position a, Position b) {
-  final d = from.manhattanDistance(a).compareTo(from.manhattanDistance(b));
-  if (d != 0) return d;
-  return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
-}
-
-/// The way onto [goal] or, when it cannot be entered (a wall, a city), to the nearest tile beside it.
-List<Position>? _wayTo(GameState state, Unit unit, Position goal) {
-  final direct = PathFinder.path(state, unit, goal);
-  if (direct != null) return direct;
-  List<Position>? best;
-  for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-    final beside = Position(x: goal.x + dx, y: goal.y + dy);
-    if (beside == unit.position) return const [];
-    final way = PathFinder.path(state, unit, beside);
-    if (way != null && (best == null || way.length < best.length)) best = way;
-  }
-  return best;
 }
 
 Set<String> _fighters(PlayerSession session) => {
@@ -307,25 +138,13 @@ Unit? _unit(PlayerSession session, String id) {
   return null;
 }
 
-/// Where the enemies' units and buildings stand (walls are no target of their own); with a [hunter], only the units it
-/// can hit.
-Iterable<Position> _enemyPositions(GameState state, String me, {Unit? hunter}) sync* {
-  bool enemy(String owner) => owner != me && DiplomacyRules.atWar(state, me, owner);
-  for (final Building b in state.buildings) {
-    if (b is! Wall && enemy(b.ownerID)) yield b.position;
-  }
-  for (final u in state.units) {
-    if (enemy(u.ownerID) && !state.isEmbarked(u.id) && (hunter == null || CombatSystem.canHit(hunter, u))) yield u.position;
-  }
-}
-
 /// Attacks an enemy unit or building (walls too) that is in reach; true if it did.
 bool _attackInReach(PlayerSession session, String id) {
   final unit = _unit(session, id);
   if (unit == null || !unit.canAct || unit.combatCapability == null) return false;
   final state = session.real;
   final targets = [
-    ..._enemyPositions(state, session.playerId),
+    ...enemyPositions(state, session.playerId),
     for (final b in state.buildings)
       if (b is Wall && DiplomacyRules.atWar(state, session.playerId, b.ownerID)) b.position,
   ];
