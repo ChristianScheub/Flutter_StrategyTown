@@ -28,7 +28,7 @@ final rightWeapon = mission(
       unit(UnitType.rider, 2, 6), unit(UnitType.rider, 2, 7), unit(UnitType.rider, 2, 8),
       unit(UnitType.archer, 1, 6), unit(UnitType.archer, 1, 7), unit(UnitType.archer, 1, 8),
     ], stock: stock(food: 900)),
-    scripted('camps', 'Outlaws', SeatRole.guard, [
+    directed('camps', 'Outlaws', near: 4, [
       unit(UnitType.rider, 8, 7, 'riders'), unit(UnitType.rider, 8, 8, 'riders'),
       unit(UnitType.archer, 15, 4, 'archers'), unit(UnitType.archer, 16, 4, 'archers'),
       unit(UnitType.pikeman, 22, 9, 'pikes'), unit(UnitType.pikeman, 22, 10, 'pikes'),
@@ -45,6 +45,12 @@ final rightWeapon = mission(
       Stage('first', [Goal('riders', GroupBeaten('riders'))]),
       Stage('second', [Goal('archers', GroupBeaten('archers'))]),
       Stage('third', [Goal('pikes', GroupBeaten('pikes'))]),
+    ],
+    // Each pair holds its own camp and only steps out to strike.
+    orders: [
+      Order('camps', Hold(Area(8, 7, 8, 8), leash: 2), groups: {'riders'}),
+      Order('camps', Hold(Area(15, 4, 16, 4), leash: 2), groups: {'archers'}),
+      Order('camps', Hold(Area(22, 9, 22, 10), leash: 2), groups: {'pikes'}),
     ],
     defeat: [Not(Units())],
     stars: [Goal('few', LostAtMost(2, units: UnitType.values)), Goal('fast', ByRound(15))],
