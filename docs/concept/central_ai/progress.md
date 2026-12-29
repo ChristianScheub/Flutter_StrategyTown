@@ -12,8 +12,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | **Done** | 1 Preparation: the comparison of moves plays Hard, Very hard, all missions, the combat autopilot and "Full"; the check of the speed; the table of the missions with the state before the rebuild (`analysis/missions_before.csv`) |
 | | 2 Untangling: the engine no longer asks the AI. It knows a port (`ComputerPlayers`) and opens the session in which a computer player gives its commands; levels, styles and all rules lie in the engine; the screens ask one place (`services/computer_players.dart`) |
 | | History of the computer sides for all 100 missions (`analysis/history_of_missions.md`) |
-| **In work** | 3 The move into `packages/game_ai`, into the folders of 11.1; one session, branch `claude/central-ai-3-move`. Its commit "transitions go" also takes the getters of `turn_service.dart` that nobody uses any more (`aiPhases`, `aiDoctrines`, `ruleAgents`, `allRuleLogic`, `aiProfile`) |
-| **Next** | 3B the cleaning (D-52) in one session; 5a the order rules in a second one, on the branch of pull request 4 |
+| | 3 The move: the computer players are the package `packages/game_ai`, in the folders of 11.1; the engine knows them only through the port. 39 of their tests moved with them |
+| **In work** | 5a the order rules, on the branch of pull request 4 |
+| **Next** | 3B the cleaning (D-52) in one session. After 3B a small pull request of its own (coordinator): the small worlds that AI tests and engine tests share go into a test library of the engine (`package:game_core/testing.dart`, for `test/` and `tool/` only, checked by `tool/arch`), then the other tests about the computer players move to `packages/game_ai/test` |
 | **Open decision** | none |
 
 ## Pull requests
@@ -24,7 +25,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
 | 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | f849c9c52 |
-| 3 | The move | in work | | |
+| 3 | The move | done | [#902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902) | |
 | 3B | Architecture inside | – | | |
 | 4 | Orders | – | | |
 | 5 | Pilots | – | | |
