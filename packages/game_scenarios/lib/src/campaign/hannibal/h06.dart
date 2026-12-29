@@ -26,7 +26,7 @@ final hannibalTicinus = mission(
       unit(UnitType.commander, 22, 12, 'consul'),
       ...block(UnitType.rider, 17, 6, 8, width: 2, tag: 'horse'), ...block(UnitType.archer, 19, 8, 4, width: 2, tag: 'foot'),
       ...block(UnitType.legionary, 22, 8, 3, tag: 'foot'),
-    ], techs: romanTechs, otherwise: const Stand()),
+    ], techs: romanTechs),
   ],
   wars: warWith(['rome']),
   objectives: Objectives(
@@ -49,6 +49,8 @@ final hannibalTicinus = mission(
     ],
     orders: const [
       Order('rome', Assault(), groups: {'horse'}),
+      // The foot guards the crossing: free, holding until hit or sallying, it costs the star for few riders lost.
+      Order('rome', Stand(), groups: {'foot'}),
       // Scipio gets away over the river once his horse is gone.
       Order('rome', Flee(Area(30, 8, 34, 11)), groups: {'consul'}, when: GroupBeaten('horse')),
       Order('rome', Hold(Area(20, 7, 24, 12)), groups: {'consul'}),

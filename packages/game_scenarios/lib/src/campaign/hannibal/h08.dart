@@ -31,7 +31,7 @@ final hannibalTrasimene = mission(
       library(43, 4), tower(_west.x, _west.y), tower(_middle.x, _middle.y), tower(_east.x, _east.y),
       ...block(UnitType.legionary, 3, 12, 14, width: 7, tag: 'column'),
       ...block(UnitType.soldierTroop, 11, 12, 6, width: 3, tag: 'column'), ...block(UnitType.rider, 15, 12, 4, width: 2, tag: 'column'),
-    ], techs: romanTechs, quietRounds: 0, otherwise: const Stand()),
+    ], techs: romanTechs, quietRounds: 0),
   ],
   wars: warWith(['rome']),
   objectives: Objectives(

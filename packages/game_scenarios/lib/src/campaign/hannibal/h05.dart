@@ -33,8 +33,8 @@ final hannibalAlps = mission(
       troop(21, 4, 'long'), troop(21, 5, 'long'), troop(22, 4, 'long'), bowman(23, 4, 'long'),
       troop(30, 11, 'second'), troop(30, 12, 'second'), troop(30, 13, 'second'), troop(31, 11, 'second'), bowman(32, 12, 'second'), bowman(32, 13, 'second'),
       troop(37, 8, 'third'), troop(37, 9, 'third'), troop(37, 16, 'third'), troop(37, 17, 'third'), bowman(38, 8, 'third'), bowman(38, 17, 'third'),
-    ], otherwise: const Stand()),
-    directed('town', 'Taurini', [house(42, 12)], otherwise: const Stand()),
+    ]),
+    directed('town', 'Taurini', [house(42, 12)]),
   ],
   wars: warWith(['tribes']),
   objectives: Objectives(
@@ -59,6 +59,11 @@ final hannibalAlps = mission(
       Order('tribes', Assault(), groups: {'long'}, when: Fired('long')),
       Order('tribes', Assault(), groups: {'second'}, when: Fired('second')),
       Order('tribes', Assault(), groups: {'third'}, when: Fired('third')),
+      // Until then each lies in wait at its place.
+      Order('tribes', Hold(Area(18, 11, 20, 12)), groups: {'first'}),
+      Order('tribes', Hold(Area(21, 4, 23, 5)), groups: {'long'}),
+      Order('tribes', Hold(Area(30, 11, 32, 13)), groups: {'second'}),
+      Order('tribes', Hold(Area(37, 8, 38, 17)), groups: {'third'}),
     ],
     defeat: const [commanderLost, Not(Units(min: 10))],
     roundLimit: 70,

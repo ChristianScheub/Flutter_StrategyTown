@@ -21,13 +21,13 @@ final hannibalTrebia = mission(
       city(6, 11, level: 2), library(5, 11), barracks(6, 9), farm(3, 17), farm(4, 17), farm(5, 17), farm(6, 17), farm(7, 17),
       unit(UnitType.commander, 8, 11),
       ...block(UnitType.soldierTroop, 14, 9, 12, width: 2), ...block(UnitType.rider, 17, 4, 6, width: 2),
-      ...block(UnitType.archer, 13, 10, 4), ...block(UnitType.warElephant, 16, 11, 4),
+      ...block(UnitType.archer, 13, 10, 4), ...block(UnitType.archer, 11, 9, 3), ...block(UnitType.warElephant, 16, 11, 4),
     ], techs: punicTechs, stock: stock(food: 6500)),
     directed('rome', 'Army of Sempronius', [
       library(40, 4), house(38, 11),
       ...block(UnitType.legionary, 30, 8, 18, width: 3, tag: 'rome'), ...block(UnitType.archer, 34, 8, 6, width: 1, tag: 'rome'),
       ...block(UnitType.rider, 30, 3, 6, width: 3, tag: 'rome'),
-    ], techs: romanTechs, otherwise: const Stand()),
+    ], techs: romanTechs),
   ],
   wars: warWith(['rome']),
   objectives: Objectives(

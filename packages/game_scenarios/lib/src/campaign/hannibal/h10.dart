@@ -48,7 +48,7 @@ final hannibalCannae = mission(
       ...block(UnitType.archer, 30, 8, 10, width: 1, tag: _bows),
       ...block(UnitType.rider, 28, 3, 3, width: 3, tag: _horse), ...block(UnitType.rider, 28, 24, 3, width: 3, tag: _horse),
       unit(UnitType.commander, 36, 13, _consul),
-    ], techs: romanTechs, quietRounds: 0, otherwise: const Stand()),
+    ], techs: romanTechs, quietRounds: 0),
   ],
   wars: const [War([you, 'rome']), War(['numidians', 'rome'])],
   alliances: const [Alliance([you, 'numidians'])],

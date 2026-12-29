@@ -33,7 +33,7 @@ final hannibalSaguntum = mission(
       ...block(UnitType.soldierTroop, 29, 9, 4, tag: 'sally1'), ...block(UnitType.soldierTroop, 30, 9, 4, tag: 'sally2'),
       ...block(UnitType.soldierTroop, 33, 10, 2, tag: 'keep'), ...block(UnitType.archer, 28, 9, 3, tag: 'wall'),
       ...block(UnitType.archer, 34, 10, 3, tag: 'keep'),
-    ], techs: punicTechs, otherwise: const Stand()),
+    ], techs: punicTechs),
   ],
   wars: warWith(['saguntum']),
   objectives: Objectives(

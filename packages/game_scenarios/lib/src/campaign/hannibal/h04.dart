@@ -26,7 +26,7 @@ final hannibalRhone = mission(
       house(28, 13),
       ...block(UnitType.soldierTroop, 21, 11, 14, width: 2, tag: 'bank'), ...block(UnitType.archer, 23, 12, 4, tag: 'bank'),
       ...block(UnitType.soldierTroop, 25, 10, 6, tag: 'rear'),
-    ], otherwise: const Stand()),
+    ]),
   ],
   wars: warWith(['volcae']),
   objectives: Objectives(
@@ -50,6 +50,8 @@ final hannibalRhone = mission(
     ],
     orders: const [
       Order('volcae', Assault(), groups: {'rear'}, when: Fired('flank')),
+      // The bank guards the ford: free, holding until hit or sallying, it comes to the water and the model solution loses.
+      Order('volcae', Stand(), groups: {'bank'}),
     ],
     defeat: const [commanderLost, Not(Units(types: {UnitType.warElephant}))],
     roundLimit: 60,
