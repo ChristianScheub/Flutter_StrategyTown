@@ -18,7 +18,8 @@ void main() {
   const levels = ['medium', 'medium', 'hard', 'medium'];
   for (var i = 0; i < ids.length; i++) {
     final level = AiDifficulty.byName(levels[i]) ?? AiDifficulty.easy;
-    notifier.setAiPlayerProfile(ids[i], level.profile);
+    // The way a game takes: the state names the level. A level that is not built yet has no such way.
+    if (!ctl.setAiDifficultyFor(ids[i], level.name)) notifier.setAiPlayerProfile(ids[i], level.profile);
   }
   AiTiming.measure = true;
   final w = Stopwatch()..start();

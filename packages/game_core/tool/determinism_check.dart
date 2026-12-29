@@ -92,7 +92,8 @@ void main(List<String> args) {
       for (var i = side ? 1 : 0; i < ids.length; i++) {
         final level =
             AiDifficulty.byName(levels[i < levels.length ? i : levels.length - 1]) ?? AiDifficulty.easy;
-        notifier.setAiPlayerProfile(ids[i], level.profile);
+        // The way a game takes: the state names the level, so this checks what players play.
+        if (!ctl.setAiDifficultyFor(ids[i], level.name)) throw StateError('level ${level.name} cannot be set');
         if (!level.profile.handicap.isNone) {
           notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
         }

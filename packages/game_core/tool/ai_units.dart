@@ -70,7 +70,9 @@ Map<String, dynamic> _trainedBy(AiDifficulty level, {required int games, require
     GameRng.seed(seed);
     final c = ProviderContainer();
     c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
-    c.read(gameStateProvider.notifier).setAiProfile(level.profile);
+    if (!c.read(gameControllerProvider).setAiDifficulty(level.name)) {
+      c.read(gameStateProvider.notifier).setAiProfile(level.profile);
+    }
     final ctl = c.read(gameControllerProvider);
     final rec = GameRecorder.start(c.read(gameStateProvider));
     rec.lines.clear(); // the start line holds the whole state: not needed
@@ -221,7 +223,9 @@ void units(List<String> args) {
   final level = AiDifficulty.byName(args.length > 3 ? args[3] : 'easy') ?? AiDifficulty.easy;
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
-  c.read(gameStateProvider.notifier).setAiProfile(level.profile);
+  if (!c.read(gameControllerProvider).setAiDifficulty(level.name)) {
+    c.read(gameStateProvider.notifier).setAiProfile(level.profile);
+  }
   final ctl = c.read(gameControllerProvider);
   for (var i = 0; i < turns && !c.read(gameStateProvider).isGameOver; i++) {
     ctl.endTurn();

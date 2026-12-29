@@ -28,7 +28,8 @@ void main(List<String> args) {
     c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: StartDistance.near, cityGap: 12);
     final notifier = c.read(gameStateProvider.notifier);
     for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
-      notifier.setAiPlayerProfile(id, level.profile);
+      // The way a game takes: the state names the level. A level that is not built yet has no such way.
+      if (!c.read(gameControllerProvider).setAiDifficultyFor(id, level.name)) notifier.setAiPlayerProfile(id, level.profile);
     }
     final ctl = c.read(gameControllerProvider);
     final seen = <String, int>{};

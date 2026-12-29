@@ -38,7 +38,8 @@ void main(List<String> args) {
   var s = c.read(gameStateProvider);
   final human = s.playerManager.humanPlayers.single;
   notifier.updateState(s.copyWith(playerManager: s.playerManager.updatePlayer(human.copyWith(type: PlayerType.ai))));
-  notifier.setAiPlayerProfile(human.id, level.profile);
+  // The way a game takes: the state names the level. A level that is not built yet has no such way.
+  if (!c.read(gameControllerProvider).setAiDifficultyFor(human.id, level.name)) notifier.setAiPlayerProfile(human.id, level.profile);
 
   final ctl = c.read(gameControllerProvider);
   final total = Stopwatch()..start();

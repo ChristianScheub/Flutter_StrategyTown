@@ -75,7 +75,8 @@ void main(List<String> args) {
     final name = levels[i < levels.length ? i : levels.length - 1];
     final level = AiDifficulty.byName(name) ?? AiDifficulty.easy;
     levelOf[ids[i]] = name;
-    notifier.setAiPlayerProfile(ids[i], level.profile);
+    // The way a game takes: the state names the level. A level that is not built yet has no such way.
+    if (!ctl.setAiDifficultyFor(ids[i], level.name)) notifier.setAiPlayerProfile(ids[i], level.profile);
     if (!level.profile.handicap.isNone && load.isEmpty) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
     }

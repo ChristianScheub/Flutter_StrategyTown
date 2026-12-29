@@ -17,7 +17,7 @@ void main(List<String> args) {
   final ctl = c.read(gameControllerProvider);
   final notifier = c.read(gameStateProvider.notifier);
   final level = AiDifficulty.byName(args.length > 4 ? args[4] : 'veryEasy') ?? AiDifficulty.veryEasy;
-  notifier.setAiProfile(level.profile);
+  if (!ctl.setAiDifficulty(level.name)) notifier.setAiProfile(level.profile);
   // Testing aid: every AI player with a library knows the whole tree, so sea
   // and air get used early.
   final allTech = args.length > 5 && args[5] == 'alltech';
