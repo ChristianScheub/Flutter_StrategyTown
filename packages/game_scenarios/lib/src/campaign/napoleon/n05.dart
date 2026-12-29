@@ -35,12 +35,10 @@ final napoleonAusterlitz = mission(
     player([
       library(4, 13), house(4, 15),
       unit(UnitType.commander, 10, 13, 'army'),
-      ...block(UnitType.musketeer, 21, 9, 14, width: 2, tag: 'centre'), ...block(UnitType.cannon, 20, 11, 4, tag: 'centre'),
-      ...block(UnitType.dragoon, 20, 16, 2, width: 2, tag: 'centre'),
+      ...block(UnitType.musketeer, 21, 9, 14, width: 2, tag: 'centre'), ...block(UnitType.cannon, 20, 11, 5, tag: 'centre'),
+      ...block(UnitType.dragoon, 20, 16, 4, width: 2, tag: 'centre'),
       ...block(UnitType.musketeer, 19, 22, 10, width: 5, tag: 'wing'), ...block(UnitType.dragoon, 12, 20, 6, width: 2, tag: 'army'),
-      unit(UnitType.musketeer, 15, 15, 'centre'), unit(UnitType.musketeer, 14, 15, 'centre'), unit(UnitType.musketeer, 25, 18, 'centre'), unit(UnitType.musketeer, 26, 17, 'centre'),
-      unit(UnitType.musketeer, 27, 16, 'centre'), unit(UnitType.musketeer, 26, 18, 'centre'), unit(UnitType.cannon, 27, 17, 'centre'), unit(UnitType.dragoon, 28, 16, 'centre'),
-      unit(UnitType.dragoon, 28, 15, 'centre'),
+      ...block(UnitType.musketeer, 19, 9, 6, tag: 'centre'),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 8700)),
     directed('davout', 'Davout', const []),
     directed('allies', 'Russians and Austrians', [

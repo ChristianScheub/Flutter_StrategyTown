@@ -16,8 +16,8 @@ final napoleonPyramids = mission(
       library(8, 12), house(8, 14),
       unit(UnitType.commander, 12, 12),
       ...block(UnitType.musketeer, 14, 8, 14, width: 3), ...block(UnitType.musketeer, 14, 14, 14, width: 3),
-      ...block(UnitType.cannon, 17, 10, 4, width: 2), ...block(UnitType.dragoon, 11, 9, 8),
-      unit(UnitType.musketeer, 23, 12), unit(UnitType.musketeer, 5, 12), unit(UnitType.musketeer, 22, 13), unit(UnitType.dragoon, 4, 12),
+      ...block(UnitType.cannon, 17, 10, 4, width: 2), ...block(UnitType.dragoon, 11, 9, 9),
+      ...block(UnitType.musketeer, 13, 11, 3),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 6600)),
     // All three bodies of horse are in sight from the start; they charge one after the other.
     directed('charge', 'Mamluk horse', [
