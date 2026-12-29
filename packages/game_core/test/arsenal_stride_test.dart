@@ -6,7 +6,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/erratic_agent.dart';
 import 'package:game_core/src/agents/rule_based/event_response.dart';
 import 'package:game_core/src/agents/rule_based/ruin_module.dart';
-import 'package:game_core/src/agents/rule_based/map_scan.dart';
+import 'package:game_core/src/rules/map_scan.dart';
 import 'ai_event_response_test.dart' as events;
 import 'fortify_test.dart' as fort;
 import 'hunt_test.dart' as hunt;

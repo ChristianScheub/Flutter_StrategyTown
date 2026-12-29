@@ -44,7 +44,7 @@ Future<void> _run() async {
   if (outcome is! GameStarted) return _out('start FAILED');
   final notifier = c.read(gameStateProvider.notifier);
   final human = c.read(gameStateProvider).playerManager.humanPlayers.single.id;
-  final profile = _side.isEmpty ? null : AiSeat.resolve(_side);
+  final profile = _side.isEmpty ? null : AiSeat.resolve(_side)?.profile;
   final orch = TurnOrchestrator();
   final lastActive = <String, int>{};
   final watch = Stopwatch();

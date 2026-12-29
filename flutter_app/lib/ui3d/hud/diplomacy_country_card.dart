@@ -14,6 +14,7 @@ import 'diplomacy_forecast.dart';
 import 'hud_style.dart';
 import 'rival_era.dart';
 import 'tech_tree_3d.dart';
+import '../../services/computer_players.dart';
 
 /// The parts behind "More about …".
 enum _About { era, deals, reasons, offers, history }
@@ -219,10 +220,10 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
           Padding(
             key: ValueKey('opinion-bar-$other'),
             padding: const EdgeInsets.only(top: 2, bottom: 4),
-            child: ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory.isNone
+            child: ref.read(computerPlayersProvider).memoryOf(state, other).isNone
                 ? Text(context.t('diplomacy:keepsNoOpinions'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5))
                 : OpinionBar(DiplomacyOpinion.of(state, other, me,
-                    memory: ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory)),
+                    memory: ref.read(computerPlayersProvider).memoryOf(state, other))),
           ),
         Padding(
           padding: const EdgeInsets.only(top: 2),

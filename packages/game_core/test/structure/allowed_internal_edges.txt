@@ -13,18 +13,19 @@
 # you do), so the new state stays enforced.
 agents -> commands
 agents -> models
+agents -> ports
 agents -> rules
 agents -> services
 commands -> models
 commands -> rules
-commands -> services
 models -> rules
-models -> services
-rules -> agents
+ports -> commands
+ports -> models
+ports -> rules
 rules -> commands
 rules -> models
-rules -> services
 services -> agents
 services -> commands
 services -> models
+services -> ports
 services -> rules

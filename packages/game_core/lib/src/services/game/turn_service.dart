@@ -1,20 +1,13 @@
-import '../../rules/air/air_losses.dart';
-import '../../rules/objectives/objective_rules.dart';
-import 'package:game_core/src/agents/agents.dart';
-import 'package:game_core/src/commands/game_event_log.dart';
+import 'package:game_core/src/ports/computer_round.dart';
+import 'package:game_core/src/commands/end_of_round.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
-import 'package:game_core/src/rules/air/air_defence.dart';
-import 'package:game_core/src/rules/air/air_orders.dart';
-import 'package:game_core/src/rules/capital_rules.dart';
-import 'package:game_core/src/rules/research_rules.dart';
-import 'package:game_core/src/rules/fog_of_war.dart';
-import 'package:game_core/src/rules/upkeep_rules.dart';
-import 'package:game_core/src/models/buildings/building.dart';
-import 'package:game_core/src/models/buildings/defensive_tower.dart';
+import 'package:game_core/src/models/ai/ai_difficulty.dart';
+import 'package:game_core/src/models/ai/ai_setting.dart';
 import 'package:game_core/src/models/game/game_state.dart';
-import 'package:game_core/src/models/game/round_stats.dart';
-import 'package:game_core/src/services/stats_service.dart';
+import 'package:game_core/src/ports/computer_players.dart';
+import 'package:game_core/src/ports/missing_computer_players.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
+import 'package:game_core/src/services/game/default_players.dart';
 import 'package:game_core/src/services/game/selection.dart';
 
 /// Ends a round: AI players act, towers fire, then the round advances
@@ -23,37 +16,81 @@ import 'package:game_core/src/services/game/selection.dart';
 class TurnService extends BaseGameService {
   TurnService(super.notifier);
 
-  final TurnOrchestrator _orchestrator = TurnOrchestrator();
+  ComputerPlayers? _players;
+
+  /// The computer players of this game, made when one first has to move or is told something. The stand-in for a
+  /// missing installation is not kept, so that a later one still counts.
+  ComputerPlayers get computerPlayers {
+    final kept = _players;
+    if (kept != null) return kept;
+    final made = createComputerPlayers();
+    if (made is! MissingComputerPlayers) _players = made;
+    return made;
+  }
+
+  /// What the tools ask of them; null when there are none yet or somebody else fills the port. Asking makes none.
+  TurnOrchestrator? get _central {
+    final players = _players;
+    return players is TurnOrchestrator ? players : null;
+  }
+
+  TurnOrchestrator? _made() {
+    computerPlayers;
+    return _central;
+  }
+
+  /// The level and style of computer players whose seat has none; not saved.
+  AiSetting defaultSetting = const AiSetting(AiDifficulty.easy);
 
   /// Phase each AI player chose in its latest turn (for debugging).
-  Map<String, String> get aiPhases => _orchestrator.phases;
-  Map<String, String> get aiDoctrines => _orchestrator.doctrines;
-  Map<String, RuleBasedAgent> get ruleAgents => _orchestrator.ruleAgents;
-  Map<String, RuleBasedAgent> get allRuleLogic => _orchestrator.allRuleLogic;
+  Map<String, String> get aiPhases => _central?.phases ?? const {};
+  Map<String, String> get aiDoctrines => _central?.doctrines ?? const {};
+  Map<String, RuleBasedAgent> get ruleAgents => _central?.ruleAgents ?? const {};
+  Map<String, RuleBasedAgent> get allRuleLogic => _central?.allRuleLogic ?? const {};
 
-  AiProfile get aiProfile => _orchestrator.profile;
+  AiProfile get aiProfile => _central?.profile ?? defaultSetting.profile;
 
-  void setAiProfile(AiProfile profile) => _orchestrator.setProfile(profile);
-  AiProfile aiProfileOf(String playerId) => _orchestrator.profileOf(playerId);
-  void setAiPlayerProfile(String playerId, AiProfile profile) =>
-      _orchestrator.setPlayerProfile(playerId, profile);
+  void setAiProfile(AiProfile profile) {
+    defaultSetting = profile.setting;
+    _made()?.setProfile(profile);
+  }
+
+  /// The default setting from now on. A computer player is made anew only if its level or style differ then.
+  void setAiSetting(AiSetting setting) {
+    defaultSetting = setting;
+    _central?.setDefaultProfile(setting.profile);
+  }
+
+  /// [playerId] plays what the state records for it again, whatever dials a tool had given it.
+  void forgetDials(String playerId) => _central?.forgetDials(playerId);
+
+  /// The dials [playerId] plays with; without computer players of our own, those of the level the state records.
+  AiProfile aiProfileOf(String playerId) =>
+      _central?.profileOf(state, playerId) ??
+      (AiSetting.resolve(state.aiLevels[playerId], style: state.aiStyles[playerId]) ?? defaultSetting).profile;
+
+  void setAiPlayerProfile(String playerId, AiProfile profile) => _made()?.setPlayerProfile(playerId, profile);
 
   /// Forget agent memory (new game or loaded game).
-  void reset() => _orchestrator.reset();
+  void reset() => _players?.reset();
 
-  /// The computer logic [profile] plays the side of [playerId] for this round's
+  /// A computer player of [setting] plays the side of [playerId] for this round's
   /// turn (a human who handed over their side). Changes the state like any turn.
-  void playSide(String playerId, AiProfile profile) {
+  void playSide(String playerId, AiSetting setting) {
     if (state.isGameOver) return;
-    updateState(_orchestrator.playPlayer(state, playerId, profile: profile));
+    // A person's turn began with the round: handing the side over must not end the patrols they just ordered.
+    final begun = state.playerManager.getPlayer(playerId)?.isAI ?? false ? ComputerRound.beginTurn(state, playerId) : state;
+    updateState(ComputerRound.turn(begun, computerPlayers, playerId, setting));
   }
 
   /// The human plays [playerId] again.
-  void releaseSide(String playerId) => _orchestrator.releasePlayer(playerId);
+  void releaseSide(String playerId) => computerPlayers.handBack(playerId);
+
+  Iterable<GameState> _computerRound(GameState start) => ComputerRound.steps(start, computerPlayers, defaultSetting);
 
   void nextTurn() {
     if (state.isGameOver) return;
-    final next = finishRound(_orchestrator.runAiPlayers(state), recordRound: true);
+    final next = finishRound(_computerRound(state).last, recordRound: true);
     updateState(next);
     setSelection(Selection.none);
   }
@@ -84,7 +121,7 @@ class TurnService extends BaseGameService {
     await Future<void>.delayed(firstBreath);
     final worked = Stopwatch()..start();
     var current = start;
-    for (final step in _orchestrator.runAiPlayersSteps(start)) {
+    for (final step in _computerRound(start)) {
       current = step;
       if (worked.elapsed >= slice) {
         await Future<void>.delayed(breath);
@@ -95,80 +132,12 @@ class TurnService extends BaseGameService {
     setSelection(Selection.none);
   }
 
-  /// What happens when every player has moved: the towers fire, resources and
-  /// research move on, eliminated players are removed. Pure: the same state
-  /// always gives the same result, which a replay relies on.
+  /// [EndOfRound.finish], with the line that tells the recorder of a finished round.
   static GameState finishRound(GameState state, {bool recordRound = false}) {
     if (recordRound) GameRecorder.active?.endRound(state);
-    // A base that falls to the towers is settled at once: the air rules of the new round must not see it without one.
-    var next = AirLosses.settle(state, _processTowerAttacks(state).cleanedCargo());
-    final afterTowers = next;
-    // For the event log only: the units that desert for want of food are told
-    // as such, not as kills (the state is the same with or without the log).
-    final mission = state.scenario?.objectives != null;
-    final deserters = GameEventLog.enabled || mission ? <String>{} : null;
-    UpkeepRules.deserterLog = deserters;
-    try {
-      // Countdowns that are over hand their realm on before the players who
-      // are out are removed (see [CapitalRules]).
-      next = CapitalRules.endOfRound(next, next.nextTurn()).withoutEliminatedAssets();
-      next = AirLosses.settle(afterTowers, next);
-      next = AirOrders.prunePatrols(next);
-    } finally {
-      UpkeepRules.deserterLog = null;
-    }
-    GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)', starved: deserters);
-    if (mission) next = AirLosses.settle(next, ObjectiveRules.endOfRound(state, next, starved: deserters!));
-    next = AirLosses.spentAfterRoundEnd(state, next);
-    // With fog of war every player remembers what it sees at the round's end.
-    var seen = FogRules.endOfRound(next, round: state.turn);
-    // The next turn of a person begins with the new round, after what its scouts saw was remembered; a computer
-    // player's begins as it is moved (its patrols have to last through the turn of the people).
-    for (final player in seen.playerManager.allPlayers) {
-      if (!player.isAI) seen = AirOrders.beginTurn(seen, player.id);
-    }
-    return withRoundStats(seen, state.turn);
+    return EndOfRound.finish(state);
   }
 
-  /// [state] with the statistics of the round [round] that just ended added
-  /// to its history (players who are out are left out).
-  static GameState withRoundStats(GameState state, int round) {
-    final players = <String, PlayerRoundStats>{};
-    final ids = [
-      for (final id in state.playerManager.playerIds)
-        if (!state.isEliminated(id)) id,
-    ];
-    for (final s in StatsService.ofEach(state, ids)) {
-      players[s.playerId] = PlayerRoundStats(
-          score: s.total, production: s.totalProduction, army: s.armyStrength, cities: s.cities);
-    }
-    final next = state.copyWith(history: [...state.history, RoundStats(round: round, players: players)]);
-    StatsService.carryOver(state, next);
-    return next;
-  }
-
-  static GameState _processTowerAttacks(GameState current) {
-    var updated = current;
-    for (final building in current.buildings) {
-      if (building.type == BuildingType.fortress) {
-        // A fortress fires like a tower of its level.
-        final before = updated;
-        final tower = DefensiveTower.create(building.position, ownerID: building.ownerID)
-            .copyWith(level: building.level);
-        updated = tower.performAutoAttack(updated,
-            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
-        GameEventLog.recordChanges(before, updated, 'fortress ${building.ownerID} L${building.level}');
-      } else if (building.type == BuildingType.defensiveTower) {
-        final before = updated;
-        updated = (building as DefensiveTower).performAutoAttack(updated,
-            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
-        GameEventLog.recordChanges(before, updated, 'tower ${building.ownerID} L${building.level}');
-      }
-    }
-    // Flak, airfield flak and the units built for it fire the shots they have left.
-    final before = updated;
-    updated = AirDefence.endOfRound(updated);
-    GameEventLog.recordChanges(before, updated, 'air defence');
-    return updated;
-  }
+  /// [EndOfRound.withRoundStats].
+  static GameState withRoundStats(GameState state, int round) => EndOfRound.withRoundStats(state, round);
 }

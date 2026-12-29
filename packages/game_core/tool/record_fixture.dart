@@ -49,7 +49,8 @@ void main(List<String> args) {
   for (var i = 0; i < ids.length; i++) {
     final level = AiDifficulty.byName(levels[i < levels.length ? i : levels.length - 1]) ?? AiDifficulty.easy;
     names.add(level.name);
-    notifier.setAiPlayerProfile(ids[i], level.profile);
+    // The way a game takes: the state names the level. A level that is not built yet has no such way.
+    if (!c.read(gameControllerProvider).setAiDifficultyFor(ids[i], level.name)) notifier.setAiPlayerProfile(ids[i], level.profile);
     if (!level.profile.handicap.isNone) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
     }

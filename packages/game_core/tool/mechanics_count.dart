@@ -52,13 +52,15 @@ void main(List<String> args) {
       if (human != null) {
         final s = c.read(gameStateProvider);
         notifier.updateState(s.copyWith(playerManager: s.playerManager.updatePlayer(human.copyWith(type: PlayerType.ai))));
-        notifier.setAiPlayerProfile(human.id, level.profile);
+        // The way a game takes: the state names the level. A level that is not built yet has no such way.
+        if (!c.read(gameControllerProvider).setAiDifficultyFor(human.id, level.name)) notifier.setAiPlayerProfile(human.id, level.profile);
       }
     }
     final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
     if (scenario.isEmpty) {
       for (final id in ids) {
-        notifier.setAiPlayerProfile(id, level.profile);
+        // The way a game takes: the state names the level. A level that is not built yet has no such way.
+        if (!c.read(gameControllerProvider).setAiDifficultyFor(id, level.name)) notifier.setAiPlayerProfile(id, level.profile);
         if (!level.profile.handicap.isNone) {
           notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), id, level.profile.handicap));
         }

@@ -187,9 +187,10 @@ final class CounterPicker {
 
   static double _foodCost(UnitType t) => UnitSpecs.of(t).foodCost.toDouble();
 
-  /// The average of the matchup of [mine] against the units of [theirs] weighted by [weight] (0: the plain sum of the strengths):
-  /// `AiView.matchupPower`. The strengths are those of `AiView.powerOf` (mastery and rank included) and are what the modules compare;
-  /// the strength that the network sees is not touched.
+  /// The strength of [mine] against [theirs]: `powerOf` of each unit times how well its type hits the opposing mix, blended
+  /// with 1.0 by [weight] (`ArsenalSkill.counterWeight`; 0 gives the plain sum, so a level without the dial compares as before).
+  /// The strengths are those of `AiView.powerOf` (mastery and rank included) and are what the modules compare; the raw
+  /// `strengthOf` and `powerOf` that the network sees are unchanged (C-04).
   ///
   /// The factor is the matchup of the table, **without the zero of the score** ([score] gives a unit that cannot shoot at aircraft an
   /// offence of 0 against them, which is what ranks the mobile flak first against a bomber): a comparison of strengths asks how much

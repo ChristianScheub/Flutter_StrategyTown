@@ -1,7 +1,7 @@
 import 'package:game_core/game_core.dart';
-// The AI's own map helper: how its units walk to a far goal turn by turn.
+// The engine's rule of walking: how a unit comes to a far goal turn by turn.
 // ignore: implementation_imports
-import 'package:game_core/src/agents/rule_based/map_scan.dart';
+import 'package:game_core/src/rules/map_scan.dart';
 
 import '../../utils/unit_names.dart';
 import 'auto_harvest_service.dart';

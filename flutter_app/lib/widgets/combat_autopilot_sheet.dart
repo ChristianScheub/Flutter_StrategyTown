@@ -32,7 +32,7 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
     final me = state.currentPlayerId;
     final ready = !ref.watch(turnRunningProvider) && !state.isGameOver && state.isHumanPlayer(me);
     final units = state.units
-        .where((u) => u.ownerID == me && CombatSession.supports(u))
+        .where((u) => u.ownerID == me && CombatRunner.canSteer(u))
         .toList();
     String location(Unit u) => '${u.position.x}, ${u.position.y}';
     final shown = units

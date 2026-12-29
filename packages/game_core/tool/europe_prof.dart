@@ -57,7 +57,7 @@ Future<void> _run() async {
   TurnOrchestrator.verbose = _warmup == 0 && _verbose;
   GameEventLog.enabled = _warmup == 0 && _eventLog;
   GameEventLog.printTogether = true;
-  RuleBasedAgent.measure = _warmup == 0 && _sections;
+  AiTiming.measure = _warmup == 0 && _sections;
   PathFinder.measure = _warmup == 0 && _sections;
   GameRng.seed(_seed);
 
@@ -73,7 +73,7 @@ Future<void> _run() async {
   final notifier = c.read(gameStateProvider.notifier);
   var s0 = c.read(gameStateProvider);
   final human = s0.playerManager.humanPlayers.single.id;
-  final profile = _side.isEmpty ? null : AiSeat.resolve(_side);
+  final profile = _side.isEmpty ? null : AiSeat.resolve(_side)?.profile;
   final orch = TurnOrchestrator();
   _out('Europe 2020, seed $_seed, countries ${s0.playerManager.allPlayers.length}, computer level $_level, '
       'human side ${profile == null ? 'idle' : _side}, fog $_fog, event log $_eventLog, [AI] lines $_verbose, '
@@ -99,7 +99,7 @@ Future<void> _run() async {
           'units ${w.units.length}, wars ${w.diplomacy.relations.values.where((r) => r.status.name == 'war').length}');
       TurnOrchestrator.verbose = _verbose;
       GameEventLog.enabled = _eventLog;
-      RuleBasedAgent.measure = _sections;
+      AiTiming.measure = _sections;
       PathFinder.measure = _sections;
       _lines = 0;
       _chars = 0;
@@ -197,10 +197,10 @@ Future<void> _run() async {
     _out('    ${nameOf(e.key).padRight(16)} ${_ms(e.value)} ms  ${(100 * e.value / (countriesTotal == 0 ? 1 : countriesTotal)).toStringAsFixed(1).padLeft(5)} %  cities $cities  units $units');
   }
   if (_sections) {
-    final names = RuleBasedAgent.timings.keys.toList()..sort((a, b) => RuleBasedAgent.timings[b]!.compareTo(RuleBasedAgent.timings[a]!));
+    final names = AiTiming.timings.keys.toList()..sort((a, b) => AiTiming.timings[b]!.compareTo(AiTiming.timings[a]!));
     _out('  parts of the agent turn (all agents, nested parts are counted twice):');
     for (final n in names.take(16)) {
-      _out('    ${n.padRight(14)} ${_ms(RuleBasedAgent.timings[n]!)} ms');
+      _out('    ${n.padRight(14)} ${_ms(AiTiming.timings[n]!)} ms');
     }
     _out('  path search: ${PathFinder.pathCalls} paths ${(PathFinder.pathMicros / 1000).round()} ms, '
         '${PathFinder.reachCalls} reaches ${(PathFinder.reachMicros / 1000).round()} ms');

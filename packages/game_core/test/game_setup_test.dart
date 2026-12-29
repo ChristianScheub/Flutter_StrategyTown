@@ -75,7 +75,7 @@ void main() {
       for (final t in ResourceType.values) {
         expect(medium.getAmount(t), normal.getAmount(t) * 2, reason: t.name);
       }
-      expect(AiDifficulty.of(AiDifficulty.medium.profile), AiDifficulty.medium);
+      expect(AiDifficulty.medium.profile.level, AiDifficulty.medium);
       expect(AiDifficulty.medium.profile.handicap.visionBonus, 0);
       expect(c.read(gameControllerProvider).aiDifficultyOf('ai_player_1'), 'medium');
     });
@@ -158,7 +158,7 @@ void playstyleTests() {
       );
       expect(c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup), isTrue);
       final notifier = c.read(gameStateProvider.notifier);
-      String? style(int i) => notifier.aiProfileOf('ai_player_$i').fixedDoctrine;
+      String? style(int i) => notifier.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_$i').fixedDoctrine;
       expect(style(1), 'rusher', reason: 'Hard');
       expect(style(2), 'rusher', reason: 'Easy plays one style all game');
       expect(style(3), 'turtle', reason: 'Very hard');

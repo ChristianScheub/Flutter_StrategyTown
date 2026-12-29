@@ -10,6 +10,7 @@ import '../../rules/rule_helpers.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
+import '../ai_timing.dart';
 import '../player_agent.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -71,19 +72,6 @@ class RuleBasedAgent implements PlayerAgent {
   /// A fixed style keeps the doctrine it chose by this round (the start rule
   /// of [DoctrineChooser] picks by the surroundings until then).
   static const fixedStyleFrom = 30;
-
-  /// Time spent in each part of the turn, in microseconds, summed over all
-  /// agents (a tool switches [measure] on to see where the time goes).
-  static bool measure = false;
-  static final Map<String, int> timings = {};
-
-  static T timed<T>(String name, T Function() body) {
-    if (!measure) return body();
-    final watch = Stopwatch()..start();
-    final result = body();
-    timings[name] = (timings[name] ?? 0) + watch.elapsedMicroseconds;
-    return result;
-  }
 
   /// The plan of the most recent turn (for logging and debugging).
   AiPlan? lastPlan;
@@ -158,12 +146,12 @@ class RuleBasedAgent implements PlayerAgent {
     _memory.air.note(view);
 
     // Who is a friend and who an enemy is settled before the rest is planned.
-    if (combat == null) timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
+    if (combat == null) AiTiming.timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
     // A right of passage that ends soon: the units leave the land of the partner (again at the end of the turn).
     PassageExit.leave(session);
     // A captured capital: name another one as soon as it can be paid for.
     if (combat == null) CapitalModule(session).run();
-    final decided = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
+    final decided = AiTiming.timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
     // "AI defends" of the Combat AI: the same reading of the game, but no campaign.
     final plan = combat != null && combat.defendOnly
         ? decided.defendingOnly(threatened: AiView(session.state, session.playerId).homeThreats(7).isNotEmpty)
@@ -223,7 +211,7 @@ class RuleBasedAgent implements PlayerAgent {
     final fleet = FleetModule(session, plan, _memory);
     // Idle stock is turned into what is short (at the market research brings).
     if (combat == null && profile.researches && AiExperiment.on('trade')) {
-      timed('trade', () => TradeModule(session,
+      AiTiming.timed('trade', () => TradeModule(session,
         reserve: {
           if (plan.phase != AiPhase.defend) ...AiPlan.agiReserve(AiView(session.state, session.playerId), effective),
           // What is saved for a new capital is not sold either.
@@ -236,45 +224,45 @@ class RuleBasedAgent implements PlayerAgent {
     // An overseas hunt can reserve a fleet while waiting for a port or
     // bridge. Selective combat cannot build either, so use normal sea lift.
     if (combat == null && AiExperiment.on(HuntModule.name)) {
-      timed('hunt', () => HuntModule(session, plan, _memory).run());
+      AiTiming.timed('hunt', () => HuntModule(session, plan, _memory).run());
     }
-    if (combat == null) timed('research', () => ResearchModule(session, _memory, plan).run());
+    if (combat == null) AiTiming.timed('research', () => ResearchModule(session, _memory, plan).run());
     // The hack of the levels that have it (stage 4): after the research, which comes first for the stores.
-    if (combat == null) timed('cyber', () => CyberModule(session, plan, _memory).run());
-    timed('strike', () => StrikeModule(session, plan).run(combatOnly: combat != null));
+    if (combat == null) AiTiming.timed('cyber', () => CyberModule(session, plan, _memory).run());
+    AiTiming.timed('strike', () => StrikeModule(session, plan).run(combatOnly: combat != null));
     // The covert moves of the level that has them (stage 2), and what it remembers of stealth units seen (every level from `basic` reads it).
-    timed('covert', () => CovertModule(session, plan, _memory).run(combatOnly: combat != null));
-    if (combat == null && plan.strategicArmy) timed('defence', () => DefenceModule(session, _memory, plan).run());
+    AiTiming.timed('covert', () => CovertModule(session, plan, _memory).run(combatOnly: combat != null));
+    if (combat == null && plan.strategicArmy) AiTiming.timed('defence', () => DefenceModule(session, _memory, plan).run());
     // A player whose doctrine is turtle (fixed or adaptive) walls itself in.
     if (combat == null && profile.doctrines && _memory.doctrine == Doctrine.turtle) {
-      timed('fortify', () => FortifyModule(session, _memory, plan).run());
+      AiTiming.timed('fortify', () => FortifyModule(session, _memory, plan).run());
     }
-    if (combat == null) timed('air.train', air.train);
-    timed('fleet', () => fleet.run(combatOnly: combat != null));
-    if (combat == null) timed('training', () => TrainingModule(session, plan, _memory).run());
-    if (combat == null) timed('expansion', () => ExpansionModule(session, _memory).run());
-    if (combat == null) timed('economy', () => EconomyModule(session, _memory, plan).run());
+    if (combat == null) AiTiming.timed('air.train', air.train);
+    AiTiming.timed('fleet', () => fleet.run(combatOnly: combat != null));
+    if (combat == null) AiTiming.timed('training', () => TrainingModule(session, plan, _memory).run());
+    if (combat == null) AiTiming.timed('expansion', () => ExpansionModule(session, _memory).run());
+    if (combat == null) AiTiming.timed('economy', () => EconomyModule(session, _memory, plan).run());
     final siege = plan.gathers && !plan.defendOnly && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
     siege?.claim();
     // With fog of war and no enemy city known: someone goes to look (before
     // the army, which then leaves the scout alone).
-    if (combat == null) timed('explore', () => ExploreModule(session, _memory).run());
+    if (combat == null) AiTiming.timed('explore', () => ExploreModule(session, _memory).run());
     // Random events: units out of the rings of meteorites and the reach of a flood.
-    if (session.real.eventFrequency.isOn) timed('hazard', () => HazardModule(session).run());
+    if (session.real.eventFrequency.isOn) AiTiming.timed('hazard', () => HazardModule(session).run());
     // Random events: the wounded go home in a plague, a fighter to a ruin seen, dams.
-    if (session.real.eventFrequency.isOn) timed('events', () => EventResponseModule(session, _memory).run());
+    if (session.real.eventFrequency.isOn) AiTiming.timed('events', () => EventResponseModule(session, _memory).run());
     // Random events (on trial): one light fighter goes for the ruin.
     if (combat == null && session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
-      timed('ruin', () => RuinModule(session, _memory).run());
+      AiTiming.timed('ruin', () => RuinModule(session, _memory).run());
     }
-    timed('military', () => MilitaryModule(session, _memory, plan).run());
-    if (siege != null) timed('siege', siege.run);
-    timed('air.fly', air.fly);
+    AiTiming.timed('military', () => MilitaryModule(session, _memory, plan).run());
+    if (siege != null) AiTiming.timed('siege', siege.run);
+    AiTiming.timed('air.fly', air.fly);
     PassageExit.leave(session);
     if (combat != null) return;
     // A strategic player upgrades by payback, far beyond level 3; the others
     // upgrade with their surplus up to level 3.
-    timed('upgrade', () => plan.strategicArmy ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
+    AiTiming.timed('upgrade', () => plan.strategicArmy ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
     if (plan.profile.arsenal.upgradesUnits) {
       UnitUpgradeModule(session, plan, reserveIron: _memory.reserveIron).run();
     }

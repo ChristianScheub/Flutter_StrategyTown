@@ -37,7 +37,7 @@ class Directive {
 
 /// One Dart file of a package.
 class SourceFile {
-  SourceFile._(this.path, this.package, this.directives, this.tokens, this.syntaxErrors);
+  SourceFile._(this.path, this.package, this.directives, this.tokens, this.syntaxErrors, this.mutableStatics);
 
   factory SourceFile(String path, String package, String source) {
     final result = parseString(content: source, path: null, throwIfDiagnostics: false);
@@ -58,11 +58,15 @@ class SourceFile {
       tokens.add(t.lexeme);
     }
     final errors = [for (final e in result.errors) e.message];
-    return SourceFile._(path, package, directives, tokens, errors);
+    return SourceFile._(path, package, directives, tokens, errors, _mutableStatics(result.unit));
   }
 
   /// Relative to the repository root, `/` separated.
   final String path;
+
+  /// The variables that live as long as the program and can be assigned again: static fields of a class, mixin, enum
+  /// or extension (`Class.field`) and top-level variables (`name`) that are neither `final` nor `const`.
+  final List<String> mutableStatics;
   final String package;
   final List<Directive> directives;
 
@@ -161,3 +165,32 @@ class Repo {
 
 /// The package name of a `package:` URI, or null.
 String? packageOf(String uri) => uri.startsWith('package:') ? uri.substring('package:'.length).split('/').first : null;
+
+List<String> _mutableStatics(CompilationUnit unit) {
+  final found = <String>[];
+  bool open(VariableDeclarationList list) => !list.isFinal && !list.isConst;
+  void fields(String owner, Iterable<ClassMember> members) {
+    for (final member in members) {
+      if (member is FieldDeclaration && member.isStatic && open(member.fields)) {
+        found.addAll([for (final v in member.fields.variables) '$owner.${v.name.lexeme}']);
+      }
+    }
+  }
+
+  for (final declaration in unit.declarations) {
+    switch (declaration) {
+      case TopLevelVariableDeclaration(:final variables) when open(variables):
+        found.addAll([for (final v in variables.variables) v.name.lexeme]);
+      case ClassDeclaration(:final namePart, :final body):
+        if (body case BlockClassBody(:final members)) fields(namePart.typeName.lexeme, members);
+      case MixinDeclaration(:final name, :final body):
+        fields(name.lexeme, body.members);
+      case EnumDeclaration(:final namePart, :final body):
+        fields(namePart.typeName.lexeme, body.members);
+      case ExtensionDeclaration(:final name, :final body):
+        fields(name?.lexeme ?? '', body.members);
+      default:
+    }
+  }
+  return found;
+}

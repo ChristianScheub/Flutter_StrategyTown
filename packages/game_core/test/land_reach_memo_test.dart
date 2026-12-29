@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/land_field.dart';
 import 'package:test/test.dart';
 
-/// [AiPlan.landReachable] keeps its answers. A kept answer must be the one a search made now would give, also after the map,
+/// [LandField.landReachable] keeps its answers. A kept answer must be the one a search made now would give, also after the map,
 /// the dams or the question changed.
 void main() {
   test('a kept answer is the answer of a new search, over many changing maps', () {
@@ -26,7 +26,7 @@ void main() {
       final questions = [
         for (var i = 0; i < 40; i++) (anywhere(), [for (var k = 0; k < 1 + random.nextInt(4); k++) anywhere()]),
       ];
-      AiPlan.forgetReach();
+      LandField.forgetReach();
       for (var step = 0; step < 60; step++) {
         switch (random.nextInt(6)) {
           case 0:
@@ -43,19 +43,19 @@ void main() {
         }
         final v = AiView(state, 'player');
         final asked = [for (var i = 0; i < 8; i++) questions[random.nextInt(questions.length)]];
-        final answers = [for (final (from, goals) in asked) AiPlan.landReachable(v, from, goals)];
-        final again = [for (final (from, goals) in asked) AiPlan.landReachable(v, from, goals)];
+        final answers = [for (final (from, goals) in asked) LandField.landReachable(v, from, goals)];
+        final again = [for (final (from, goals) in asked) LandField.landReachable(v, from, goals)];
         for (var i = 0; i < asked.length; i++) {
           if (identical(answers[i], again[i])) kept++;
-          AiPlan.forgetReach();
-          final fresh = AiPlan.landReachable(v, asked[i].$1, asked[i].$2);
+          LandField.forgetReach();
+          final fresh = LandField.landReachable(v, asked[i].$1, asked[i].$2);
           expect(answers[i], fresh, reason: 'seed $seed step $step ${asked[i]}');
           expect(again[i], fresh);
           unreachable += fresh.values.where((r) => !r).length;
         }
         // (the answers of this step are kept again for the next ones)
         for (final (from, goals) in questions.take(20)) {
-          AiPlan.landReachable(v, from, goals);
+          LandField.landReachable(v, from, goals);
         }
       }
     }

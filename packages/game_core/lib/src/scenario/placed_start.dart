@@ -57,7 +57,7 @@ final class PlacedStart extends StartKind {
 
 /// The start of a mission: nothing to choose.
 final class PlacedPlan extends StartPlan {
-  PlacedPlan({required this.scenario, required super.defaultProfile})
+  PlacedPlan({required this.scenario, required super.defaultSetting})
       : start = scenario.start is PlacedStart ? scenario.start as PlacedStart : throw ArgumentError('${scenario.id} is not a placed scenario');
 
   final Scenario scenario;

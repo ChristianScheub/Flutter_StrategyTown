@@ -25,7 +25,7 @@ List<MapIssueKind> _kinds(DrawnMap map) => [for (final i in MapCheck.check(map))
 }
 
 CirclePlan _plan(DrawnMap map, {GameSetup setup = const GameSetup()}) =>
-    CirclePlan.free(setup, defaultProfile: AiDifficulty.easy.profile, drawn: map);
+    CirclePlan.free(setup, defaultSetting: const AiSetting(AiDifficulty.easy), drawn: map);
 
 void main() {
   group('the check of a map', () {
@@ -183,7 +183,7 @@ void main() {
       GameRng.seed(3);
       final (starter, container) = _starter();
       final map = MapShapes.generate(const MapRecipe(shape: MapShape.lakes, seed: 8), places: 3);
-      expect(starter.startPlan(CirclePlan.free(const GameSetup(levels: ['medium', 'medium']), defaultProfile: AiDifficulty.medium.profile, drawn: map)),
+      expect(starter.startPlan(CirclePlan.free(const GameSetup(levels: ['medium', 'medium']), defaultSetting: const AiSetting(AiDifficulty.medium), drawn: map)),
           isA<GameStarted>());
       for (var i = 0; i < 25; i++) {
         container.read(gameControllerProvider).endTurn();

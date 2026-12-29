@@ -166,7 +166,8 @@ SimGame setup(GameSpec spec) {
     if (c.read(gameStateProvider).playerManager.isHumanPlayer(ids[i])) continue;
     final level = AiDifficulty.byName(spec.levels[i < spec.levels.length ? i : spec.levels.length - 1]) ??
         AiDifficulty.easy;
-    notifier.setAiPlayerProfile(ids[i], level.profile);
+    // The way a game takes: the state names the level. A level that is not built yet has no such way.
+    if (!c.read(gameControllerProvider).setAiDifficultyFor(ids[i], level.name)) notifier.setAiPlayerProfile(ids[i], level.profile);
     if (spec.save == null && !level.profile.handicap.isNone) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
     }
@@ -209,8 +210,8 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
     rec.lines.clear();
   }
   if (mode == Mode.profile) {
-    RuleBasedAgent.measure = true;
-    RuleBasedAgent.timings.clear();
+    AiTiming.measure = true;
+    AiTiming.timings.clear();
     PathFinder.measure = true;
     PathFinder.pathCalls = PathFinder.pathMicros = PathFinder.reachCalls = PathFinder.reachMicros = 0;
     PathFinder.pathNodes = PathFinder.reachNodes = 0;
@@ -288,7 +289,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
   }
   if (mode == Mode.profile) {
     out['modulesMs'] = {
-      for (final e in RuleBasedAgent.timings.entries) e.key: double.parse((e.value / 1000).toStringAsFixed(1)),
+      for (final e in AiTiming.timings.entries) e.key: double.parse((e.value / 1000).toStringAsFixed(1)),
     };
     out['counters'] = {
       'pathCalls': PathFinder.pathCalls,
@@ -304,7 +305,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
       'concealTiles': Perception.concealTiles,
     };
     out['pathMs'] = double.parse(((PathFinder.pathMicros + PathFinder.reachMicros) / 1000).toStringAsFixed(1));
-    RuleBasedAgent.measure = false;
+    AiTiming.measure = false;
     PathFinder.measure = false;
     GameState.measure = false;
     Perception.measure = false;

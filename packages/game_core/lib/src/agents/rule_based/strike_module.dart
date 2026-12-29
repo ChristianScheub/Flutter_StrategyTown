@@ -16,7 +16,7 @@ import '../../rules/training_rules.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 
 /// Uses missiles through the same build, train and attack rules
 /// as the player. All target and threat choices use the AI's observed state.

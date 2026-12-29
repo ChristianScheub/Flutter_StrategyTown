@@ -20,16 +20,18 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
+import 'counter_picker.dart';
 import 'carrier_module.dart';
 import 'fleet_module.dart';
 import 'cell_index.dart';
 import 'event_response.dart';
 import 'front_builder.dart';
 import 'land_parts.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import 'tactics.dart';
 import 'unit_places.dart';
 import '../../models/same_sort.dart';
+import 'land_field.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
@@ -456,7 +458,7 @@ class MilitaryModule {
 
   /// The ids of the [units] that defend against [threats]: the units nearest to a threat first, until their strength is 1.6 times the
   /// threat's (the commander always defends). The arsenal concept (stage 1, 6.5): from `basic` ([weight] above 0) the threat is weighed by
-  /// how well my unit types meet it and a defender by how well it meets the threat (`AiView.matchupPower`); at `ArsenalSkill.none`
+  /// how well my unit types meet it and a defender by how well it meets the threat (`CounterPicker.matchupPower`); at `ArsenalSkill.none`
   /// ([weight] 0) the plain strengths, as before. Public so that a test can ask for the defenders of a state.
   static Set<String> defendersAgainst(AiView view, List<Unit> threats, List<Unit> units, {required double weight}) {
     final defenders = <String>{};
@@ -464,7 +466,7 @@ class MilitaryModule {
     final need = 1.6 *
         (weight == 0
             ? threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u))
-            : view.matchupPower(threats, units, weight: weight));
+            : CounterPicker.matchupPower(view, threats, units, weight: weight));
     int distToThreat(Unit u) {
       var best = 1 << 30;
       for (var i = 0; i < threats.length; i++) {
@@ -480,7 +482,7 @@ class MilitaryModule {
     keyed.sortSame((a, b) => a.$1.compareTo(b.$1));
     final sorted = [for (final k in keyed) k.$2];
     // The mix of the threat is read once, not for every defender (`matchupPowerOf` is `AiView.powerOf` at weight 0).
-    final powerOf = view.matchupPowerOf(threats, weight: weight);
+    final powerOf = CounterPicker.matchupPowerOf(view, threats, weight: weight);
     var have = 0.0;
     for (final u in sorted) {
       if (have >= need && u.type != UnitType.commander) continue;
@@ -1429,12 +1431,12 @@ class MilitaryModule {
   /// Public so that a test can ask.
   Position? landStep(Unit unit, Position goal, Position? plain) {
     final field = _landField(goal, unit.position);
-    final here = field?[AiPlan.tileKey(unit.position)];
+    final here = field?[LandField.tileKey(unit.position)];
     if (field == null || here == null) return null;
     final back = AiExperiment.on('noStepBack') &&
         !AiExperiment.stepBack.contains(s.playerId) &&
         plain != null &&
-        (field[AiPlan.tileKey(plain)] ?? here) > here;
+        (field[LandField.tileKey(plain)] ?? here) > here;
     // Only a long way round by land (water in between); walls and units in
     // the way are the plain step's business (it walks up to them and fights).
     if (!back && here <= unit.position.manhattanDistance(goal) * 1.4 + 6) return null;
@@ -1442,7 +1444,7 @@ class MilitaryModule {
     var bestD = here;
     PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, cost) {
       if (p == unit.position) return;
-      final d = field[AiPlan.tileKey(p)];
+      final d = field[LandField.tileKey(p)];
       if (d != null && d < bestD) {
         bestD = d;
         best = p;
@@ -1464,7 +1466,7 @@ class MilitaryModule {
       _fieldsTurn = s.state.turn;
       _fieldsMap = s.state.map;
     }
-    final key = AiPlan.tileKey(goal);
+    final key = LandField.tileKey(goal);
     final known = _fields[key];
     if (known != null) {
       // Not worked out yet: whoever asked so far had no way, and one more without is not in it either.
@@ -1472,7 +1474,7 @@ class MilitaryModule {
       if (field == null && !(identical(known.dams, _searchDams) && _parts.cutOff(known.map, known.dams, from, goal))) {
         field = known.field = _workOut(known);
       }
-      if (field != null && field.containsKey(AiPlan.tileKey(from))) return field;
+      if (field != null && field.containsKey(LandField.tileKey(from))) return field;
     }
     final reach = goal.manhattanDistance(from) + 40;
     final radius = reach < 60 ? 60 : reach;
@@ -1505,14 +1507,14 @@ class MilitaryModule {
       _fields[key] = _Field(state.map, _searchDams, goal, radius, search);
       return null;
     }
-    field ??= _searched[search] = AiPlan.landDistancesOn(state.map, _searchDams, goal, radius);
+    field ??= _searched[search] = LandField.landDistancesOn(state.map, _searchDams, goal, radius);
     _fields[key] = _Field(state.map, _searchDams, goal, radius, search)..field = field;
     return field;
   }
 
   /// The search [waiting] was left for; kept with the others when the land and the dams are still its own.
   LandField _workOut(_Field waiting) {
-    LandField search() => AiPlan.landDistancesOn(waiting.map, waiting.dams, waiting.goal, waiting.radius);
+    LandField search() => LandField.landDistancesOn(waiting.map, waiting.dams, waiting.goal, waiting.radius);
     if (!identical(waiting.dams, _searchDams)) return search();
     return _kept(waiting.search) ?? (_searched[waiting.search] = search());
   }
@@ -1545,7 +1547,7 @@ class MilitaryModule {
   static Set<int> _damsOf(List<Building> buildings) {
     final dams = <int>{};
     for (final b in buildings) {
-      if (b.type == BuildingType.dam) dams.add(AiPlan.tileKey(b.position));
+      if (b.type == BuildingType.dam) dams.add(LandField.tileKey(b.position));
     }
     return dams;
   }

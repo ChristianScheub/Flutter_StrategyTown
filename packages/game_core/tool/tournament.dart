@@ -161,7 +161,7 @@ void main(List<String> args) {
   }
 
   TurnOrchestrator.verbose = false;
-  RuleBasedAgent.measure = true;
+  AiTiming.measure = true;
   PathFinder.measure = true;
   GameEventLog.enabled = true;
   GameEventLog.echo = false;
@@ -317,15 +317,15 @@ void main(List<String> args) {
         lastRelations = now;
       }
       if (censusEvery > 0 && (turn + 1) % censusEvery == 0) {
-        final phases = notifier.aiPhases;
-        final doctrines = notifier.aiDoctrines;
+        final phases = notifier.centralPlayers.phases;
+        final doctrines = notifier.centralPlayers.doctrines;
         print('  --- seed $seed, turn ${s.turn}');
         final d = s.diplomacy;
         final rel = d.relations.entries.where((e) => e.value.status != DiplomaticStatus.peace).map((e) => '${e.key.replaceAll('ai_player_', '#')}=${e.value.status.name}(since ${e.value.since})').join(' ');
         print('    diplomacy: ${rel.isEmpty ? 'all at peace' : rel}${d.traitors.isEmpty ? '' : ', traitors ${d.traitors.map((t) => t.replaceFirst('ai_player_', '#')).join(',')}'}');
         for (final id in ids) {
           print('    ${id.replaceFirst('ai_player_', '#')} [${phases[id] ?? '-'}${doctrines[id] == null ? '' : '/${doctrines[id]}'}] techs ${s.researchOf(id).completed.length}: ${census(s, id, detail: true)}');
-          final plan = notifier.ruleAgents[id]?.lastPlan;
+          final plan = notifier.centralPlayers.ruleAgents[id]?.lastPlan;
           if (plan != null) {
             final v = AiView(s, id);
             final th = v.threatsNear(radius: 7);
@@ -355,7 +355,7 @@ void main(List<String> args) {
         print('    seed $seed turn ${s.turn}: $line  (cities/army/techs, ${watch.elapsedMilliseconds} ms)');
       }
       if (turn % 10 == 0) {
-        for (final e in notifier.aiDoctrines.entries) {
+        for (final e in notifier.centralPlayers.doctrines.entries) {
           final key = '${e.key.replaceFirst('ai_player_', '#')}:${e.value}';
           doctrineUse[key] = (doctrineUse[key] ?? 0) + 1;
         }
@@ -403,7 +403,7 @@ void main(List<String> args) {
         if (tag.isNotEmpty) 'tag': tag,
         if (seeded != null) 'seeded': seeded.description,
         'water': double.parse(water.toStringAsFixed(3)),
-        'styles': [for (final id in ids) notifier.aiDoctrines[id]],
+        'styles': [for (final id in ids) notifier.centralPlayers.doctrines[id]],
         'errors': TurnOrchestrator.agentErrors - errorsBefore,
         if (args.contains('--covert-opening')) ...{
           'opening': 'specialForces',
@@ -490,8 +490,8 @@ void main(List<String> args) {
   print('air in $gamesWithAir games (max $maxPlanes), sea in $gamesWithSea (max $maxShips), '
       'paratroopers max $maxParas, boardings $boardings, landings $landings');
   print('round time ms: median ${pct(0.5).toStringAsFixed(0)}, p90 ${pct(0.9).toStringAsFixed(0)}, max ${pct(1).toStringAsFixed(0)}');
-  final total = RuleBasedAgent.timings.values.fold(0, (a, b) => a + b);
-  print('AI time by part: ${(RuleBasedAgent.timings.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key} ${(100 * e.value / (total == 0 ? 1 : total)).round()}%').join(', ')}  (all AI turns: ${(total / 1000000).toStringAsFixed(1)} s of ${(roundMs.fold(0.0, (a, b) => a + b) / 1000).toStringAsFixed(1)} s in all rounds)');
+  final total = AiTiming.timings.values.fold(0, (a, b) => a + b);
+  print('AI time by part: ${(AiTiming.timings.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key} ${(100 * e.value / (total == 0 ? 1 : total)).round()}%').join(', ')}  (all AI turns: ${(total / 1000000).toStringAsFixed(1)} s of ${(roundMs.fold(0.0, (a, b) => a + b) / 1000).toStringAsFixed(1)} s in all rounds)');
   print('path searches: ${PathFinder.pathCalls} calls, ${(PathFinder.pathMicros / 1000000).toStringAsFixed(1)} s; reach searches: ${PathFinder.reachCalls} calls, ${(PathFinder.reachMicros / 1000000).toStringAsFixed(1)} s');
   if (doctrineUse.isNotEmpty) {
     final list = doctrineUse.entries.toList()..sort((a, b) => a.key.compareTo(b.key));

@@ -7,7 +7,7 @@ import '../models/game/fog_memory.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/game_rng.dart';
-import '../services/game/turn_service.dart';
+import 'end_of_round.dart';
 import 'command_codec.dart';
 import 'command_executor.dart';
 import 'fnv_step.dart' if (dart.library.js_interop) 'fnv_step_web.dart';
@@ -259,7 +259,7 @@ class GameRecorder {
               checked++;
               if (checksum(state) != e['h']) mismatches++;
             }
-            state = TurnService.finishRound(state);
+            state = EndOfRound.finish(state);
             rounds++;
         }
       }

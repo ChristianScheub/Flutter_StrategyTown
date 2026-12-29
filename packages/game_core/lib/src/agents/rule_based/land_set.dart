@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-/// A read-only set of tile keys (see `AiPlan.tileKey`): "the tiles of my land".
+/// A read-only set of tile keys (see `LandField.tileKey`): "the tiles of my land".
 ///
 /// It is kept as a table of bytes over a box, filled while the tiles are found,
 /// where a hash set costs a hash insert for each; asking whether a tile is in it

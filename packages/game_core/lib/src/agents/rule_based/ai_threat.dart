@@ -10,6 +10,7 @@ import '../../rules/path_finder.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import 'counter_picker.dart';
 
 /// How the AI feels about the other players right now.
 enum Posture {
@@ -60,16 +61,16 @@ class ThreatModel {
     for (final o in owners) {
       final fighters = v.seenFightersOf(o);
       // The arsenal concept (stage 1, 6.5): from `basic` both strengths are weighed by how well the two armies' unit types meet
-      // (`AiView.matchupPower`); at `ArsenalSkill.none` they are the plain sums, as before.
+      // (`CounterPicker.matchupPower`); at `ArsenalSkill.none` they are the plain sums, as before.
       final weight = profile.arsenal.counterWeight;
       final strength = weight == 0
           ? fighters.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u))
-          : v.matchupPower(fighters, v.army, weight: weight);
+          : CounterPicker.matchupPower(v, fighters, v.army, weight: weight);
       // (From `basic`, with an enemy in sight, `mine` is the sum of `powerOf` (veterans by their rank) where `myStrength` is `armyPower`,
       // which is the sum of `strengthOf` while no mastery is bought: the two differ by the veterans only.)
       final mine = weight == 0 || fighters.isEmpty
           ? myStrength
-          : v.matchupPower(v.army, fighters, weight: weight) + 12.0 * v.buildingCount(BuildingType.defensiveTower) + 10;
+          : CounterPicker.matchupPower(v, v.army, fighters, weight: weight) + 12.0 * v.buildingCount(BuildingType.defensiveTower) + 10;
 
       var prox = 0.0;
       if (fighters.isNotEmpty) {

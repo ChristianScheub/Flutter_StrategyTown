@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:test/test.dart';
 
 import 'support/games.dart';
@@ -26,7 +25,7 @@ Position? _target(AiView v, String owner, Position from) {
   Position building(Iterable<Building> of) {
     final claim = CapitalRules.claimOf(v.state, v.me);
     final capital = v.enemyCapitalOf(owner);
-    int away(Building b) => b.position.manhattanDistance(from) - (b.id == capital ? AiPlan.capitalBonus : 0);
+    int away(Building b) => b.position.manhattanDistance(from) - (b.id == capital ? AiView.capitalBonus : 0);
     Building? best;
     for (final b in of) {
       if (claim != null && b.id == claim.cityId) return b.position;

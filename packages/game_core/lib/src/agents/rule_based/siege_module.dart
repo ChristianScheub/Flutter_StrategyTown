@@ -16,7 +16,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import 'unit_places.dart';
 import '../../models/same_sort.dart';
 

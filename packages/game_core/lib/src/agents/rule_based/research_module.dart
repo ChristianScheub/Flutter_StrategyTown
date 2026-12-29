@@ -25,7 +25,7 @@ import 'cyber_module.dart';
 import 'strike_module.dart';
 import 'event_response.dart';
 import 'build_helper.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import '../../models/same_sort.dart';
 
 /// The research side of the AI: an architect builds the library, universities

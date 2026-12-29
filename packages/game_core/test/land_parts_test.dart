@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/land_field.dart';
 import 'package:game_core/src/agents/rule_based/land_parts.dart';
 import 'package:test/test.dart';
 
@@ -22,12 +22,12 @@ void main() {
     var cut = 0, joined = 0;
     for (var g = 0; g < 40; g++) {
       final goal = land();
-      final field = AiPlan.landDistances(GameState.empty().copyWith(map: map), goal, 400);
+      final field = LandField.landDistances(GameState.empty().copyWith(map: map), goal, 400);
       for (var i = 0; i < 40; i++) {
         final from = land();
         if (parts.cutOff(map, const {}, from, goal)) {
           cut++;
-          expect(field[AiPlan.tileKey(from)], isNull, reason: '$from to $goal');
+          expect(field[LandField.tileKey(from)], isNull, reason: '$from to $goal');
         } else {
           joined++;
         }

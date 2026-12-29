@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/land_field.dart';
 import 'package:game_core/src/agents/rule_based/ai_threat.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:test/test.dart';
@@ -27,8 +28,8 @@ void main() {
   MilitaryModule module() => MilitaryModule(AgentSession(state, 'a'), AiMemory(), _plan);
 
   test('a straight step that leads away by land is replaced by a step nearer by land', () {
-    final field = AiPlan.landDistances(state, goal, 60);
-    int away(Position p) => field[AiPlan.tileKey(p)]!;
+    final field = LandField.landDistances(state, goal, 60);
+    int away(Position p) => field[LandField.tileKey(p)]!;
     expect(away(straight), greaterThan(away(from)));
 
     final step = module().landStep(unit, goal, straight)!;

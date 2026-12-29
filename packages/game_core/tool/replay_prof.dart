@@ -36,7 +36,7 @@ void _run() {
   final human = s.playerManager.humanPlayers.single.id;
   final orch = TurnOrchestrator();
   GameState play(GameState s) {
-    s = orch.playPlayer(s, human, profile: AiSeat.resolve(_level));
+    s = orch.playPlayer(s, human, profile: AiSeat.resolve(_level)?.profile);
     for (final step in orch.runAiPlayersSteps(s)) {
       s = step;
     }

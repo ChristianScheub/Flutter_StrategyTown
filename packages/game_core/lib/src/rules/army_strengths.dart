@@ -1,10 +1,10 @@
 import '../models/same_entry.dart';
-import '../agents/rule_based/ai_view.dart';
 import '../models/game/game_state.dart';
 import '../models/research/player_research.dart';
 import '../models/units/unit.dart';
+import 'unit_strength.dart';
 
-/// The strength of every player's army ([AiView.powerOf] of its fighters,
+/// The strength of every player's army ([UnitStrength.powerOf] of its fighters,
 /// commanders left out, added up in the order of the list of units), as the
 /// diplomacy asks for it.
 ///
@@ -48,7 +48,7 @@ class ArmyStrengths {
         sum = before ?? 0.0;
       }
       if (wanted && _counts(u)) {
-        sum = sum + AiView.powerOf(state, u);
+        sum = sum + UnitStrength.powerOf(state, u);
         any = true;
       }
     }

@@ -646,7 +646,7 @@ void main() {
         expect(s2.aiLevels, isEmpty, reason: '$levels: no level in the state');
         final n = c2.read(gameStateProvider.notifier);
         for (final p in s2.playerManager.aiPlayers) {
-          expect(AiDifficulty.of(n.aiProfileOf(p.id)), AiDifficulty.easy, reason: '$levels');
+          expect(n.centralPlayers.profileOf(c2.read(gameStateProvider), p.id).level, AiDifficulty.easy, reason: '$levels');
         }
         c2.dispose();
       }

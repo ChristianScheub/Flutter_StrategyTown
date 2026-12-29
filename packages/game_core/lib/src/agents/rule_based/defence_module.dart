@@ -11,7 +11,7 @@ import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import '../../models/same_sort.dart';
 
 /// Protects what matters (Medium): every city gets a tower of its own, and

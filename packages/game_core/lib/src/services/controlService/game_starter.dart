@@ -73,7 +73,7 @@ class GameStarter {
 
   StartOutcome _startNow(Scenario scenario, GameSetup setup, String? faction) {
     try {
-      return _adopt(scenario.resolve(setup, faction: faction, defaultProfile: _notifier.aiProfile));
+      return _adopt(scenario.resolve(setup, faction: faction, defaultSetting: _notifier.defaultAiSetting));
     } catch (e, st) {
       return StartFailed(e, st);
     }

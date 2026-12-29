@@ -72,3 +72,7 @@ export 'combat/combat_role.dart';
 export 'combat/counter_table.dart';
 export 'combat/unit_counter_info.dart';
 export 'codex/codex.dart';
+export 'ai/ai_difficulty.dart';
+export 'ai/ai_handicap.dart';
+export 'ai/ai_setting.dart';
+export 'ai/doctrine.dart';

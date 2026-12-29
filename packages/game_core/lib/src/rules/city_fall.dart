@@ -6,7 +6,7 @@ import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
 import '../models/resource/resources_collection.dart';
-import '../services/score_service.dart';
+import 'score.dart';
 import 'city_area.dart';
 import 'diplomacy_rules.dart';
 

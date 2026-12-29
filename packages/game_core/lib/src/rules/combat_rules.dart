@@ -13,7 +13,7 @@ import '../models/combat/combat_system.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/units/unit.dart';
-import '../services/score_service.dart';
+import 'score.dart';
 import 'action_result.dart';
 import 'air/air_defence.dart';
 import 'air/air_ground.dart';

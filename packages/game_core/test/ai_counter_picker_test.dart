@@ -464,15 +464,15 @@ void main() {
     });
   });
 
-  group('AiView.matchupPower and roleCount', () {
+  group('CounterPicker.matchupPower and roleCount', () {
     test('a weight of 0 is the plain sum of powerOf, so a level without the dial compares as before', () {
       final s = world(units: [unit(UnitType.pikeman, -12, 0), unit(UnitType.pikeman, -12, 1), unit(UnitType.rider, -4, 0, enemy)]);
       final v = AiView(s, me);
       final mine = v.myUnits.where((u) => u.type == UnitType.pikeman).toList();
       final theirs = v.enemyUnits;
       final plain = mine.fold(0.0, (a, u) => a + AiView.powerOf(s, u));
-      expect(v.matchupPower(mine, theirs, weight: 0), plain);
-      expect(v.matchupPower(mine, const [], weight: 1.0), plain, reason: 'no enemy: nothing to weigh');
+      expect(CounterPicker.matchupPower(v, mine, theirs, weight: 0), plain);
+      expect(CounterPicker.matchupPower(v, mine, const [], weight: 1.0), plain, reason: 'no enemy: nothing to weigh');
     });
 
     test('a weight of 1 multiplies each unit by its matchup against the mix: pikemen against cavalry count x1.6, against infantry x1.0', () {
@@ -480,10 +480,10 @@ void main() {
       final v = AiView(s, me);
       final mine = v.myUnits.where((u) => u.type == UnitType.pikeman).toList();
       final power = AiView.powerOf(s, mine.single);
-      expect(v.matchupPower(mine, [unit(UnitType.rider, -4, 0, enemy)], weight: 1.0), closeTo(power * 1.6, 1e-9));
-      expect(v.matchupPower(mine, [unit(UnitType.soldierTroop, -4, 0, enemy)], weight: 1.0), closeTo(power, 1e-9));
-      expect(v.matchupPower(mine, [unit(UnitType.rider, -4, 0, enemy), unit(UnitType.soldierTroop, -4, 1, enemy)], weight: 1.0), closeTo(power * 1.3, 1e-9));
-      expect(v.matchupPower(mine, [unit(UnitType.rider, -4, 0, enemy)], weight: 0.5), closeTo(power * 1.3, 1e-9));
+      expect(CounterPicker.matchupPower(v, mine, [unit(UnitType.rider, -4, 0, enemy)], weight: 1.0), closeTo(power * 1.6, 1e-9));
+      expect(CounterPicker.matchupPower(v, mine, [unit(UnitType.soldierTroop, -4, 0, enemy)], weight: 1.0), closeTo(power, 1e-9));
+      expect(CounterPicker.matchupPower(v, mine, [unit(UnitType.rider, -4, 0, enemy), unit(UnitType.soldierTroop, -4, 1, enemy)], weight: 1.0), closeTo(power * 1.3, 1e-9));
+      expect(CounterPicker.matchupPower(v, mine, [unit(UnitType.rider, -4, 0, enemy)], weight: 0.5), closeTo(power * 1.3, 1e-9));
     });
 
     test('roleCount counts the own fighting units of a role, whatever their type', () {

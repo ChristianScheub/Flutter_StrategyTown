@@ -11,45 +11,11 @@ import '../../rules/territory.dart';
 import '../../rules/territory_rules.dart';
 import 'ai_levels.dart';
 import 'ai_memory.dart';
-import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
-
-/// Whom an army can get to by land, with the borders as they are (see [IdleArmy.reachOf]). The army is taken apart into
-/// the areas its fighters stand in: a part of it may be shut in (a tile of my own enclosed by a neighbour, where the
-/// rules put troops moved out of foreign land) while the rest fights.
-class LandReach {
-  LandReach(this.turn, this.key, this.wars, this.cities, this.borders, this.shutBorders, this.army, this.shut, this.complete, this.opens);
-
-  /// When it was worked out, and for which wars and closed borders.
-  final int turn;
-  final String key;
-
-  /// Players at war with me whose land some part of the army can walk to.
-  final Set<String> wars;
-
-  /// The city tiles of those players that fighters of mine can walk to (by tile key).
-  final Set<int> cities;
-
-  /// Players whose closed land (peace or a pact) borders any area of mine.
-  final Set<String> borders;
-
-  /// Those bordering an area with fighters and no enemy in it: a war on one of them gives these fighters work.
-  final Set<String> shutBorders;
-
-  /// Fighters looked at, and how many of them stand in an area without an enemy.
-  final int army, shut;
-
-  /// Whether the whole way was looked at; false on a map too large for it (then nothing is concluded).
-  final bool complete;
-
-  /// Per player at peace with me: the fighters shut in now who could walk to an enemy if its land were open.
-  final Map<String, int> opens;
-
-  /// Whether at least half of the army has no enemy to walk to.
-  bool get mostlyShut => army > 0 && shut * 2 >= army;
-}
+import 'land_reach.dart';
+import 'land_field.dart';
 
 /// An army with nothing to do. A war only keeps an army busy when its enemy can be reached: with borders closed to
 /// players at peace (and the sea), a war against somebody behind a third country left the army standing at the border for
@@ -172,7 +138,7 @@ class IdleArmy {
     ];
   }
 
-  /// Whether [city] of [id] can be walked to from [from] over the terrain alone ([AiPlan.landReachable], which holds too
+  /// Whether [city] of [id] can be walked to from [from] over the terrain alone ([LandField.landReachable], which holds too
   /// few answers for every country to find its own again): kept in [mem] while the start, the goal, the dams and the tiles
   /// that can be walked on stay the same, which is all the answer is made of.
   static bool _byTerrain(AiView v, AiMemory mem, Position from, String id, Position city, String dams) {
@@ -181,7 +147,7 @@ class IdleArmy {
     if (last != null && last.$2 == from && last.$3 == city && last.$4 == dams && (identical(last.$1, map) || TileMap.sameLand(last.$1, map))) {
       return last.$5;
     }
-    final reaches = AiPlan.landReachable(v, from, [city])[AiPlan.tileKey(city)] == true;
+    final reaches = LandField.landReachable(v, from, [city])[LandField.tileKey(city)] == true;
     mem.terrainReach[id] = (map, from, city, dams, reaches);
     return reaches;
   }

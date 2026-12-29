@@ -12,6 +12,8 @@ export 'game/selection.dart';
 export 'game/turn_service.dart';
 export 'game/unit_training_service.dart';
 
+export '../ports/computer_players.dart' show ComputerPlayers;
+
 export 'controlService/game_starter.dart';
 export 'controlService/init_game_for_gui_service.dart';
 export 'controlService/terminal_game_interface.dart';
@@ -21,3 +23,4 @@ export 'controlService/player_control_service.dart';
 export '../rules/rules.dart';
 export '../commands/commands.dart';
 export '../agents/agents.dart';
+export 'game/central_players_access.dart';

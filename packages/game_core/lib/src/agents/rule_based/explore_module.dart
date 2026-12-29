@@ -8,7 +8,7 @@ import '../agent_session.dart';
 import '../../rules/fog_of_war.dart';
 import 'ai_memory.dart';
 import 'ai_view.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import '../../models/same_sort.dart';
 
 /// With fog of war a computer player that knows no enemy city sends one fast

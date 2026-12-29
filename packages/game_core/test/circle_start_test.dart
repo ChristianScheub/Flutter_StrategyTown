@@ -31,15 +31,15 @@ void main() {
     });
 
     test('a plan for a scenario with sites cannot be made of a scenario without', () {
-      expect(() => SitePlan(scenario: Scenario.free, defaultProfile: AiDifficulty.easy.profile, factionId: null, setup: const GameSetup()), throwsArgumentError);
+      expect(() => SitePlan(scenario: Scenario.free, defaultSetting: const AiSetting(AiDifficulty.easy), factionId: null, setup: const GameSetup()), throwsArgumentError);
     });
   });
 
   group('the plans', () {
-    final easy = AiDifficulty.easy.profile;
+    const easy = AiSetting(AiDifficulty.easy);
 
     test('a free game: the human first, the opponents by name, ids and levels, the human to play', () {
-      final plan = CirclePlan.free(const GameSetup(levels: ['easy', 'hardRules'], styles: [null, 'turtle'], distance: StartDistance.huge), defaultProfile: easy);
+      final plan = CirclePlan.free(const GameSetup(levels: ['easy', 'hardRules'], styles: [null, 'turtle'], distance: StartDistance.huge), defaultSetting: easy);
       expect([for (final s in plan.seats) (s.name, s.id, s.isAi, s.level, s.style)], [
         ('Player', 'human_player_1', false, null, null),
         ('Computer', 'ai_player_1', true, 'easy', null),
@@ -49,19 +49,19 @@ void main() {
     });
 
     test('a computer-only game: none to play for nobody, the first otherwise, only the city gap as an option', () {
-      final plan = CirclePlan.aiOnly(count: 2, cityGap: 9, radius: 15, defaultProfile: easy);
+      final plan = CirclePlan.aiOnly(count: 2, cityGap: 9, radius: 15, defaultSetting: easy);
       expect([for (final s in plan.seats) s.id], ['ai_player_1', 'ai_player_2']);
       expect((plan.currentId, plan.radius, plan.options.cityGap, plan.options.fogOfWar), ('ai_player_1', 15, 9, false));
-      expect(CirclePlan.aiOnly(count: 0, defaultProfile: easy).currentId, isNull);
+      expect(CirclePlan.aiOnly(count: 0, defaultSetting: easy).currentId, isNull);
     });
 
     test('a custom game: the first human plays, else the first player; ids default by place', () {
-      expect(CirclePlan.custom([const Seat.ai('A'), const Seat.human('H')], defaultProfile: easy).currentId, 'human_player_1',
+      expect(CirclePlan.custom([const Seat.ai('A'), const Seat.human('H')], defaultSetting: easy).currentId, 'human_player_1',
           reason: 'the old rule names the first human by "human_player_1" whatever its place: the quirk is kept');
-      expect(CirclePlan.custom([const Seat.ai('A', id: 'x'), const Seat.human('H', id: 'h')], defaultProfile: easy).currentId, 'h');
-      expect(CirclePlan.custom([const Seat.ai('A')], defaultProfile: easy).currentId, 'ai_player_1');
-      expect(CirclePlan.custom(const [], defaultProfile: easy).currentId, isNull);
-      expect(CirclePlan.custom(const [], defaultProfile: easy, radius: 33).radius, 33);
+      expect(CirclePlan.custom([const Seat.ai('A', id: 'x'), const Seat.human('H', id: 'h')], defaultSetting: easy).currentId, 'h');
+      expect(CirclePlan.custom([const Seat.ai('A')], defaultSetting: easy).currentId, 'ai_player_1');
+      expect(CirclePlan.custom(const [], defaultSetting: easy).currentId, isNull);
+      expect(CirclePlan.custom(const [], defaultSetting: easy, radius: 33).radius, 33);
     });
 
     test('ids of a seat without one come from its place', () {

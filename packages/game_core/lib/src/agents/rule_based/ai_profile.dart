@@ -1,9 +1,8 @@
-import '../../models/game/game_state.dart';
+import '../../models/ai/ai_handicap.dart';
 import '../../rules/diplomacy_opinion.dart';
 import 'deal_policy.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_factory.dart';
+
+export '../../models/ai/ai_handicap.dart';
 
 /// How much diplomacy an AI uses. All levels share the same module; the level
 /// only says which of its rules are on.
@@ -18,58 +17,6 @@ enum DiplomacyLevel {
   /// Also plays them: agrees targets with its allies, picks partners by
   /// strength and may betray an ally when that wins the game.
   smart,
-}
-
-/// What an AI gets on top of the rules: more at the start, and farther sight.
-/// A way to make an AI stronger without changing how it plays (a handicap in
-/// its favour), and a way to try out what a better level could look like.
-class AiHandicap {
-  /// Start resources, times this (1 = as everyone).
-  final double resourceFactor;
-
-  /// How much farther than the usual 12 tiles the AI sees.
-  final int visionBonus;
-
-  /// Settlers on top of the one everybody starts with.
-  final int extraSettlers;
-
-  /// Every resource starts at least at this amount (0 = no floor).
-  final int resourceFloor;
-
-  const AiHandicap(
-      {this.resourceFactor = 1, this.visionBonus = 0, this.extraSettlers = 0, this.resourceFloor = 0});
-
-  static const none = AiHandicap();
-
-  bool get isNone => resourceFactor == 1 && visionBonus == 0 && extraSettlers == 0 && resourceFloor == 0;
-
-  /// Gives [playerId] the start resources and settlers of [handicap]: more of
-  /// each resource, and the extra settlers next to its first settler.
-  static GameState applyAtStart(GameState state, String playerId, AiHandicap handicap) {
-    var s = state;
-    if (handicap.resourceFactor != 1 || handicap.resourceFloor > 0) {
-      var res = s.getPlayerResources(playerId);
-      for (final t in ResourceType.values) {
-        final have = res.getAmount(t);
-        var extra = (have * (handicap.resourceFactor - 1)).round();
-        final floorGap = handicap.resourceFloor - (have + extra);
-        if (floorGap > 0) extra += floorGap;
-        if (extra > 0) res = res.add(t, extra);
-      }
-      s = s.updatePlayerResources(playerId, res);
-    }
-    if (handicap.extraSettlers > 0) {
-      final first = s.units.where((u) => u.ownerID == playerId && u.type == UnitType.settler).firstOrNull;
-      if (first != null) {
-        s = s.copyWith(units: [
-          ...s.units,
-          for (var i = 0; i < handicap.extraSettlers; i++)
-            UnitFactory.createUnit(UnitType.settler, first.position, ownerID: playerId, currentTurn: s.turn),
-        ]);
-      }
-    }
-    return s;
-  }
 }
 
 /// How well a computer player's army acts together (one of the level dials,
@@ -136,7 +83,7 @@ enum ArsenalSkill {
 
   bool atLeast(ArsenalSkill other) => index >= other.index;
 
-  /// How much of the counter table the unit picker and the strength comparisons use (stage 1, `CounterPicker`, `AiView.matchupPower`):
+  /// How much of the counter table the unit picker and the strength comparisons use (stage 1, `CounterPicker`, `CounterPicker.matchupPower`):
   /// 0 (the level chooses as before the concept), 0.5 or 1.0.
   double get counterWeight => switch (this) {
         ArsenalSkill.none => 0.0,
@@ -240,7 +187,7 @@ class AiProfile {
   /// How much diplomacy it uses.
   final DiplomacyLevel diplomacy;
 
-  /// How well it uses the content of the arsenal concept ([ArsenalSkill]); stage 1 reads it (`CounterPicker`, `AiView.matchupPower`,
+  /// How well it uses the content of the arsenal concept ([ArsenalSkill]); stage 1 reads it (`CounterPicker`, `CounterPicker.matchupPower`,
   /// `AirModule`), later stages add readers.
   final ArsenalSkill arsenal;
 

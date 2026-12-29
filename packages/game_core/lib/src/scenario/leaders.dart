@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import '../agents/rule_based/ai_difficulty.dart';
-import '../agents/rule_based/doctrine.dart';
+import '../models/ai/ai_difficulty.dart';
+import '../models/ai/doctrine.dart';
 import 'start/ai_seat.dart';
 
 /// How strong a level is, as far as the names of the opponents go.

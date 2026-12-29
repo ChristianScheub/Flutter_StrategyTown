@@ -75,7 +75,8 @@ void main(List<String> args) {
     final name = levels[i < levels.length ? i : levels.length - 1];
     final level = AiDifficulty.byName(name) ?? AiDifficulty.easy;
     levelOf[ids[i]] = name;
-    notifier.setAiPlayerProfile(ids[i], level.profile);
+    // The way a game takes: the state names the level. A level that is not built yet has no such way.
+    if (!ctl.setAiDifficultyFor(ids[i], level.name)) notifier.setAiPlayerProfile(ids[i], level.profile);
     if (!level.profile.handicap.isNone && load.isEmpty) {
       notifier.updateState(AiHandicap.applyAtStart(c.read(gameStateProvider), ids[i], level.profile.handicap));
     }
@@ -181,8 +182,8 @@ void main(List<String> args) {
       print('  saved round ${s.turn} to $savePath');
     }
     if (s.turn % every == 0) {
-      final phases = notifier.aiPhases;
-      final doctrines = notifier.aiDoctrines;
+      final phases = notifier.centralPlayers.phases;
+      final doctrines = notifier.centralPlayers.doctrines;
       for (final id in s.activePlayerIds) {
         final army = s.units.where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander).toList();
         final strength = army.fold(0.0, (a, u) => a + AiView.strengthOf(u));

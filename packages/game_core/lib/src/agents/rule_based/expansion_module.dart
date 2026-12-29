@@ -7,7 +7,7 @@ import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_view.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import 'unit_places.dart';
 import '../../models/same_sort.dart';
 

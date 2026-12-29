@@ -1,3 +1,4 @@
+import '../../models/ai/doctrine.dart';
 import '../../rules/army_strengths.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
@@ -5,31 +6,18 @@ import '../../rules/era_rules.dart';
 import 'ai_view.dart';
 import 'strategy_knobs.dart';
 
-/// A way of playing: the dials of [StrategyKnobs] set for a purpose. A player
-/// that uses doctrines (Medium) picks one from what it sees and changes it when
-/// the game turns.
-enum Doctrine {
-  /// Balanced: the dials as the rules always did.
-  balanced('Balanced', StrategyKnobs.neutral),
+export '../../models/ai/doctrine.dart';
 
-  /// Early, hard, with close combat: for a near neighbour.
-  rusher('Rusher', StrategyKnobs.rusher),
-
-  /// Holds, builds towers and siege weapons, takes pacts: when weak.
-  turtle('Turtle', StrategyKnobs.turtle),
-
-  /// Many cities, a smaller army, pacts: room to grow.
-  boomer('Boomer', StrategyKnobs.boomer),
-
-  /// Research toward ships and aircraft and use them: a tech lead.
-  skyAndSea('Sky and sea', StrategyKnobs.skyAndSea),
-
-  /// Fast strikes at the weakest neighbour, wherever it is.
-  raider('Raider', StrategyKnobs.raider);
-
-  final String label;
-  final StrategyKnobs knobs;
-  const Doctrine(this.label, this.knobs);
+/// The dials behind the doctrine names.
+extension DoctrineDials on Doctrine {
+  StrategyKnobs get knobs => switch (this) {
+        Doctrine.balanced => StrategyKnobs.neutral,
+        Doctrine.rusher => StrategyKnobs.rusher,
+        Doctrine.turtle => StrategyKnobs.turtle,
+        Doctrine.boomer => StrategyKnobs.boomer,
+        Doctrine.skyAndSea => StrategyKnobs.skyAndSea,
+        Doctrine.raider => StrategyKnobs.raider,
+      };
 }
 
 /// Chooses doctrines for a player from the game, by simple readable rules.

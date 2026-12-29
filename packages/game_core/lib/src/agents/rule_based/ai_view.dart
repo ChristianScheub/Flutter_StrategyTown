@@ -5,7 +5,6 @@ import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
 import '../../rules/rule_helpers.dart';
 import '../../rules/capital_rules.dart';
-import 'ai_plan.dart';
 import '../../models/buildings/buildings_by_owner.dart';
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
@@ -18,6 +17,7 @@ import '../../models/game/diplomacy.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/fog_of_war.dart';
 import '../../rules/territory.dart';
+import '../../rules/unit_strength.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
@@ -32,9 +32,7 @@ import '../../rules/mastery_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/terrain_events.dart';
 import '../../rules/tile_area.dart';
-import '../../rules/veteran_rules.dart';
 import 'cell_index.dart';
-import 'counter_picker.dart';
 import '../../models/same_sort.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
@@ -50,6 +48,9 @@ class AiView {
   /// not allied or bound by a pact (used to decide whom to declare war on);
   /// otherwise only the players at war are opponents.
   AiView(this.state, this.me, {this.planning = false});
+
+  /// How many tiles farther the army marches for the enemy's capital.
+  static const int capitalBonus = 20;
 
   final bool planning;
 
@@ -1333,45 +1334,16 @@ class AiView {
     return n;
   }
 
-  /// The strength of [mine] against [theirs]: `powerOf` of each unit times how well its type hits the opposing mix, blended with 1.0 by
-  /// [weight] (`ArsenalSkill.counterWeight`; 0 gives the plain sum of `powerOf`, so a level without the dial compares as before). The
-  /// raw `strengthOf` and `powerOf` that the network sees are unchanged (C-04). The logic is in `CounterPicker.matchupPower`.
-  double matchupPower(List<Unit> mine, List<Unit> theirs, {required double weight}) =>
-      CounterPicker.matchupPower(this, mine, theirs, weight: weight);
-
-  /// The strength of one unit against [theirs] as [matchupPower] sums it, for a loop that asks for many units against one opposing mix.
-  double Function(Unit) matchupPowerOf(List<Unit> theirs, {required double weight}) =>
-      CounterPicker.matchupPowerOf(this, theirs, weight: weight);
 
   /// Enemy flak towers (aircraft stay out of their reach).
   late final List<Building> knownEnemyFlak =
       enemyBuildings.where((b) => b.type == BuildingType.flakTower).toList();
 
-  static double strengthOf(Unit u) {
-    final cap = u.combatCapability;
-    if (cap == null) return 0;
-    return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
-  }
+  /// [UnitStrength.strengthOf], under the name the network knows.
+  static double strengthOf(Unit u) => UnitStrength.strengthOf(u);
 
-  /// [strengthOf] with the attack bonus its owner's mastery gives the unit's
-  /// line in [state] and the rank of the unit (the health that mastery adds is
-  /// in the unit's current health already). Equal to [strengthOf] for an owner without mastery.
-  /// Technology bonuses are not in it, as before.
-  static double powerOf(GameState state, Unit u) {
-    final cap = u.combatCapability;
-    if (cap == null) return 0;
-    final f = MasteryRules.attackFactor(state, u.ownerID, u.type);
-    // Veterans: the rank is a factor of its own next to the mastery (as in a
-    // fight), and an Elite's defence point counts.
-    if (cap.xp >= VeteranRules.veteranXp) {
-      return cap.attackValue * f * VeteranRules.attackFactor(u) * 1.5 +
-          cap.defenseValue +
-          VeteranRules.defencePoints(u) +
-          cap.currentHealth / 10;
-    }
-    if (f == 1.0) return cap.attackValue * 1.5 + cap.defenseValue + cap.currentHealth / 10;
-    return cap.attackValue * f * 1.5 + cap.defenseValue + cap.currentHealth / 10;
-  }
+  /// [UnitStrength.powerOf], under the name the network knows.
+  static double powerOf(GameState state, Unit u) => UnitStrength.powerOf(state, u);
 
   /// The raw army strength (attack, defence and health as they stand, no
   /// bonus of mastery): what the neural net is shown, unchanged.
@@ -1488,7 +1460,7 @@ class AiView {
       for (var i = 0; i < of.length; i++) {
         final p = of[i].position;
         if (claim != null && of[i].id == claim.cityId) return p;
-        final d = p.manhattanDistance(from) - (of[i].id == capital ? AiPlan.capitalBonus : 0);
+        final d = p.manhattanDistance(from) - (of[i].id == capital ? capitalBonus : 0);
         if (i == 0 || d < bestDistance) {
           bestDistance = d;
           best = p;

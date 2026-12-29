@@ -10,10 +10,10 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | |
 |---|---|
 | **Done** | 1 Preparation: the comparison of moves plays Hard, Very hard, all missions, the combat autopilot and "Full"; the check of the speed; the table of the missions with the state before the rebuild (`analysis/missions_before.csv`) |
-| **In work** | 2 Untangling ([#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)), branch `claude/central-ai-2-untangling` |
-| **Session A** | 2a rules and data into the engine, then 2c the port |
-| **Session B** | 2b levels and styles into the engine, then 2d layers inside the AI, then 3a screens |
-| **Next** | 3 The move, once 2 is merged |
+| | 2 Untangling: the engine no longer asks the AI. It knows a port (`ComputerPlayers`) and opens the session in which a computer player gives its commands; levels, styles and all rules lie in the engine; the screens ask one place (`services/computer_players.dart`) |
+| | History of the computer sides for all 100 missions (`analysis/history_of_missions.md`) |
+| **In work** | 3 The move into `packages/game_ai`, into the folders of 11.1; one session, branch `claude/central-ai-3-move`. Its commit "transitions go" also takes the getters of `turn_service.dart` that nobody uses any more (`aiPhases`, `aiDoctrines`, `ruleAgents`, `allRuleLogic`, `aiProfile`) |
+| **Next** | 3B the cleaning (D-52) in one session; 5a the order rules in a second one, on the branch of pull request 4 |
 | **Open decision** | none |
 
 ## Pull requests
@@ -21,9 +21,11 @@ Updated with every step, and by each pull request before it is merged: what is d
 | # | Name | Status | Pull request | Merged as |
 |---|---|---|---|---|
 | – | Stage 0, low levels | merged | #895 | |
-| 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | merge commit of the pull request, tag `before-central-ai` |
-| 2 | Untangling | in work | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | |
-| 3 | The move | – | | |
+| 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
+| – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
+| 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | the merge commit of #899 |
+| 3 | The move | in work | | |
+| 3B | Architecture inside | – | | |
 | 4 | Orders | – | | |
 | 5 | Pilots | – | | |
 | 6 | Chapters, first half | – | | |
@@ -36,6 +38,12 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 3a: the screens ask `services/computer_players.dart` (`AiInsight`); `aiProfile`, `aiProfileOf`, `ruleAgents`, `allRuleLogic`, `aiPhases` and `aiDoctrines` leave the notifier (B) | 1f26de6c5, 27ce9715e | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green; determinism identical to the step before (123 games) | coordinator: points of 2026-12-29 worked in |
+| 2026-12-29 | 2e: the engine opens the session (`ports/player_session.dart`) and hands it to the port; `ComputerRound` beside the port catches a player that throws (A) | 14b6dd167, f11181bb5, 0fc372c42 | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green on top of 3a; determinism identical to the step before (123 games); speed `--no-slower 15` against cb4353003, before the rebase on 3a: -2.5 % | coordinator: no open point |
+| 2026-12-29 | 2d: the six cuts inside the AI (`ai_timing`, `land_reach`, `land_field`); `tool/arch` keeps its layers, no import cycle and its static variables (B) | 723c6c0b4..4a8596ada | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green; determinism identical to the step before (123 games); speed -2.0 % (limit 15 %) | coordinator: no open point |
+| 2026-12-29 | 2c: the port `ComputerPlayers`, `ComputerRound`, `default_players.dart`; settings read from the state, `playSide` takes an `AiSetting` (A) | 138fe57ad | game-core, game-scenarios, flutter-app, architecture, backend-service green; determinism identical to the step before (123 games); speed `--no-slower 15`: +2.0 % (before the last fix of hand-made dials, which no game in play reaches) | coordinator and a second reviewer: points of 2026-12-29 worked in |
+| 2026-12-29 | 2a: strength, `MapScan`, the flood check, score, statistics and the end of a round are rules of the engine; `models`, `rules`, `commands` import nothing from above (A) | eb16cf5b3..d53213bf0 | game-core, game-world, game-scenarios, flutter-app, web-build, architecture, backend-service green; determinism identical before and after the rebase on 2b (123 games); speed `--no-slower 15` of 2a against the commit before it: -0.1 % | coordinator: no open point |
+| 2026-12-29 | 2b: levels, doctrines, handicap and `AiSetting` in `models/ai`; `StartedGame.profiles` gone (B) | 62f6fb1d7 | game-core, game-scenarios, flutter-app, architecture green, backend analysed; determinism identical to the step before (123 games) | coordinator: no open point |
 | 2026-12-29 | 1B: speed check `--no-slower 15` and how to use it (head against itself -1.4 and +1.4 %; a built-in brake +20.7 %, red) | cdfa9a4c4, d3f6470a3 | game-core, game-scenarios, architecture green | coordinator: no open point |
 | 2026-12-29 | 1B: missions before the rebuild, `analysis/missions_before.csv` | da8833c7f | game-core, game-scenarios, architecture green | coordinator: no open point |
 | 2026-12-29 | 1B: tool for the table per chapter (`game_scenarios/tool/mission_report.dart`) | e8ffbc197 | game-core, game-scenarios, architecture green | coordinator: no open point |
@@ -47,4 +55,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 What the owner gets to read at the end: decisions made for them, missions that stayed as they were, things to look at while playing.
 
-- (empty)
+- The state before the rebuild is commit `8e4f6945` on `main`, not a tag: the sessions may not push tags (D-46).
+- Places where missions of today differ from history (invented landings, commanders who can die although they got away, and so on) are listed at the end of
+  [`history_of_missions.md`](analysis/history_of_missions.md). The rebuild leaves them as they are; whether to change them is the owner's choice.
+- "Full" now keeps the chosen level after a load and after a change of the difficulty for all enemies; before, it fell back to the default without a word (2c).

@@ -45,10 +45,23 @@ void main() {
         'Move what two scenarios share into the engine (game_core/lib/src/scenario).');
   });
 
+  group('computer players', () {
+    rule('no upward import between the layers inside', aiLayerViolations,
+        'A file of a lower layer must not know a higher one: move what it needs down, or hand it in from above. A new '
+        'file gets its layer in aiLayers (tool/arch/lib/rules.dart).');
+    rule('no import cycle', aiImportCycles, 'Move what both files need into a file below them.');
+    rule('no unnamed static variable', aiStaticStateViolations,
+        'State that outlives a turn belongs to the agent or its memory. A cache keyed by what it was made from may be '
+        'added to aiStaticState (tool/arch/lib/rules.dart).');
+  });
+
   group('engine', () {
     rule('no upward imports between the layers', upwardImports,
-        'models/ and rules/ sit below commands/, agents/, providers/ and the scenario kit. Move the logic down, or '
-        'call it from the upper layer.');
+        'models/, rules/ and commands/ sit below agents/, services/, providers/ and the scenario kit. Move the logic '
+        'down, or call it from the upper layer.');
+    rule('the computer players only behind their port', computerPlayerImports,
+        'Ask through ports/computer_players.dart; services/game/default_players.dart is the one file that knows who '
+        'fills it.');
     rule('no Riverpod below services and agents', riverpodInEngineCore,
         'Read the providers in services/ or agents/ and hand the values to the engine.');
     rule('no DateTime.now or unordered collection, no timer below services', nondeterminism,

@@ -61,9 +61,9 @@ void main() {
       expect(AiLevels.medium.sameDials(AiLevels.medium.copyWith(arsenal: ArsenalSkill.none)), isFalse);
     });
 
-    test('every level is still found by its dials (AiDifficulty.of)', () {
+    test('every level is still found by its dials (AiProfile.level)', () {
       for (final level in AiDifficulty.values.where((l) => l != AiDifficulty.veryHard)) {
-        expect(AiDifficulty.of(level.profile), level, reason: level.name);
+        expect(level.profile.level, level, reason: level.name);
       }
     });
   });
