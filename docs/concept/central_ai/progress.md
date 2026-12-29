@@ -23,7 +23,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | – | Stage 0, low levels | merged | #895 | |
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
-| 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | the merge commit of #899 |
+| 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | f849c9c52 |
 | 3 | The move | in work | | |
 | 3B | Architecture inside | – | | |
 | 4 | Orders | – | | |
