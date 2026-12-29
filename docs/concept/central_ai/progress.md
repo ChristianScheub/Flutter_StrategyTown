@@ -26,6 +26,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 
 | # | Name | Status | Pull request | Merged as |
 |---|---|---|---|---|
+| 2026-12-29 | 7, a ship under an order does not make for a building it cannot harm (D-58): `enemyPositions` leaves it out for a ship, so `March.toEnemy` and the water it fires from ask the same rule; test in `march_test.dart` (D) | (this commit) | game-ai green, game-scenarios green but for `ike_08` (still on the script, its model solution loses; converted next); in `mission_report` over all missions no other result or star changes | open |
 | – | Stage 0, low levels | merged | #895 | |
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |

@@ -105,21 +105,16 @@ final class March {
         for (final (dx, dy) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) Position(x: target.x + dx, y: target.y + dy),
       ].any((p) => state.map.isValidPosition(p) && state.map.getTile(p).isWalkable);
 
-  /// The water tiles from which [boat] reaches one of [targets] with its guns. Buildings it cannot damage do not count.
+  /// The water tiles from which [boat] reaches one of [targets] with its guns.
   Set<Position> _firingWater(GameState state, Unit boat, List<Position> targets) {
     final guns = boat.combatCapability!;
     final reach = guns.attackRange;
-    final spared = {
-      for (final b in state.buildings)
-        if (b is! Wall && !CombatRules.fallsByDamage(b) && !boat.isSiege) b.position,
-    }..removeAll([for (final u in state.units) u.position]);
     return {
       for (final t in targets)
-        if (!spared.contains(t))
-          for (var y = t.y - reach; y <= t.y + reach; y++)
-            for (var x = t.x - reach; x <= t.x + reach; x++)
-              if (guns.canAttackAt(Position(x: x, y: y), t) && _fits(state, boat, Position(x: x, y: y)))
-                Position(x: x, y: y),
+        for (var y = t.y - reach; y <= t.y + reach; y++)
+          for (var x = t.x - reach; x <= t.x + reach; x++)
+            if (guns.canAttackAt(Position(x: x, y: y), t) && _fits(state, boat, Position(x: x, y: y)))
+              Position(x: x, y: y),
     };
   }
 
@@ -204,11 +199,12 @@ List<Position>? _wayTo(GameState state, Unit unit, Position goal) {
 }
 
 /// Where the enemies' units and buildings stand (walls are no target of their own); with a [hunter], only the units it
-/// can hit.
+/// can hit, and for a ship only the buildings it can harm (a harbour is none, D-58).
 Iterable<Position> enemyPositions(GameState state, String me, {Unit? hunter}) sync* {
   bool enemy(String owner) => owner != me && DiplomacyRules.atWar(state, me, owner);
+  bool harmless(Building b) => hunter != null && hunter.isNaval && !hunter.isSiege && !CombatRules.fallsByDamage(b);
   for (final Building b in state.buildings) {
-    if (b is! Wall && enemy(b.ownerID)) yield b.position;
+    if (b is! Wall && enemy(b.ownerID) && !harmless(b)) yield b.position;
   }
   for (final u in state.units) {
     if (enemy(u.ownerID) && !state.isEmbarked(u.id) && (hunter == null || CombatSystem.canHit(hunter, u))) yield u.position;

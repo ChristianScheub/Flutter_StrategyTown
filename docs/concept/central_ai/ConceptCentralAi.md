@@ -733,6 +733,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-53 | 2026-12-29 | While a side is not free otherwise, an armed unit trained in this turn does nothing until the next one. | Else it acts under no order: in the quiet start fresh archers shot down the army of the player. | Decided (coordinator) |
 | D-54 | 2026-12-29 | On a side with an economy a unit without a weapon is only under an order that names its group. | Else the quiet start and `otherwise` stop every harvest and building, which 6.1 promises such a side. | Decided (coordinator) |
 | D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
+| D-58 | 2026-12-29 | A ship under an order does not make for a building it cannot harm (harbour, library and the like). | It would lie beside it for good: the six submarines of `ike_08` lay at the harbour from round 12 to the end. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
