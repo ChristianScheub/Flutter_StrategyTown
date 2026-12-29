@@ -335,6 +335,10 @@ next one counts.
 
 `expansion` is always false for a directed side: it founds no city (R-08), and its brief has no field for it.
 
+As built (`orders/order_executor.dart`): units act in the order of the state's list. A unit on its way (`Hold`, `Protect`) strikes from where it stands
+or from a permitted tile, then marches, then may strike from where it arrived. An ordered unit takes every tower in reach and leaves none to a comrade.
+An unarmed unit marches under `Hold`, `Advance`, `Flee` and `Protect` and does nothing under `Stand` and `Assault`.
+
 #### 6.2.3 While, until, quiet start, release: one latch
 
 - `when: condition` – the order applies **while** the condition holds. It can come back. Exists today.
