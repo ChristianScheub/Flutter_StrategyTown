@@ -48,6 +48,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 8d: the script AI is deleted (`ScriptedAgent`, `scripted(...)`, its branch in `central_players.dart`); `assault` and `guard` are only read; a real save of an old mission is refused with "This mission was rebuilt" (A) | 01b918a | architecture, game-ai, game-core, game-scenarios, the new app test green; determinism identical (123 games). `game-core` had been red from 8b to here (one case of `order_rules_test` about the script, now removed) | open |
 | 2026-12-29 | 8c: `packages/game_ai/README.md` read against the code; two sentences corrected (the steps of a turn, no import between topics left); `actions/` reads no plan (A) | a10901f | game-ai, architecture green; determinism identical (123 games) | open |
 | 2026-12-29 | 8 (review point of 8a): `landedStrike` takes the `Engagement`, `MilitaryModule.strike` is deleted, its two tests call `landedStrike` (A) | d5e366f | architecture, game-ai green; determinism identical (123 games) | open |
 | 2026-12-29 | 8a: the hunt no longer makes a military module; the strike of one soldier and what is worth hitting lie in `actions/` (A) | c5e5e7a | architecture, game-ai, game-core, game-scenarios green; determinism identical (123 games); speed `--no-slower 3`: +1.1 % | open |
@@ -129,16 +130,6 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | 2026-12-29 | 1: label `mission-change` (A) | 75710d422 | game-core, game-scenarios, flutter-app, architecture, determinism green; a changed script AI is red in `missions` only and passes with `MISSION_CHANGE=1`, a changed rule AI stays red with it | coordinator: no open point |
 | 2026-12-29 | 1: determinism sets `hard`, `missions`, `combat`, `full` (A) | e98bf09ec | as above; head twice identical (123 games); `missions`, `combat`, `full` are compared from the next pull request on | coordinator: no open point |
 | 2026-12-29 | 1: turn of the combat autopilot in `game_core` (A) | 254f33ec5 | as above | coordinator: no open point |
-
-## For stage 8, part 2: tests that only describe the script AI
-
-Removed with the script AI, each with what replaces it:
-
-| Test | Replacement |
-|---|---|
-| `game_ai/test/orders/scripted_air_test.dart` (both) | `order_executor_test.dart`: a fighter patrols unless sent to storm; one fighter patrols over a base; a badly damaged aircraft rests |
-| `order_rules_test.dart`: 'stays for a side of the script, which falls back to its role' (and the `role` parameter of its `_start`) | the same group: 'passes on to the next order on a side with a brief' |
-| `outdated_save_test.dart`: the cases that write a mission with `scripted(...)` | a test that loads a real saved game of an old mission (8d) |
 
 ## For the owner's list
 
