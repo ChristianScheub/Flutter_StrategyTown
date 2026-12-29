@@ -29,16 +29,16 @@ Updated with every step, and by each pull request before it is merged: what is d
 
 | # | Name | Status | Pull request | Merged as |
 |---|---|---|---|---|
-| – | Stage 0, low levels | merged | #895 | |
+| – | Stage 0, low levels | merged | #895 | 4f764d73 |
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
 | 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | f849c9c52 |
 | 3 | The move | merged | [#902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902) | 104205e56 |
 | 3B | Architecture inside | merged | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | cbb388d4e |
-| 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
-| 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | |
+| 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | fd6d22d9 |
+| 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | 02c7d71b |
 | 6 | Chapters, first half | merged | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | 1e650c9f |
-| 7 | Chapters, second half | reviewed, merges as soon as CI is green | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | |
+| 7 | Chapters, second half | merged | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | 74cdf8a2 |
 | – | Next target (D-56) | merged | [#909](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/909) | 566f4cf0 |
 | 8 | The end | in review | [#910](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/910) | |
 
@@ -152,12 +152,43 @@ The state on 2026-12-29 (concept 17); the rest follows.
 
 ## For the owner's list
 
-What the owner gets to read at the end: decisions made for them, missions that stayed as they were, things to look at while playing.
+What the owner gets to read at the end: things to look at while playing, the missions that changed, what is known and left as it is, and the decisions
+made for them.
 
-- The state before the rebuild is commit `8e4f6945` on `main`, not a tag: the sessions may not push tags (D-46).
-- Places where missions of today differ from history (invented landings, commanders who can die although they got away, and so on) are listed at the end of
-  [`history_of_missions.md`](analysis/history_of_missions.md). The rebuild leaves them as they are; whether to change them is the owner's choice.
-- "Full" now keeps the chosen level after a load and after a change of the difficulty for all enemies; before, it fell back to the default without a word (2c).
+### Look at while playing
+
+- **The computer players strike more often in the free game** (D-56): a unit that cannot get at its best target now takes the next one instead of standing
+  beside an enemy. Measured no weaker on any level. Something to look at while playing.
+- **Missions against the computer players of the free game:** enemies weigh whom they strike and go on by their own plan where no order holds them. Every
+  model solution still earns at least the stars it earned before; whether a mission is fair and fun only playing tells.
+
+### Changed missions, one line per chapter
+
+The numbers of every mission are in the rows of the steps below. "New plan" means a new model solution of the test.
+
+- **Foundations:** the computer sides are played by the computer players (raiders storm, camps and garrisons hold); no pieces counted here as changed.
+- **Hannibal:** garrisons stand, field armies are free or hold until hit; four riders more at Ticinus, three archers more at the Trebia; at Cannae the
+  riders of the plan set off from round 9.
+- **Genghis Khan:** more pieces for the player in eight (all but the Walls of Xia and the Indus); the plans are the same.
+- **Alexander:** more pieces at Chaeronea, Issus and Gaugamela (`alexander_01`, `_03`, `_06`); `alexander_02` wins over the northern ford. The Persian
+  Gates (`alexander_05`) changed no piece.
+- **Caesar:** more pieces at the pirates, Bibracte, Thapsus and Alesia (German riders).
+- **Frederick:** Prague (`_06`) +3 cannons, +4 musketeers, new plan; Lobositz (`_05`): its star asks for "at most 10" units lost instead of 6 (best
+  measured: 9, D-57), new plan; Rossbach (`_08`) +6 cannons, new plan; Neumarkt +3 cannons; a few pieces more in other missions.
+- **Napoleon:** more pieces where the plan lost much more, some new plans. Austerlitz: Davout moves up and holds the right wing. Waterloo: the player's
+  army is as before the rebuild; Ney fights for La Haye Sainte but cannot take the farm; the plan is new and takes 47 of the 60 rounds.
+- **Foch:** Vimy Ridge +4 dragoons in the raid, +1 in the train; The Somme +6 soldiers in the counter-attack; Nancy +2 howitzers (its star "at most 16
+  units" counts them); more pieces in Lorraine, the Saint-Gond marshes and the last offensive of 1918; Out of the Forest: two more guards at the airfield,
+  the spearhead fights the allied corps instead of stopping before it, new plan; Amiens in Danger: new plan, no piece.
+- **Eisenhower:** more pieces in the race for Tunis, the Tunis pocket and Salerno; The Decision (`ike_08`) +4 destroyers, new plan; Sicily (`ike_05`): the
+  paratroopers on the home airfield make for the headquarters, the briefing says to guard the commander, new plan; Torch new plan; The Night Before: the
+  troops from the sea stay at the towers once they are there.
+- **Elin Varga:** `varga_04` +2 destroyers, `_06` +1 marines; Night Raid (`varga_01b`): one drone boat less in each wave, the commander two fields further
+  from the western shore, the radar tower on level 2; Port Ambry (`varga_10`): the coast defence no longer steps out of its places.
+- **Texts:** 16 places of briefings, hints and notices corrected to what happens now, in both languages.
+
+### Known, not changed
+
 - **A free army in the field waits too long on Medium** (first seen at Prague, `frederick_06`; not new, the free game plays so): until its attack phase
   (round 20 to 29) a free unit strikes only what it reaches in the same turn, and does not step up to an enemy three or four tiles away. Cause:
   `AiView._threatsNear` (`game_ai/lib/src/perception/ai_view.dart`) counts an enemy as a threat only near the side's own buildings and workers, and a
@@ -165,35 +196,20 @@ What the owner gets to read at the end: decisions made for them, missions that s
   missions with three test players). Tried and not kept: with the army's own fighters counted too, 324 wait, but of those with an enemy within four tiles
   still 61 instead of 67 (this rest is not fully explained), 27 missions play differently and 7 model solutions lose. A task of its own. The wing of
   Prague keeps `sally` and charges.
-- **A free wing under fire stands and takes it on Medium** (seen at Prague, `frederick_06`; not new, the free game plays so): a single unit does not walk into
-  the reach of a stronger group (`_guard`, `safeAdvance`), and only a level with full tactics gets out of the way (`_evadeAll`). Situation: the Austrian
-  wing free from round 10, eight cannons of the player firing from four tiles; the musketeer at (22,15) and the cannon at (22,6) stay at x=22 until they
-  fall. The wing of the mission keeps `sally` and charges. Not changed.
-- **The computer players strike more often in the free game** (D-56): a unit that cannot get at its best target now takes the next one instead of standing
-  beside an enemy. Measured no weaker on any level. Something to look at while playing.
-- **Diplomacy window held sideways** (UX expert, seen with #907, not new): at 800×330 the list of countries is barely visible, already at text
-  size 1.0 (of a country's card only the head shows). Proposed: below 500 dp of height the search field scrolls with the list and only title and tabs
-  stay. A task of its own; ask the UX expert again with pictures before building it.
-- **Pieces changed in the pilots:** Prague (`frederick_06`): the player has 3 cannons and 4 musketeers more, and the model solution is new. Vimy Ridge
-  (`foch_05`): the raid brings 4 more dragoons and the train 1 more.
-- **The Somme** (`foch_06`): the counter-attack brings 6 more soldiers (14 for 8), and the model solution is new; the player's army is unchanged.
-- **Amiens in Danger** (`foch_07`): no piece changed; the model solution is new.
-- **Out of the Forest** (`foch_09`): no piece changed; the model solution is new.
-- **Nancy** (`foch_02`): the player has 2 howitzers more, and the star "Lose at most 16 units" counts them too.
-- **A star became easier to reach (D-57):** `frederick_05` asks for "at most 10" units lost instead of 6 (best measured with the central AI: 9). The model
-  solutions of `frederick_05` and `_08` are new; `_08` has 6 cannons more for the player, so that its star "at most 7" holds.
-- **Pieces added in the second half** (the computer players hit harder): more for the player at Chaeronea, Issus, Gaugamela, the pirates,
-  Bibracte, Thapsus, Alesia (German riders), Lorraine, the Saint-Gond marshes, the last offensive of 1918, the race for Tunis, the Tunis
-  pocket, Salerno, `varga_04` and `_06`; the numbers are in the rows of the steps. New model solutions where the old plan no longer worked.
-- **Waterloo** (`napoleon_10`): the player's army is as it was before the rebuild; Ney goes up to La Haye Sainte but leaves it to the player; the model solution is new and takes 50 of the 60 rounds.
-- **Night Raid** (`varga_01b`): one drone boat less in each wave (4 and 3), the commander starts two fields further from the western shore, the radar tower is on level 2. The raiding party now runs past the troops at the commander.
-- **Port Ambry** (`varga_10`): no piece changed; the coast defence no longer steps out of its places.
-- **The Night Before** (`ike_09`): no piece changed; the troops from the sea stay at the towers once they are there.
-- **Torch** (`ike_01`): no piece changed; the model solution is new.
-- **The Decision (`ike_08`):** the player has 4 destroyers more, and the model solution is new: the fleet draws up in the lane and meets the boats as one.
-- **Sicily (`ike_05`):** the paratroopers who come down on the home airfield make for the headquarters and no longer for whatever stands nearest: who leaves the
-  commander alone at home loses. The model solution is new: draw up on the beach between the two columns, then straight for the harbour.
-- **Out of the Forest** (`foch_09`): the spearhead now fights the allied corps instead of stopping before it; two more guards at the airfield.
 - **Allies who fall before the player arrives** (known, not new): at the Somme (`foch_06`) the British and at Port Ambry (`varga_10`) the coast defence are all
   dead by about round 20 when the model solution plays, and it arrives later. Before the rebuild it was the same (8e4f6945: by round 18 and round 21). Only the
   texts are corrected, they name the place and no longer the men; the pieces stay as they are.
+- **Diplomacy window held sideways** (UX expert, seen with #907, not new): at 800×330 the list of countries is barely visible, already at text
+  size 1.0 (of a country's card only the head shows). Proposed: below 500 dp of height the search field scrolls with the list and only title and tabs
+  stay. A task of its own; ask the UX expert again with pictures before building it.
+- Places where missions of today differ from history (invented landings, commanders who can die although they got away, and so on) are listed at the end of
+  [`history_of_missions.md`](analysis/history_of_missions.md). The rebuild leaves them as they are; whether to change them is the owner's choice.
+
+### Decisions
+
+- The state before the rebuild is commit `8e4f6945` on `main`, not a tag: the sessions may not push tags (D-46).
+- "Full" now keeps the chosen level after a load and after a change of the difficulty for all enemies; before, it fell back to the default without a word (2c).
+- **A star for few losses may ask for more losses** where no test player earns it any more, after up to 6 more units or a new plan were tried (D-57).
+- **A free unit strikes the next target** when it cannot get at the best (D-56); **a ship under an order** does not make for what it cannot harm (D-58).
+- **Old saves of a rebuilt mission** no longer load: "This mission was rebuilt, so this save no longer loads. Start it again." (D-18).
+- Every other decision, each with its reason, is a row of section 9 of the concept.
