@@ -7,6 +7,7 @@ import '../../l10n/engine_sentences.dart';
 import 'diplomacy_forecast.dart';
 import 'hud_style.dart';
 import '../../l10n/engine_texts.dart';
+import '../../services/computer_players.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the helpers below are also used without a widget, e.g. in tests).
@@ -282,7 +283,7 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
       return Text(context.t('diplomacyDetails:peopleOwn'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5));
     }
     final children = <Widget>[];
-    final memory = ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory;
+    final memory = ref.read(computerPlayersProvider).memoryOf(state, other);
     final o = DiplomacyOpinion.of(state, other, me, memory: memory);
     children.add(Padding(
       key: ValueKey('opinion-$other'),

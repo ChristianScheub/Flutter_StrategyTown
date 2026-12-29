@@ -19,6 +19,7 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_labels.dart';
 import '../../l10n/engine_sentences.dart';
 import '../../l10n/player_names.dart';
+import '../../services/computer_players.dart';
 
 /// The three tabs of the diplomacy window.
 enum DiplomacyTab { offers, countries, world }
@@ -189,7 +190,7 @@ class Diplomacy3D extends ConsumerStatefulWidget {
   static WarOutlook warOutlook(WidgetRef ref, GameState state, String me, String other) => WarOutlook.of(state, me, other,
       memoryOf: (id) => state.playerManager.isHumanPlayer(id)
           ? DiplomacyMemory.all
-          : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory);
+          : ref.read(computerPlayersProvider).memoryOf(state, id));
 
   /// The consequences of a war (a4): reputation, what a missing
   /// reason costs, and what the others will think. Numbers from [WarOutlook],

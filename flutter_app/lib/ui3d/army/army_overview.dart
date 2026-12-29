@@ -478,10 +478,10 @@ class ArmyOverview {
       final (focus, type) = _focus(c);
       var mine = 0.0, theirs = 0.0;
       for (final u in c) {
-        mine += AiView.strengthOf(u);
+        mine += UnitStrength.strengthOf(u);
       }
       for (final e in enemies) {
-        if (stacks.contains(e.position)) theirs += AiView.strengthOf(e);
+        if (stacks.contains(e.position)) theirs += UnitStrength.strengthOf(e);
       }
       final towers = DefenseView.enemyTowers(state, state.currentPlayerId)
           .where((t) => tiles.any((p) => t.$1.position.manhattanDistance(p) <= t.$2.range && !t.$2.airOnly))

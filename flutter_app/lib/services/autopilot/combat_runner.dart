@@ -9,6 +9,9 @@ enum CombatStance { manual, defend, attack }
 /// Player choices persist with the save. Tactical memory belongs to one game
 /// and one player, just like the normal rule-based agent's memory.
 class CombatRunner extends ChangeNotifier {
+  /// Whether the autopilot can steer [unit] at all.
+  static bool canSteer(Unit unit) => CombatSession.supports(unit);
+
   CombatRunner({
     required this.read,
     required this.dispatch,

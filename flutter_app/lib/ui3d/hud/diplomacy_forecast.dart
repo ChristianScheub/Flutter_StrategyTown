@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
+import '../../services/computer_players.dart';
 
 /// What an AI player would answer to an offer, as the diplomacy window shows
 /// it before the offer is made: "Pact: likely yes · they want calm borders".
@@ -48,17 +49,12 @@ class OfferForecast {
   static OfferForecast? _compute(WidgetRef ref, GameState state, String me, String other, ProposalKind kind,
       DealTerms? terms) {
     if (state.playerManager.isHumanPlayer(other)) return null;
-    final notifier = ref.read(gameStateProvider.notifier);
-    final profile = notifier.aiProfileOf(other);
-    // The AI's own memory holds the dials of its current plan; an AI wrapped
-    // for its moods (or a network) is not listed, so its plan is not known.
-    final memory = notifier.ruleAgents[other]?.memory;
-    if (profile.neural) return OfferForecast(null, tr('diplomacyForecastText:planNotKnown'));
-    if (profile.doctrines && memory == null) {
-      // The plan comes from what the computer player remembers: it has none before its first round.
-      return OfferForecast(null, tr('diplomacyForecastText:planNotKnownYet'));
+    final told = ref.read(computerPlayersProvider).forecast(state, other, me, kind, terms: terms);
+    final p = told.answer;
+    if (p == null) {
+      return OfferForecast(null,
+          tr(told.network ? 'diplomacyForecastText:planNotKnown' : 'diplomacyForecastText:planNotKnownYet'));
     }
-    final p = DiplomacyModule.prognosis(state, other, me, kind, profile: profile, memory: memory, terms: terms);
     return OfferForecast(p.yes, p.why, p);
   }
 
@@ -71,13 +67,11 @@ class OfferForecast {
     final now = of(ref, state, me, other, kind, terms: terms);
     final answer = now?.answer;
     if (answer == null || answer.yes) return const [];
-    final notifier = ref.read(gameStateProvider.notifier);
-    final profile = notifier.aiProfileOf(other);
-    final memory = notifier.ruleAgents[other]?.memory;
+    final computers = ref.read(computerPlayersProvider);
     final out = <ForecastHelp>[];
     for (final wait in const [1, 2, 3, 4, 6, 8, 12, 16, 24, 32]) {
-      final later = DiplomacyModule.prognosis(state.copyWith(turn: state.turn + wait), other, me, kind,
-          profile: profile, memory: memory, terms: terms);
+      // [answer] was told, so the same question a few rounds on has an answer too.
+      final later = computers.forecast(state.copyWith(turn: state.turn + wait), other, me, kind, terms: terms).answer!;
       if (later.yes) {
         out.add(ForecastHelp(tr('diplomacyForecastText:waitRounds', count: wait, args: {'count': wait}), later.sum - answer.sum, true,
             tr('diplomacyForecastText:sameCalculation', count: wait, args: {'count': wait})));
@@ -107,9 +101,8 @@ class OfferForecast {
   /// What a computer player says in answer, in its own voice (display only).
   static String? voice(WidgetRef ref, GameState state, String ai, SayOccasion occasion) {
     if (state.playerManager.isHumanPlayer(ai)) return null;
-    final doctrine = ref.read(gameStateProvider.notifier).ruleAgents[ai]?.memory.doctrine;
-    return sentence(DiplomacyTexts.sayRef(doctrine, occasion, state.turn, ai),
-        DiplomacyTexts.say(doctrine, occasion, state.turn, ai));
+    final line = ref.read(computerPlayersProvider).say(state, ai, occasion);
+    return sentence(line.ref, line.text);
   }
 
   /// "likely yes", "likely no" or "unsure": the answer comes at the end of the

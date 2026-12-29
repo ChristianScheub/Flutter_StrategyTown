@@ -10,6 +10,7 @@ import 'diplomacy_3d.dart';
 import 'diplomacy_country_card.dart';
 import 'diplomacy_details.dart' show signed;
 import 'hud_style.dart';
+import '../../services/computer_players.dart';
 
 /// The "Countries" tab: every other player in a short row, grouped by where
 /// you stand with them, with a search. A tap unfolds one of them in place.
@@ -260,7 +261,7 @@ class _DiplomacyCountriesTabState extends ConsumerState<DiplomacyCountriesTab> {
         ? 0
         : DiplomacyRules.roundsLeft(state, me, id);
     final human = state.playerManager.isHumanPlayer(id);
-    final memory = human ? null : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory;
+    final memory = human ? null : ref.read(computerPlayersProvider).memoryOf(state, id);
     String? opinion;
     if (memory != null && !memory.isNone) {
       final o = DiplomacyOpinion.of(state, id, me, memory: memory);

@@ -145,6 +145,7 @@ import '../l10n/engine_texts.dart';
 import '../l10n/player_names.dart';
 import '../ui3d/hud/allies.dart';
 import '../ui3d/hud/arrival_news.dart';
+import '../services/computer_players.dart';
 
 part 'game_screen_army.dart';
 part 'game_screen_gather.dart';
@@ -623,11 +624,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     SaveGameService.exploredToSave = _explored;
     RecordingSave.textToSave = () => RecordingSession.chunks;
     SaveGameService.levelSummary = () {
-      final notifier = ref.read(gameStateProvider.notifier);
+      final computers = ref.read(computerPlayersProvider);
       final state = ref.read(gameStateProvider);
       final labels = {
         for (final id in state.playerManager.playerIds)
-          if (!state.isHumanPlayer(id)) notifier.aiProfileOf(id).level.label,
+          if (!state.isHumanPlayer(id)) computers.levelOf(state, id).label,
       };
       return labels.isEmpty ? '' : (labels.length == 1 ? labels.first : 'Mixed');
     };

@@ -387,6 +387,7 @@ const aiLayers = <String, Set<String>>{
     'scripted/scripted_agents',
   },
   'brains': {
+    'ai_insight', 'ai_forecast',
     'rule_based/rule_based_agent', 'combat_turn', 'erratic_agent', 'settler_pilot', 'turn_orchestrator',
     'neural/neural_agent', 'neural/observation', 'neural/legacy_techs', 'neural/mlp', 'neural/hard_weights',
   },
