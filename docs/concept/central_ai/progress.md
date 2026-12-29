@@ -44,6 +44,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 7, `alexander_03` and `caesar_10` with and without D-56: model solutions only; Alesia's German riders all start on their ground (B) | f030a62f6 | game-scenarios (all, both states), architecture green | coordinator: no open point for Alexander, Caesar, Eisenhower part 1, Foch, `varga_02` to `_09`; open: `ike_01`, `_05`, `_08`, `_09`, `varga_01b`, `_10` (other sessions) |
 | 2026-12-29 | 7, Varga, first part: `varga_02` to `_09` directed; pieces: `_04` +2 destroyers, `_06` +1 marines; `_01b`, `_10` open; no test changed (B) | 228e44f1c | game-scenarios (all), architecture green. Model solutions 3 stars; idle never wins | open |
 | 2026-12-29 | 7, Eisenhower, first part: `ike_02`, `_03`, `_04`, `_06`, `_07`, `_10` directed; pieces: `_02` +2 tanks, `_04` +4 tanks, `_06` +3 motorised infantry, +3 anti-tank guns; `_01`, `_05`, `_08`, `_09` open; no test changed (B) | 901a7836a | game-scenarios (all), architecture green. Model solutions 3 stars; idle never wins | open |
 | 2026-12-29 | 7, Nancy (`foch_02`) directed: the column follows its orders, the storm and the horse come for the city; the player has 2 howitzers more; model solution as before; no test changed | (this commit) | game-scenarios, architecture green; determinism differs in `missions` for `foch_02` only. Model solution 3 stars, round 40, 7 losses (before: round 43, 7); the ten plays without a plan and idle never win | open |
