@@ -28,7 +28,7 @@ base class MilitaryModule extends AiModule {
   /// or when it can be had anyway.
   late final Engagement _engagement = Engagement(s, plan.profile, mayBreak: _judge.mayBreak);
 
-  late final BreakJudge _judge = BreakJudge(t);
+  late final BreakJudge _judge = BreakJudge(_view, plan.profile);
 
   bool _canBreak(Building tower) => _judge.canBreak(tower);
 
@@ -936,7 +936,9 @@ base class MilitaryModule extends AiModule {
   (Building?, List<Building>) _targets = (null, const []);
 
   /// The strike of a soldier that fights outside [run] (see [landedStrike]).
-  void strike(String id, Position goal) => landedStrike(t, id, goal,
+  void strike(String id, Position goal) => landedStrike(s, id, goal,
+      view: _view,
+      profile: plan.profile,
       engage: (unit, units, buildings, scan) => _engage(unit, units, buildings, scan: scan));
 
   /// [_anyAt] for the campaign target, which every unit asks: kept for the last list, place and owner.

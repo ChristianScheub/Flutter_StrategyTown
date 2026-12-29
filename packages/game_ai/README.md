@@ -83,7 +83,8 @@ sequenceDiagram
   C-->>E: the turn is over
 ```
 
-The turn is one list in `RuleBasedAgent`: look, diplomacy, plan, then the modules in a fixed order. Each `Step` says
+The turn is one list in `RuleBasedAgent`: a decision an event asks for, look, diplomacy, leaving foreign land, the
+capital, the plan, then the modules in a fixed order. Each `Step` says
 what it needs of the `AiDirective` (economy, expansion, diplomacy) and when it runs (level, plan, events). The combat
 autopilot walks the same list with a directive that needs none of the three.
 
@@ -132,7 +133,7 @@ use lie in `test/support/`. Small worlds that tests of the engine use too are in
 engine that only play against the computer players stay in `game_core`.
 
 The job `architecture` (`tool/arch`) refuses: an import upwards between the folders, an import cycle, a file outside the
-folders, a new import between topics of `modules/` (the list only shrinks), a module used by `orders/`, an import of the
+folders, an import between topics of `modules/`, a module used by `orders/`, an import of the
 engine past `ai_support.dart`, a command or a state written past the session, a new static variable, a screen that
 imports this package.
 

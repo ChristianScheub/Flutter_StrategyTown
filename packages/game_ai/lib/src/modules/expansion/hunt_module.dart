@@ -1270,14 +1270,16 @@ base class HuntModule extends AiModule {
   /// Soldiers on the rival's land (off mine) fight their way to [goal].
   void _strike(AiView v, Position goal) {
     final land = mem.hunt.land;
-    final judge = BreakJudge(t);
+    final judge = BreakJudge(() => t.view, plan.profile);
     final engagement = Engagement(s, plan.profile, mayBreak: judge.mayBreak);
     for (final u in v.army) {
       if (u.isNaval || u.isAir || s.state.isEmbarked(u.id)) continue;
       if (land.contains(_key(u.position.x, u.position.y))) continue;
       if (u.position.manhattanDistance(goal) > 20) continue;
       t.drafted.add(u.id);
-      landedStrike(t, u.id, goal,
+      landedStrike(s, u.id, goal,
+          view: () => t.view,
+          profile: plan.profile,
           engage: (unit, units, buildings, scan) => engagement.strike(unit, units, buildings, scan: scan) == Struck.hit);
     }
   }

@@ -2,14 +2,16 @@ import 'package:game_core/ai_support.dart';
 
 import '../dials/ai_levels.dart';
 import '../dials/ai_profile.dart';
-import '../session/turn_context.dart';
+import '../perception/ai_view.dart';
 
 /// Which towers and cities are worth hitting for a soldier of the computer player: the army's strength for a tower, and a
 /// city that costs nothing to hit. Each answer is kept until [forget].
 final class BreakJudge {
-  BreakJudge(this.turn);
+  /// [view] is asked anew each time: the army moves while it strikes. [profile] are the dials of the level.
+  BreakJudge(this.view, this.profile);
 
-  final TurnContext turn;
+  final AiView Function() view;
+  final AiProfile profile;
 
   final Map<String, bool> _breakable = {}, _anyway = {};
 
@@ -19,7 +21,7 @@ final class BreakJudge {
     _anyway.clear();
   }
 
-  bool canBreak(Building tower) => _breakable[tower.id] ??= turn.view.canBreak(tower);
+  bool canBreak(Building tower) => _breakable[tower.id] ??= view().canBreak(tower);
 
   /// A city centre does not shoot: with no tower covering it, the units that
   /// reach it lose nothing, so a player that plays to win hits it however many
@@ -27,8 +29,8 @@ final class BreakJudge {
   bool takenAnyway(Building b) => _anyway[b.id] ??= _takenAnyway(b);
 
   bool _takenAnyway(Building b) {
-    if (b.type != BuildingType.cityCenter || !turn.plan.profile.has(AiLevels.playsToWin) || !AiExperiment.on('openCity')) return false;
-    final v = turn.view;
+    if (b.type != BuildingType.cityCenter || !profile.has(AiLevels.playsToWin) || !AiExperiment.on('openCity')) return false;
+    final v = view();
     return !v.inTowerRange(b.position) && v.roundsToBreach(b) != null;
   }
 
