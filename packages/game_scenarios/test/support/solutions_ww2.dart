@@ -182,7 +182,8 @@ void together(Bot bot, List<String> ids, Set<String> sides, Position post, {bool
   }
 }
 
-/// Mission 8 with the order given in round [order]: until then the fleet hunts the submarines that lie in wait.
+/// Mission 8 with the order given in round [order]: the fleet draws up in the lane and meets the boats as one, the
+/// destroyers in front of the submarines. The last boat is left to them, and the big ships go for the fortress.
 void Function(Bot bot) decide(int order) => (bot) {
       final commander = bot.mine(UnitType.commander).firstOrNull;
       if (stageOf(bot) == 'order' && commander != null) {
@@ -191,16 +192,15 @@ void Function(Bot bot) decide(int order) => (bot) {
       final boats = foes(bot, {'boats'});
       final waveIsHere = bot.state.scenario!.objectives!.fired.any((t) => t.endsWith('Boats'));
       if (!waveIsHere || boats.length > 1) {
-        // Against the small wave the fleet sails out to where its fighters still reach; the great one it awaits by the harbour.
-        together(bot, ships(bot), {'boats'}, !waveIsHere ? (order < 12 ? at(8, 15) : at(10, 6)) : at(order < 12 ? 20 : 9, 12), frail: {UnitType.scoutBoat});
         sortie(bot, boats, at(6, 5));
+        together(bot, ships(bot), {'boats'}, at(12, 12), frail: {UnitType.scoutBoat});
         return;
       }
-      // Then the big ships go for the fortress, and the destroyers stay out of its reach.
-      sortie(bot, foes(bot, {'battery'}), at(6, 5));
-      final big = [for (final id in ships(bot)) if (const {UnitType.warship, UnitType.galleon}.contains(bot.unit(id)!.type)) id];
-      hunt(bot, big, [at(33, 12)]);
-      together(bot, [for (final id in ships(bot)) if (!big.contains(id)) id], {'boats'}, at(20, 12), frail: {UnitType.destroyer, UnitType.scoutBoat});
+      sortie(bot, boats.isEmpty ? foes(bot, {'battery'}) : boats, at(6, 5));
+      const big = {UnitType.warship, UnitType.galleon};
+      together(bot, [for (final id in ships(bot)) if (!big.contains(bot.unit(id)!.type)) id], {'boats'}, boats.firstOrNull ?? at(20, 12),
+          bold: boats.isNotEmpty, frail: {UnitType.scoutBoat});
+      hunt(bot, [for (final id in ships(bot)) if (big.contains(bot.unit(id)!.type)) id], [at(33, 12)]);
     };
 
 /// Mission 9: all sixteen board at the airfield and jump in the same round, eight at each tower, take it together and
