@@ -2226,9 +2226,9 @@ committed) turns every `scripted(...)` side into `directed(...)`, `quietRounds: 
 - No agent error in any game; two runs give the same files (but for the time column).
 - A game saved and loaded in the middle gives the same directives: 2,054 loads in all 300 games, no difference.
 - Time of one turn of one side, on one machine: 0.47 ms with the script AI, 0.69 ms directed (longest 77 and 67 ms).
-- Fog missions, the full view for the first time: model solution with the same stars in `hannibal_08`; fewer in `alexander_05` (2 of 3), `varga_03`,
-  `_05`, `_06`, `_08` as `_03`–`_06` (2); lost in `foch_05`, `ike_09`, `varga_01b`, `_04`. With `guard` standing: `alexander_05`, `foch_05` and
-  `varga_08` keep 3 stars.
+- The ten fog missions, the full view for the first time, model solution with `guard` free: same stars in `hannibal_08` and `varga_08`; 2 of 3 in
+  `alexander_05`, `varga_03`, `_05`, `_06`; lost in `foch_05`, `ike_09`, `varga_01b`, `_04`. With `guard` standing, `alexander_05` and `foch_05` keep
+  3 stars too.
 - The idle player wins only in `foundations_03` (round 17), as in the first trial: it needs an order.
 - A free side without a city on Medium does not attack of its own accord before round 25 (6.3). In 9 missions the model solution ends before that
   round with an enemy side that never moved or struck (script AI: 7). In 60 rounds against the idle player, 54 missions have a side that never does
