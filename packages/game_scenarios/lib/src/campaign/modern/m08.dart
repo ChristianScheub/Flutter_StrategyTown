@@ -32,13 +32,15 @@ final rescue = mission(
       Piece.unit(UnitType.stealthBomber, 8, 14), Piece.unit(UnitType.stealthBomber, 8, 15), Piece.unit(UnitType.stealthBomber, 7, 14),
       for (final y in const [11, 13, 16]) Piece.unit(UnitType.transportHelicopter, 9, y),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
-    scripted('screen', 'Blocking force', SeatRole.guard, [
+    // Holds its place; whatever moves has an order.
+    directed('screen', 'Blocking force', [
       tower(_compound.$1, _compound.$2),
       for (final y in const [8, 14]) Piece.unit(UnitType.samLauncher, 27, y),
       for (final y in const [9, 13]) Piece.unit(UnitType.mobileFlak, 26, y),
       ...block(UnitType.motorizedInfantry, 25, 10, 4, wide: 1, tag: 'guards'),
-    ], modernTechs, enemyFood),
-    scripted('pursuit', 'Pursuit', SeatRole.assault, const [], modernTechs, enemyFood),
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Attacks as soon as it is there.
+    directed('pursuit', 'Pursuit', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['screen', 'pursuit']),
   objectives: Objectives(

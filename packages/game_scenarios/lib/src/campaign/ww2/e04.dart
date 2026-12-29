@@ -26,16 +26,21 @@ final tunisPocket = mission(
       Piece.unit(UnitType.bomber, 21, 13), Piece.unit(UnitType.bomber, 19, 13),
       Piece.unit(UnitType.warship, 14, 23), Piece.unit(UnitType.warship, 17, 23), Piece.unit(UnitType.warship, 20, 23),
       Piece.unit(UnitType.destroyer, 9, 23), Piece.unit(UnitType.destroyer, 11, 23),
+      // The enemy hits harder than it used to: more men for the player.
+      for (final (x, y) in const [(12, 7), (13, 7), (12, 8), (12, 9)]) Piece.unit(UnitType.tank, x, y, tag: 'army'),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 13000)),
-    scripted('hill', 'Hill garrison', SeatRole.guard, [
+    // Garrisons of the two forts.
+    directed('hill', 'Hill garrison', [
       for (final (x, y) in _hills) fortress(x, y),
       ...block(UnitType.soldierTroop, 29, 6, 9, wide: 3, tag: 'north'), ...block(UnitType.soldierTroop, 29, 17, 9, wide: 3, tag: 'south'),
       for (final y in const [5, 10]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'north'),
       for (final y in const [16, 21]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'south'),
       Piece.unit(UnitType.antiTankGun, 26, 9, tag: 'north'), Piece.unit(UnitType.antiTankGun, 26, 17, tag: 'south'),
-    ], ww2Techs, enemyFood),
-    scripted('reserve', 'Tunis reserve', SeatRole.assault, [house(33, 13)], ww2Techs, enemyFood),
-    scripted('ships', 'Evacuation ships', SeatRole.guard, const [], ww2Techs, enemyFood),
+    ], techs: ww2Techs, otherwise: const Stand()),
+    // The reserve attacks as soon as it is there.
+    directed('reserve', 'Tunis reserve', [house(33, 13)], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
+    // The ships only sail.
+    directed('ships', 'Evacuation ships', const [], techs: ww2Techs, otherwise: const Stand()),
   ],
   wars: warWith(['hill', 'reserve', 'ships']),
   objectives: Objectives(

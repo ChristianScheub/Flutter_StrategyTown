@@ -28,11 +28,16 @@ final salerno = mission(
       Piece.unit(UnitType.fighter, 9, 17), Piece.unit(UnitType.fighter, 9, 16), Piece.unit(UnitType.fighter, 8, 17),
       Piece.unit(UnitType.bomber, 10, 17), Piece.unit(UnitType.bomber, 9, 18),
       Piece.unit(UnitType.warship, 4, 8), Piece.unit(UnitType.warship, 4, 14), Piece.unit(UnitType.warship, 4, 20),
+      // The enemy hits harder than it used to: more men for the player.
+      for (final (x, y) in const [(9, 7), (10, 7), (9, 8)]) Piece.unit(UnitType.motorizedInfantry, x, y, tag: 'army'),
+      for (final (x, y) in const [(14, 7), (14, 11), (14, 12)]) Piece.unit(UnitType.antiTankGun, x, y, tag: 'army'),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 15000)),
-    scripted('italians', 'Italian hill guard', SeatRole.guard, [
+    // The hill guard holds its hill.
+    directed('italians', 'Italian hill guard', [
       house(19, 13), ...block(UnitType.soldierTroop, 17, 12, 8, wide: 2, tag: 'hill'), ...block(UnitType.machineGunTeam, 17, 17, 2, wide: 2, tag: 'hill'),
-    ], ww2Techs, enemyFood),
-    scripted('panzer', 'Panzer corps', SeatRole.assault, const [], ww2Techs, enemyFood),
+    ], techs: ww2Techs, otherwise: const Stand(), near: 2),
+    // Every thrust attacks as soon as it is there; the second waits by its order.
+    directed('panzer', 'Panzer corps', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'italians']), War([you, 'panzer'])],
   objectives: Objectives(

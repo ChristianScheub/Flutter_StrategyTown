@@ -29,8 +29,10 @@ final kasserine = mission(
       ...army(UnitType.howitzer, 23, 16, 2, wide: 2),
       ...army(UnitType.selfPropelledGun, 24, 18, 1),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
-    scripted('british', 'British reinforcements', SeatRole.assault, const [], ww2Techs, enemyFood),
-    scripted('africa', 'Panzer Army Africa', SeatRole.assault, const [], ww2Techs, enemyFood),
+    // The reinforcements attack as soon as they are there.
+    directed('british', 'British reinforcements', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
+    // The army advances as soon as it is there.
+    directed('africa', 'Panzer Army Africa', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'africa']), War(['british', 'africa'])],
   alliances: const [Alliance([you, 'british'])],
