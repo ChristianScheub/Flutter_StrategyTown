@@ -67,6 +67,7 @@ class MilitaryModule {
     _anyway.clear();
     _gathered.clear();
     _stack.clear();
+    _lookoutsStrike();
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
@@ -106,6 +107,17 @@ class MilitaryModule {
         for (final id in ids) {
           _hold(id);
         }
+    }
+  }
+
+  /// With fog of war the army leaves the lookouts be. An enemy beside one is struck from its post, which it does not leave.
+  void _lookoutsStrike() {
+    if (!AiExperiment.onFor('lookoutStrike', s.playerId)) return;
+    for (final id in mem.pickets.values) {
+      final unit = _unit(id);
+      if (unit == null || (unit.type == UnitType.gasArtillery && !plan.profile.arsenal.usesGas)) continue;
+      final best = _bestStrike(unit);
+      if (best != null) s.attack(id, best.position);
     }
   }
 
