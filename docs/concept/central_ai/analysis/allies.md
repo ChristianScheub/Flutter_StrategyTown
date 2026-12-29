@@ -24,6 +24,19 @@ The aim for every ally: it must neither win the battle for the player nor leave 
 - An ally that storms or advances wakes the quiet start of the enemy it comes near (`EnemyNear`): look at this where an
   ally starts close to the enemy.
 
+## Checked against the cookbook (`../ConceptCentralAi.md`, 6.10)
+
+The rules above fit it. What the pilots add for an ally:
+
+- The cookbook's field army that holds until it is hit and is then free does **not** serve an ally: a free ally may win the battle
+  for the player. A `sally` for an ally needs `fromStart: true`, or the group goes free after the quiet start.
+- The leashes below are to be measured against plain `Stand`, not taken over: at The Persian Gates a leash cost a star. There it was
+  the enemy's; for an ally, watch that it does not do the player's work.
+- Central target choice hits harder than the script, allies included. A mission may get too easy while its table looks fine: run
+  the whole suite of `packages/game_scenarios` after it, not only the report.
+- An ally that arrives and is to attack: `quietRounds: 0, otherwise: const Assault()`, as for every arrival.
+- None of the 44 ally sides has a ship, an aircraft or a missile, so the checks for those (`order_checks.dart`) do not bear on them.
+
 In the table: **Stand** / **Assault** is the `otherwise` of the brief; "as today" means the listed orders, unchanged.
 
 ## Allies
