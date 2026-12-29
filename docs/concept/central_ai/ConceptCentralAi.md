@@ -451,7 +451,7 @@ The starting point of every conversion. It gives a playable mission without any 
 | `SeatRole.assault` | `otherwise: Assault()`: the quiet start, then it storms. A side that has to storm at once: `quietRounds: 0` | 79 |
 | `Order(..., Hold / Advance / Flee / Protect / Assault)` | unchanged; `Hold` may now step inside its area to strike | 237 orders |
 | Trigger without effect + `when: Fired(...)` / `Not(Fired(...))` | `until:` on the first order; the trigger goes when nothing else names it | 105 triggers |
-| `sally(...)` | stays as it is (`Assault` while struck and the player is near, else `Hold`); `Hold(post, leash: n)` is the shorter form once the pilot (Prague) has shown that it plays as well | helper goes at the end |
+| `sally(...)` | stays, with a plain `Hold(post)` after it for the time before the group is struck (on a directed side a group without an order would go free). `Hold(post, leash: n)` does **not** replace it: the pilot (Prague) showed that a body under a leash lets itself be shot from afar (cannons four tiles off: the wing loses 7 of 15 and takes 2 of 5 guns; with `sally` 3 and 5) | helper stays, revisit at stage 8 |
 | `Rout`, `ChangeSide`, spawns, goals, stars | unchanged | – |
 | Briefing, hints, notices | read against the new behaviour (6.4) | all |
 | `rival(...)`: played by the central AI already, with a city, economy and treaties (three sides in `foundations/m07.dart`, one in `m10.dart`) | stays as it is: a free computer player, no directed side | 4 |
