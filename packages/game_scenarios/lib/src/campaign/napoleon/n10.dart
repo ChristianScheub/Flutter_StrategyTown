@@ -26,9 +26,8 @@ final napoleonWaterloo = mission(
       house(3, 16), house(3, 17), Piece.building(BuildingType.mill, 45, 17),
       unit(UnitType.commander, 14, 16, 'emperor'),
       ...block(UnitType.musketeer, 20, 6, 10, width: 2, tag: 'army'), ...block(UnitType.musketeer, 20, 13, 10, width: 2, tag: 'army'),
-      ...block(UnitType.musketeer, 18, 22, 8, width: 2, tag: 'army'), ...block(UnitType.dragoon, 17, 12, 14, tag: 'army'),
-      ...block(UnitType.cannon, 22, 12, 11, tag: 'army'), ...block(UnitType.rider, 16, 5, 6, tag: 'army'),
-      ...block(UnitType.musketeer, 15, 9, 11, width: 1, tag: 'army'),
+      ...block(UnitType.musketeer, 18, 22, 8, width: 2, tag: 'army'), ...block(UnitType.dragoon, 17, 12, 10, tag: 'army'),
+      ...block(UnitType.cannon, 22, 12, 8, tag: 'army'), ...block(UnitType.rider, 16, 5, 4, tag: 'army'),
     ], techs: powderTechs, stock: stock(wood: 600, stone: 300, iron: 300, food: 10000)),
     directed('ney', 'Centre corps', [...block(UnitType.musketeer, 24, 17, 8, width: 2, tag: 'ney'), ...block(UnitType.dragoon, 26, 17, 4, tag: 'ney')]),
     directed('guard', 'Imperial Guard', [...block(UnitType.musketeer, 18, 16, 8, width: 2, tag: 'guard')]),
@@ -106,7 +105,8 @@ final napoleonWaterloo = mission(
       Trigger('ridgeStruck', GroupStruck({'ridge'}), []),
     ],
     orders: [
-      const Order('ney', Advance(Area(31, 16, 34, 19)), when: InStage('centre')),
+      // He goes up to the farm and stops before it: it is the player's to take.
+      const Order('ney', Advance(Area(27, 16, 30, 19)), when: InStage('centre')),
       const Order('guard', Advance(Area(35, 12, 37, 16)), when: InStage('home')),
       const Order('wellington', Assault(), groups: {'ridge'}, when: InStage('home')),
       ...sally('wellington', 'hougoumont', 'hougoumontStruck', post: const Area(29, 4, 30, 8), near: const Area(23, 1, 35, 13), fromStart: true),
