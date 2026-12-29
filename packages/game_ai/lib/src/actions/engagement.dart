@@ -64,7 +64,7 @@ final class Engagement {
   /// With it (an ordered unit) only a target counts that can be hit from a permitted tile, and a building in breach is
   /// struck by every unit that can, not left to a comrade, who may be under an order.
   Struck strike(Unit unit, List<Unit> units, List<Building> buildings,
-      {MapScan? scan, bool Function(Position)? mayStand}) {
+      {MapScan? scan, bool Function(Position)? mayStand, bool reachableOnly = false}) {
     final cap = unit.combatCapability;
     if (cap == null) return Struck.none;
     // Gas is only ever used against units (`CombatRules.attack`): a building picked for it would be refused.
@@ -81,9 +81,11 @@ final class Engagement {
     // An ordered unit: where it may stand is closed off like a tile in the reach of the enemy, and a target only takes the
     // lead with a tile to hit it from. The tile of the leader is kept.
     final danger = scan.danger;
-    final permitted = mayStand == null
-        ? null
-        : MapScan(scan.state, danger: (p) => !mayStand(p) || (danger != null && danger(p)));
+    final permitted = mayStand != null
+        ? MapScan(scan.state, danger: (p) => !mayStand(p) || (danger != null && danger(p)))
+        : reachableOnly
+            ? scan
+            : null;
     Position? bestStand;
     Position? standAt(Position target, MapScan from) => kites
         ? tac.standFor(unit, target, cap.attackRange, danger: from.danger)
@@ -196,7 +198,11 @@ final class Engagement {
     if (target == null) return Struck.none;
 
     final stand = permitted == null ? standAt(target, scan) : bestStand;
-    if (stand == null) return Struck.none;
+    if (stand == null) {
+      // A free unit whose best target cannot be reached takes the best one that can.
+      if (mayStand != null || !AiExperiment.onFor('nextTarget', session.playerId)) return Struck.none;
+      return strike(unit, units, buildings, scan: scan, reachableOnly: true);
+    }
     if (stand != unit.position && !session.move(unit.id, stand)) return Struck.none;
     return session.attack(unit.id, target) ? Struck.hit : Struck.refused;
   }
