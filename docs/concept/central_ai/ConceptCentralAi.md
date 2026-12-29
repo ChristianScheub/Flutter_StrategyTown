@@ -414,18 +414,20 @@ the strength of a mission side is written in its pieces. `_placedStart` gives th
 leave out `directed` ones. `scripted(...)` gives every side 99,999 food so that nobody starves; `directed(...)` keeps that only without an
 economy. A side with one gets its stocks from the mission, and a test refuses an economy on the default stock.
 
-What a mission looks like (the army of Prague, `frederick_06`; the second half is a sketch):
+What a mission looks like (`frederick_06`, shortened):
 
 ```dart
-// Today: a role, a trigger that only remembers, and a helper that turns it into two conditional orders.
+// Before: a role, a trigger that only remembers, and a helper that turns it into two conditional orders.
 scripted('army', 'Austrians', SeatRole.guard, [...]);
 Trigger('armyStruck', GroupStruck({'army'}), []);
 ...sally('army', 'army', 'armyStruck', post: const Area(28, 6, 31, 20));
 
-// With this concept: what the side wants. It holds until it is hit, then it also strikes up to 8 tiles outside.
-directed('army', 'Austrians', [...], style: 'turtle');
-Order('army', Hold(post), groups: {'army'}, id: 'stand', until: GroupStruck({'army'}));
-Order('army', Hold(post, leash: 8), groups: {'army'});
+// Now: it holds until it is hit, then the computer player decides for it, as in the free game.
+directed('army', 'Austrians', [...]);
+Order('army', Hold(post), groups: {'army'}, id: 'armyStands', until: GroupStruck({'army'}));
+
+// A body whose story promises a counter-charge (the wing: "After a few losses it charges") keeps sally.
+...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true);
 ```
 
 Which style fits which task (a guide for authors, no rule in the code):
@@ -451,7 +453,7 @@ The starting point of every conversion. It gives a playable mission without any 
 | `SeatRole.assault` | `otherwise: Assault()`: the quiet start, then it storms. A side that has to storm at once: `quietRounds: 0` | 79 |
 | `Order(..., Hold / Advance / Flee / Protect / Assault)` | unchanged; `Hold` may now step inside its area to strike | 237 orders |
 | Trigger without effect + `when: Fired(...)` / `Not(Fired(...))` | `until:` on the first order; the trigger goes when nothing else names it | 105 triggers |
-| `sally(...)` | stays as it is (`Assault` while struck and the player is near, else `Hold`); `Hold(post, leash: n)` is the shorter form once the pilot (Prague) has shown that it plays as well | helper goes at the end |
+| `sally(...)` | first try `Order(Hold(post), id: ..., until: GroupStruck(...))` and nothing after it: the body is free once hit (pilot Prague, army and reserve). Keep `sally(..., fromStart: true)` where the story promises a counter-charge or the model solution needs it (the wing of Prague: free, it does not come forward, and the model solution never wins). `Hold(post, leash: n)` is no replacement: a body under a leash lets itself be shot from afar (8 cannons four tiles off, leash 8: the army loses 14 of 22 and takes 2 of the guns; free once hit it loses 1 and takes all 8) | the helper stays, revisit at stage 8 |
 | `Rout`, `ChangeSide`, spawns, goals, stars | unchanged | – |
 | Briefing, hints, notices | read against the new behaviour (6.4) | all |
 | `rival(...)`: played by the central AI already, with a city, economy and treaties (three sides in `foundations/m07.dart`, one in `m10.dart`) | stays as it is: a free computer player, no directed side | 4 |
@@ -475,11 +477,12 @@ Nothing else is a new number. All other values are those of the central AI.
 
 ### 6.4 User interface and interaction
 
-No screen changes. The player sees the effect: enemies react. Texts of converted missions (briefing, hints) can change with the mission; such texts
+One screen change, in the diplomacy window (below). Else the player sees the effect: enemies react. Texts of converted missions (briefing, hints) can change with the mission; such texts
 and any change on a screen go to the UX expert first (`CLAUDE.md`). Several texts say what an enemy does ("Fabius will not fight, and his men hold
 the pass", "let them walk into your fire"). A model solution that wins does not prove that they are still true, so each converted mission is read
-against its own play, in both languages; the mission is adapted to the text rather than the text to the mission. One place needs a look during the
-pilot: the diplomacy window forecasts an answer for computer sides; a directed side never negotiates (Q-05).
+against its own play, in both languages; the mission is adapted to the text rather than the text to the mission. A side of a mission with a role
+never negotiates, so nothing can be offered to it (`DiplomacyRules.negotiates`, asked by `propose` and by the screens), and the
+diplomacy window says so instead of forecasting an answer (Q-05).
 
 ### 6.5 Computer players and AI behaviour
 
@@ -570,6 +573,88 @@ This is the subject of the whole concept. What changes for whom:
   place, because `Behaviour` is sealed.
 - **A new unit with a special way to fight:** `analysis/tactics` or `actions/engagement`. Free play, orders and autopilots get it together.
 - **A new kind of brain:** implement `PlayerAgent` in `agents/`. The engine does not change, and orders work at once (`DirectedTurn`).
+
+### 6.10 Cookbook for converting a mission
+
+What the three pilots taught. Start from here, not from the mission that happens to be next.
+
+#### The three pilots, before and after
+
+| Mission | Before | After | Model solution: stars, round, losses |
+|---|---|---|---|
+| `alexander_05` The Persian Gates | `gates`: `scripted(..., guard)` | `directed(..., otherwise: const Stand())` | 3, 20, 1 → 3, 20, 2 |
+| `frederick_06` Prague | four `guard` sides, `sally` for the three Austrian groups | wing: `sally(..., fromStart: true)`; army and reserve: `Hold` until hit, then free; Schwerin's orders unchanged; player +3 cannons, +4 musketeers; new model solution | 3, 19, 11 → 3, 22, 12 |
+| `foch_05` Vimy Ridge | `guard` line and battery, `assault` reserve | line and battery `otherwise: Stand()`; reserve `quietRounds: 0, otherwise: Assault()`; raid +4 dragoons, train +1 | 3, 32, 11 → 3, 32, 12 |
+
+In all three the idle player never wins, and no text changed.
+
+#### Patterns
+
+**Garrison** (behind a wall, in a tower, fort, ford or city): it stays and strikes what it reaches.
+
+```dart
+directed('gates', 'Persian defenders', [...], otherwise: const Stand()),
+```
+
+**Field army** (in the open): take the first of these that fits.
+
+1. **History does not make it wait:** no order. It has the quiet start and is free afterwards.
+2. **It stands until it is hit:** `Hold` until then, free afterwards. The computer player decides as in the free game.
+
+```dart
+Order('army', Hold(post), groups: {'army'}, id: 'armyStands', until: GroupStruck({'army'})),
+```
+
+3. **A text promises a counter-charge, the model solution needs it to come on, or the free group lets itself be shot:** `sally`.
+
+```dart
+Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), []),
+...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true),
+```
+
+`fromStart` belongs to every `sally` of a directed side: without it the group goes free after the quiet start. It is off for scripted sides, which would march to the post (`frederick_01` and `_10` play differently with it).
+
+4. **`Hold` with a leash** only as an exception: where a group must never leave its place and the player has no weapon that reaches past the leash.
+
+An ally of the player follows the same rules; what the pilots add for allies is in [`analysis/allies.md`](analysis/allies.md).
+
+**Ally who opens the battle:** orders from round 1 (`Advance` to where it has to be, `Protect` for the column round the commander). Ordered units fight with central target choice on the way.
+
+**Arrival that has to attack** (train, raid, anything announced, and anything before round 9):
+
+```dart
+directed('reserve', 'Reserve', [house(41, 3)], quietRounds: 0, otherwise: const Assault()),
+```
+
+**Early attack of a side on the map:** an order. A free side on Medium attacks by itself only from round 20 to 29 (6.3); before that it strikes what comes near.
+
+#### What the measurements said
+
+| Question | Answer |
+|---|---|
+| Garrison: `Stand` or `Hold` with a leash? (`alexander_05`) | `Stand`. `Hold` over the area of the posts with a leash of 1 to 3, and `Hold` for the four at Persepolis, cost the model solution its third star. `Hold` exactly on the posts, leash 0, kept it but lost 4 fighters, the limit of the bonus star |
+| Field army: `Hold` with a leash instead of `sally`? (`frederick_06`, 8 cannons of the player firing from 4 tiles; fallen of the group, cannons lost) | No. `sally`: wing 6/15, 8/8; army 0/22, 8/8; reserve 2/14, 8/8. Leash 8: 9/15, 8/8; 14/22, 2/8; 13/14, 5/8 |
+| Field army: free once hit instead of `sally`? (same set-up) | Army yes: 1/22, 8/8. Reserve acceptably: 12/14, 5/8, it falls back first and then returns; the players of the report play the same. Wing no: 10/15, 8/8, and the model solution, which waits for the charge, never wins |
+| Schwerin | Fell with every side converted and the pieces unchanged: the reserve storms into his post. More pieces and another way to play, not another order, saved him |
+
+#### Numbers that worked
+
+Level Medium, no style, `quietRounds: 8` and `near: 5` untouched, no leash anywhere. To make a mission fair again: more pieces on the player's side (Prague +7 units in 34, about a fifth) or more attackers where a mission got too easy (Vimy +5).
+
+#### How to convert
+
+1. Table before: `dart run tool/mission_report.dart --missions <id> --out before.csv` (`. tool/sdk_env.sh` for Dart).
+2. All sides of the mission at once. Read `history_of_missions.md` and the texts.
+3. Table after and `compare`; then **the whole test suite of `game_scenarios`**, then `determinism_base_vs_head.sh`.
+4. Too hard or too easy: try variants with a small script in `test/` (`Bot`, the solutions, `support/sniper.dart`); a run takes seconds. Delete it afterwards.
+
+#### Mistakes to expect
+
+- **The table looks fine and the mission is too easy.** Central target choice let two plan-less plays of Vimy win; only `ww1_test` ("is not won by stupid play") saw it.
+- **A group without an order goes free** after the quiet start, also between two conditional orders (`sally` without `fromStart`).
+- **The enemy hits harder** than the script did: focused fire on the weakest. Count on more losses for the player.
+- **`until` makes a new trigger** (`until:<id>`); tests that name the old trigger change with it.
+- **Shot from afar without a reply.** A body under `Hold` cannot reach long guns. Check with `support/sniper.dart` where the player has them.
 
 ## 7. Visuals: mockups and screenshots
 
@@ -880,7 +965,7 @@ moves; none changes a move.
 | 1 Base and context | 25 modules, constructors in six orders, 11 copies of the search for a unit | `AiModule` with a `TurnContext` (session, memory, dials, directive, plan, view). Constructors only, the bodies stay | yes |
 | 2 One list of steps | a method of 170 lines asks 24 times "is this the combat autopilot?" | one list; each step says what it needs of the directive and when it runs. No second list for the autopilot: two lists drift apart | yes |
 | 3 Rules out of the agent | the guard over purchases, the upgrades with the surplus, the choice of the dials | `planning/` and a module | – |
-| 4 Knowledge between modules | 14 imports from topic to topic; 13 are constants or questions of one line | to `dials/`, `analysis/` or a part of the memory. Left is the hunt that makes a military module; it goes with stage 4 | – |
+| 4 Knowledge between modules | 14 imports from topic to topic; 13 are constants or questions of one line | to `dials/`, `analysis/` or a part of the memory. Left is the hunt that makes a military module: stage 4 took the strike out of it but not this import (the one exception in `tool/arch`); looked at again in stage 8 | – |
 | 5 What lives for one turn | `drafted` and `homeBusy` lie in the memory and are cleared every turn | in the `TurnContext` | – |
 | 6 Parts of the memory | one class with 101 fields | a part for the hunt (about 40 fields) and one for the planner (about 17); the others when they are touched | – |
 
@@ -1788,7 +1873,7 @@ All questions:
 | Q-02 | Which comes first: the package or the missions? | (a) missions, package after the pilot / (b) package first / (c) no package (A-01) | (b). For and against: end of section 16 | – | Answered by the owner: (b), D-26 |
 | Q-03 | "Near" when armies start close together | smaller `near` written in the mission / only when attacked | the first, one tile less than the start distance; tried out (6.3) | stage 6 | Answered by the trial, look again in the pilot |
 | Q-04 | Should a side that loses its last ordered goal (post taken) stay under its order? | yes / free it | yes: the mission says it with `until` if it wants more | stage 5 | Open |
-| Q-05 | What does the diplomacy window show for a directed side? | as today / "does not negotiate" | look in the pilot; a new text goes to the UX expert | stage 6 | Open |
+| Q-05 | What does the diplomacy window show for a side of a mission? | as today / "does not negotiate" | "does not negotiate": no forecast, no offer by any way, nothing about its opinion; war, leaving an alliance and the history stay (UX expert) | stage 6 | Answered |
 | Q-06 | Do blunt test players need to win as often as today (27 of 100)? | yes / fewer is fine | fewer is fine (17 in the trial): the model solution is the yardstick | stage 7 | Open |
 | Q-07 | Should the plan of the free units leave ordered units out when it weighs strength? | yes, for directed sides / as the autopilot does today | yes, by a list handed to the view that is empty in the free game; the autopilot stays as it is (C-01) | stage 5 | Open |
 | Q-08 | What do the sides do that only stand guard today, when their mission is converted? | (a) free after the quiet start / (b) free, but at most 3 tiles from their post / (c) on their post: they strike what they reach, but **do not step towards** an enemy one tile out of reach, as today | (a) as the rule, (c) where the story needs a garrison that stays or the mission becomes too hard. It follows what the owner said: enemies react as on the free map (D-02), harder missions are accepted, and more holding is the means to adapt them (D-28). Missions that need rework if *all* guards did the same: (a) 61, (b) 59, (c) 46. Whom a unit strikes, and how, is the same code in all of them | with the Go | Recommended; holds unless the owner objects |
@@ -1877,8 +1962,8 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port, 2e session | 2b levels and styles, then 2d inside of the AI; 3a screens last | **done** ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
 | 3 The move | 3b, 3c | all | – | **done** ([902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902)) |
 | 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | **done** ([903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903)) |
-| 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | built, in review ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
-| 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
+| 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | **done** ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
+| 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | **done** ([905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905)) |
 | 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | open |
 | 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
 | 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | open |
@@ -1981,7 +2066,9 @@ roughly fits" means:
 
 - Unit tests:
   - `OrderRules`: first match, groups, `when`, `until` before and after the latch (no AI needed).
-  - Over all missions: ids of orders are unique; no implied trigger holds in the first state; every `Fired` names an existing trigger.
+  - Over all missions: ids of orders are unique; no implied trigger holds in the first state; every `Fired` names an existing trigger;
+    a directed side has a level of its own and, with an economy, a stock of its own; no ship of it is told to go where there is no water, and no
+    missile of it is under an order. A directed mission saved in any round of its model solution and loaded tells every side the same.
   - Level changed in a running mission (D-37): it holds from the next turn on, and after loading. A directed side without a city plays a turn on the
     Adaptive AI without an error of the agent (errors are caught per player, so nobody would notice).
   - `SideStruck`, `EnemyNear`: own and foreign allies, stealth unit, damaged wall, own march into the enemy.

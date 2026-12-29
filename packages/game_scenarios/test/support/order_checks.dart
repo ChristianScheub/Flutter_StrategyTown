@@ -56,8 +56,60 @@ List<String> orderProblems(Scenario mission) {
     problems.add('"${trigger.id}" already holds in the first state'
         '${brief == null ? '' : ' (the nearest enemy is ${_nearestEnemy(state, side)} tiles away, near is ${brief.near})'}');
   }
+  for (final MapEntry(key: id, value: brief) in objectives.briefs.entries) {
+    problems.addAll(_unusable(mission, objectives, state, id, brief));
+  }
   return problems;
 }
+
+/// Orders of the directed side [side] that its units cannot carry out: a ship told to go where there is no water, and a
+/// missile (it waits in its silo and is fired by a free side only) that is under an order.
+Iterable<String> _unusable(Scenario mission, Objectives objectives, GameState state, String side, SideBrief brief) sync* {
+  final units = _unitsOf(mission, objectives, side);
+  final orders = [for (final o in objectives.orders) if (o.side == side) o];
+  bool names(Order o, String? tag) => o.groups == null || o.groups!.contains(tag);
+  bool water(Area a) => [
+        for (var x = a.left; x <= a.right; x++)
+          for (var y = a.top; y <= a.bottom; y++) state.map.isWater(x, y),
+      ].any((w) => w);
+  Area? goal(Behaviour b) => switch (b) { Hold(:final area) || Advance(:final area) || Flee(:final area) => area, _ => null };
+
+  for (final (type, tag) in units) {
+    final spec = UnitSpecs.of(type);
+    final mine = [for (final o in orders) if (names(o, tag)) o];
+    // What applies to the unit whatever happens ends the list: nothing after it, and not the brief, is reached.
+    final certain = mine.indexWhere((o) => o.when == null && o.until == null);
+    final reached = certain < 0 ? mine : mine.sublist(0, certain + 1);
+    final behaviours = [for (final o in reached) o.behaviour, if (certain < 0) brief.otherwise];
+    if (spec.domain == UnitDomain.water) {
+      for (final area in behaviours.map(goal).nonNulls) {
+        if (!water(area)) {
+          yield '"$side": a ${type.name} is sent to ${area.left},${area.top} to ${area.right},${area.bottom}, where is no water';
+        }
+      }
+    }
+    if (spec.expendable && behaviours.any((b) => b is! Free)) {
+      yield '"$side": a ${type.name} is under an order and would never be fired';
+    }
+  }
+}
+
+/// The kinds of units the side [side] ever has, each with its group: those placed and those a trigger brings.
+Set<(UnitType, String?)> _unitsOf(Scenario mission, Objectives objectives, String side) => {
+      for (final s in (mission.start as PlacedStart).sides)
+        if (s.seat.id == side)
+          for (final piece in s.pieces)
+            if (piece.unit case final type?) (type, piece.tag),
+      for (final trigger in objectives.allTriggers)
+        for (final effect in trigger.then)
+          if (effect is Brings && effect.side == side)
+            for (final (type, _, _) in effect.units)
+              (type, switch (effect) { Spawn(:final tag) => tag, SpawnAboard(:final boatTag) => boatTag, _ => null }),
+      for (final trigger in objectives.allTriggers)
+        for (final effect in trigger.then)
+          if (effect is SpawnAboard && effect.side == side)
+            for (final type in effect.cargo) (type, effect.tag),
+    };
 
 /// Every condition the mission writes down.
 Iterable<Condition> _conditions(Objectives mission) => [

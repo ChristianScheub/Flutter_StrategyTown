@@ -23,8 +23,9 @@ void main() {
   ridesWhenStruck('frederick_04', 'field', 'fieldStruck');
   ridesWhenStruck('frederick_05', 'saxons', 'saxonsStruck');
   ridesWhenStruck('frederick_06', 'wing', 'wingStruck', loss: 3);
-  ridesWhenStruck('frederick_06', 'army', 'armyStruck');
-  ridesWhenStruck('frederick_06', 'reserve', 'reserveStruck');
+  // Army and reserve of Prague are free once hit: the trigger is the end of their order to hold.
+  ridesWhenStruck('frederick_06', 'army', 'until:armyStands');
+  ridesWhenStruck('frederick_06', 'reserve', 'until:reserveStands');
   ridesWhenStruck('napoleon_03', 'charge2', 'struck2');
   ridesWhenStruck('napoleon_03', 'charge3', 'struck3');
   ridesWhenStruck('napoleon_05', 'russian', 'guardStruck');
@@ -70,19 +71,18 @@ void main() {
 
   test('a group that has sallied goes back to its post when nobody is near', () {
     final bot = Bot('frederick_06');
-    final ids = bot.state.scenario!.objectives!.tags['reserve']!.toSet();
-    final wounded = ids.first;
-    bot.state = bot.state.copyWith(units: [
-      for (final u in bot.state.units) u.id == wounded ? u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: u.maxHealth - 1)) : u,
-    ]);
+    final ids = bot.state.scenario!.objectives!.tags['wing']!.toSet();
+    // The wing sets off at its third loss.
+    final fallen = ids.take(3).toSet();
+    bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) if (!fallen.contains(u.id)) u]);
     // Pushed off their places, with the player's army far away.
     bot.state = bot.state.copyWith(units: [
       for (final u in bot.state.units)
         ids.contains(u.id) ? u.copyWith(position: Position(x: u.position.x + 3, y: u.position.y - 3)) : u,
     ]);
     bot.play((_) {}, rounds: 4);
-    expect(bot.state.scenario!.objectives!.fired, contains('reserveStruck'));
-    const post = Area(24, 23, 30, 24);
+    expect(bot.state.scenario!.objectives!.fired, contains('wingStruck'));
+    const post = Area(22, 5, 23, 16);
     final left = [for (final u in bot.state.units) if (ids.contains(u.id)) u];
     expect(left, isNotEmpty);
     expect(left.where((u) => !post.contains(u.position)), isEmpty);
