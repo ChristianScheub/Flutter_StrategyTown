@@ -81,8 +81,8 @@ final alesia = mission(
     ], techs: {...romanTechs, 'quarrying', 'masonry'}.difference({'writing', 'mathematics'}), stock: stock(wood: 900, stone: 900, iron: 500, food: 8000)),
     // The German riders wait until the alarm and fight with the player.
     directed('germans', 'German riders', [
-      for (final x in const [21, 22, 23, 24, 25, 26]) ...[unit(UnitType.rider, x, 2), unit(UnitType.rider, x, 3)],
-    ], quietRounds: 0, otherwise: const Hold(Area(21, 2, 26, 3), leash: 2)),
+      for (final x in const [24, 25, 26]) ...[unit(UnitType.rider, x, 1), unit(UnitType.rider, x, 2), unit(UnitType.rider, x, 3), unit(UnitType.rider, x, 4)],
+    ], quietRounds: 0, otherwise: const Hold(Area(24, 1, 26, 4), leash: 2)),
     // The town has its garrison; what comes out of it has an order.
     // (near: 4, as the player's ring stands that close to the town from the start.)
     directed('alesia', 'Vercingetorix', [
