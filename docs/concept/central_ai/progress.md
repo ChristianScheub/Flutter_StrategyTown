@@ -22,8 +22,10 @@ Updated with every step, and by each pull request before it is merged: what is d
 |---|---|---|---|---|
 | – | Stage 0, low levels | merged | #895 | |
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
+| – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
 | 2 | Untangling | in work | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | |
 | 3 | The move | – | | |
+| 3B | Architecture inside | – | | |
 | 4 | Orders | – | | |
 | 5 | Pilots | – | | |
 | 6 | Chapters, first half | – | | |
@@ -52,3 +54,6 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 What the owner gets to read at the end: decisions made for them, missions that stayed as they were, things to look at while playing.
 
 - The state before the rebuild is commit `8e4f6945` on `main`, not a tag: the sessions may not push tags (D-46).
+- Places where missions of today differ from history (invented landings, commanders who can die although they got away, and so on) are listed at the end of
+  [`history_of_missions.md`](analysis/history_of_missions.md). The rebuild leaves them as they are; whether to change them is the owner's choice.
+- "Full" now keeps the chosen level after a load and after a change of the difficulty for all enemies; before, it fell back to the default without a word (2c).

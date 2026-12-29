@@ -1862,6 +1862,10 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 - **History of missions (D-44).** The historian who researched the campaign (`../campaign_lives/research/`) is asked before a converted mission changes
   what happened: who attacks, holds or flees, when and where help comes, which troops stand there, and every text about it. Pure numbers and posts that
   leave the course of the battle alone need no question.
+  The historian's table ([`history_of_missions.md`](analysis/history_of_missions.md)) is the start of every conversion: who holds, attacks or comes later
+  in all 100 missions, what must stay true and which texts depend on it. Its rules: a side that held in history gets `Hold` for the whole mission, not
+  only for the quiet start; announced arrivals get `Assault` when they appear; an ally who opened the battle has an order from round 1; arrivals before
+  round 9 fall into the quiet start and need an order, or they stand where they appear.
 - **After the pilots** pull request 5 ends with a short cookbook in this document: the three missions before and after, and the patterns that worked
   (garrison, field army, ally, early attack). The reviewer signs it and the start of the chapters: it is the last cheap moment to turn a default round.
 - **A table for each chapter**, made by a tool from the three test players, before and after: stars, rounds and losses of the model solution, result of the
@@ -2204,3 +2208,4 @@ What the text above leaves open for a step, so that nobody has to guess.
 | 5d `directed(...)` | `Side directed(String id, String name, List<Piece> pieces, {String level = 'medium', String? style, int quietRounds = 8, int near = 5, Behaviour otherwise = const Free(), bool economy = false, Set<String> techs = const {}, Map<ResourceType, int>? stock})`; `SideBrief` holds `quietRounds`, `near`, `otherwise` and `economy` and is stored in `Objectives`. `techs` as in `scripted(...)`, `stock` as in `rival(...)`; without an economy and a stock the side gets 99,999 food, as `scripted(...)` gives it today. The implied triggers are made once, when the mission is registered |
 | 5d parity | Enemy beside me, one tile out of reach, walking past; two enemies, weak and strong; tower ahead; wall between us; wounded; outnumbered; siege unit; archer; ship against ship; ship against the coast; aircraft against a unit; unit with cargo; stealth unit; own building threatened; empty building to take; ally beside me; neutral beside me; mine ahead |
 | 6, 7 | Start from the cookbook at the end of pull request 5, not from the mission that happens to be next |
+| 5 to 7 | `history_of_missions.md` ends with a list of places where missions of today contradict history or their own text. A text that says something the side does not do (first group) is settled when that mission is converted: give the order that makes it true, or change the text with the UX expert and the historian. The other groups stay as they are and go on the owner's list |
