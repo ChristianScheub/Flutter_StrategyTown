@@ -105,8 +105,8 @@ final napoleonWaterloo = mission(
       Trigger('ridgeStruck', GroupStruck({'ridge'}), []),
     ],
     orders: [
-      // He goes up to the farm and stops before it: it is the player's to take.
-      const Order('ney', Advance(Area(27, 16, 30, 19)), when: InStage('centre')),
+      // He fights for the farm from its near side and does not walk into it: it is the player's to take.
+      const Order('ney', Hold(Area(30, 14, 31, 19)), when: InStage('centre')),
       const Order('guard', Advance(Area(35, 12, 37, 16)), when: InStage('home')),
       const Order('wellington', Assault(), groups: {'ridge'}, when: InStage('home')),
       ...sally('wellington', 'hougoumont', 'hougoumontStruck', post: const Area(29, 4, 30, 8), near: const Area(23, 1, 35, 13), fromStart: true),

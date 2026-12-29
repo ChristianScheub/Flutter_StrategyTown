@@ -44,7 +44,7 @@ final forest = mission(
     // The guard stays at the airfield but for its sortie.
     directed('field', 'Airfield guard', [
       Piece.building(BuildingType.airfield, _airfield.$1, _airfield.$2),
-      ...block(UnitType.soldierTroop, 34, 6, 8, wide: 2, tag: 'field'),
+      ...block(UnitType.soldierTroop, 34, 6, 10, wide: 2, tag: 'field'),
       ...block(UnitType.machineGunTeam, 38, 6, 3, wide: 1, tag: 'field'),
       Piece.unit(UnitType.howitzer, 38, 10, tag: 'field'), Piece.unit(UnitType.howitzer, 38, 11, tag: 'field'),
     ], techs: ww1Techs, otherwise: const Stand()),
@@ -82,7 +82,8 @@ final forest = mission(
       Order('field', const Assault(), when: gunsAlone('field', const Area(27, 1, 40, 26))),
       const Order('corps', Hold(Area(13, 21, 22, 26))),
       const Order('spear', Advance(_crossing), when: InStage('trapped')),
-      const Order('spear', Advance(Area(16, 19, 21, 24))),
+      // Right up to the allies: with ground from row 19 on it stops four tiles short, and both only look at each other.
+      const Order('spear', Advance(Area(16, 20, 21, 24))),
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,

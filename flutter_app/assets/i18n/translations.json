@@ -8578,7 +8578,7 @@
         },
         "when": "July 1943 · Sicily",
         "story": "In May the German and Italian troops in Africa surrendered. The Allied leaders had already chosen the next goal: Sicily, the large island off the tip of Italy. Taking it would make the Mediterranean safer for ships and put pressure on Italy. Italian and German troops defend it.",
-        "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the town.",
+        "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the town. Guard your commander against raiders.",
         "goal": {
           "beach": "Destroy the armoured counter-attack",
           "town": "Take the town",
@@ -18114,7 +18114,7 @@
         },
         "when": "Juli 1943 · Sizilien",
         "story": "Im Mai haben die deutschen und italienischen Truppen in Afrika kapituliert. Das nächste Ziel stand schon fest: Sizilien, die große Insel vor Italiens Stiefelspitze. Sie zu nehmen soll das Mittelmeer sicherer machen und Italien bedrängen. Italiener und Deutsche verteidigen sie.",
-        "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Stadt.",
+        "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Stadt. Schütze deinen Feldherrn vor Überfällen.",
         "goal": {
           "beach": "Zerschlage den Panzergegenstoß",
           "town": "Nimm die Stadt ein",
