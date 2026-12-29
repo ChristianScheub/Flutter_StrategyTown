@@ -55,7 +55,7 @@ void main() {
           compared++;
         }
         policy(bot);
-      }, rounds: m.objectives!.roundLimit!);
+      }, rounds: m.objectives!.roundLimit ?? 80);
       expect(compared, isPositive);
     });
   }
