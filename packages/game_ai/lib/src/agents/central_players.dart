@@ -162,7 +162,7 @@ class CentralPlayers implements ComputerPlayers {
               _agentDials[playerId] = dials;
               return _agentFactory(playerId, dials);
             });
-      DirectedTurn.play(agent, session, DirectiveReader.of(state, playerId));
+      DirectedTurn.play(agent, session, DirectiveReader.of(state, playerId), dials: dials);
     } finally {
       if (verbose) _log(session, _agents[playerId]);
     }

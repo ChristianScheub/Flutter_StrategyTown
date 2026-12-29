@@ -1,5 +1,5 @@
-// A side directed by its mission: the level at its seat without the head start, and said out loud while nothing plays
-// it.
+// A side directed by its mission: the level at its seat without the head start, played by the computer player with the
+// orders of the mission.
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
@@ -67,11 +67,11 @@ void main() {
     expect(loaded.scenario!.seats, {'ai_player_1': SeatRole.directed});
   });
 
-  test('until something can play it, its turn is an error that says so', () {
+  test('the computer player plays it: in the quiet start it stands and holds its fire', () {
     final state = _start(SeatRole.directed);
     final errors = ComputerRound.agentErrors;
     final after = CentralPlayers().runAiPlayers(state);
-    expect(ComputerRound.agentErrors, errors + 1);
-    expect(after.units, state.units);
+    expect(ComputerRound.agentErrors, errors);
+    expect(after.units.map((u) => (u.position, u.currentHealth)), state.units.map((u) => (u.position, u.currentHealth)));
   });
 }

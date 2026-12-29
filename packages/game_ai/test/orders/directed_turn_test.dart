@@ -97,15 +97,17 @@ void main() {
       final log = <String>[];
       final agent = _Told(log);
       DirectedTurn.play(agent, PlayerSession(GameState.initial(), 'ai_player_1'), AiDirective.free,
-          carryOut: (s, d) => log.add('orders'));
+          dials: AiDifficulty.medium.profile, carryOut: (s, d) => log.add('orders'));
       expect(log, ['play']);
       expect(agent.directive, same(AiDirective.free));
     });
 
     test('orders are carried out first, with routes remembered for them alone', () {
       final log = <String>[];
-      final state = _start();
+      final state = _start(brief: const SideBrief(economy: true));
+      // The side has an economy, so the player is asked after the orders.
       DirectedTurn.play(_Told(log), PlayerSession(state, _foe), DirectiveReader.of(state, _foe),
+          dials: AiDifficulty.medium.profile,
           carryOut: (s, d) => log.add('orders${PathFinder.memoize ? ' remembering' : ''}'));
       expect(log, ['orders remembering', 'play']);
       expect(PathFinder.memoize, isFalse);
@@ -117,21 +119,22 @@ void main() {
       final directive = DirectiveReader.of(state, _foe);
       final id = directive.orders.keys.single;
       DirectedTurn.play(_Told([]), session, directive,
+          dials: AiDifficulty.medium.profile,
           carryOut: (s, d) => expect(s.lock.isEmpty, isTrue, reason: 'the orders are still to be carried out'));
       expect(session.issue(MoveUnit(_foe, id, const Position(x: 11, y: 1))).error, ActionError.cannotAct);
 
       final other = PlayerSession(state, _foe);
-      DirectedTurn.play(_Told([]), other, AiDirective.combat(reserved: {id}, defendOnly: false));
+      DirectedTurn.play(_Told([]), other, AiDirective.combat(reserved: {id}, defendOnly: false),
+          dials: AiDifficulty.medium.profile);
       expect(other.issue(MoveUnit(_foe, id, const Position(x: 11, y: 1))).error, ActionError.cannotAct);
     });
 
-    test('until something can carry them out, orders are an error', () {
+    test('a side whose units all have orders and that does not build is not asked further', () {
       final log = <String>[];
       final state = _start();
-      expect(() => DirectedTurn.play(_Told(log), PlayerSession(state, _foe), DirectiveReader.of(state, _foe)),
-          throwsUnimplementedError);
-      expect(log, isEmpty);
-      expect(PathFinder.memoize, isFalse);
+      DirectedTurn.play(_Told(log), PlayerSession(state, _foe), DirectiveReader.of(state, _foe),
+          dials: AiDifficulty.medium.profile, carryOut: (s, d) => log.add('orders'));
+      expect(log, ['orders']);
     });
   });
 }
