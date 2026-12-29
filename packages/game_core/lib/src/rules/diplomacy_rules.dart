@@ -19,7 +19,7 @@ import 'territory_rules.dart';
 class DiplomacyRules {
   DiplomacyRules._();
 
-  /// Whether [player] ever answers an offer: a side a mission gives a role (scripted or directed) never does, neither as
+  /// Whether [player] ever answers an offer: a side a mission gives a role never does, neither as
   /// enemy nor as ally. The screens offer such a side nothing and show nothing about what it thinks of others.
   static bool negotiates(GameState state, String player) => !(state.scenario?.seats.containsKey(player) ?? false);
 

@@ -19,8 +19,8 @@ final class Piece {
   Position get position => Position(x: x, y: y);
 }
 
-/// One side of a mission: who plays it (see [Seat]; its id is also the faction id of the alliances and wars), how a
-/// scripted side behaves, and what it starts with.
+/// One side of a mission: who plays it (see [Seat]; its id is also the faction id of the alliances and wars), what the
+/// mission says about a computer side ([role], [brief]), and what it starts with.
 final class Side {
   const Side(this.seat, this.pieces, {this.role, this.brief, this.techs = const {}, this.stock})
       : assert((brief != null) == (role == SeatRole.directed), 'a directed side has a brief, no other side');

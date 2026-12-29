@@ -581,7 +581,7 @@ class GameState extends Equatable {
   /// first round ends the start units may not exist yet, so nobody is
   /// eliminated then.
   bool isEliminated(String playerId) {
-    // The scripted sides of a mission stay, with their buildings, also without units.
+    // The sides a mission gives a role stay, with their buildings, also without units.
     if (scenario?.seats.containsKey(playerId) ?? false) return false;
     if (turn < 2 || !playerManager.hasPlayer(playerId)) return false;
     // As a player knows the game: whoever is in, even out of sight.

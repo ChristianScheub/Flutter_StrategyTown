@@ -85,7 +85,7 @@ language model or any on-device machine-learning runtime other than the small tr
 | Level storage | `models/game/game_setup.dart`, `models/game/game_state.dart` (`aiLevels`) | `GameSetup.levels` are `AiDifficulty.name` strings; `GameState.aiLevels` (player id to level name) is saved and restored (`game_state_notifier.dart` sets the profiles on load). |
 | Setup screen | `flutter_app/lib/screens/start/rival_sheet.dart` | Per rival: level list (`LevelInfo.available`) and play style. |
 | Words of the AI | `agents/rule_based/diplomacy_texts.dart` | `DiplomacyTexts.say(doctrine, occasion, turn, speaker)`: five occasions (offerPeace, refuse, offerTrade, tribute, thanks), two sentences per doctrine and occasion, "display only: it changes no decision", picked by a hash so the same game says the same. Used by the app in `ui3d/hud/diplomacy_forecast.dart` (`OfferForecast.voice`, about lines 108 to 112) with translation keys `rivalLine:...`; the doctrine comes from `ruleAgents[ai]`, which holds only `RuleBasedAgent`s, so a `NeuralAgent` seat always speaks as "Strategist" (`TurnOrchestrator.allRuleLogic` includes the network players). |
-| When the AI plays | `services/game/turn_service.dart` | `nextTurn()` runs all AI players synchronously; a stepped variant gives each AI player its own step, pausing for the screen after about `slice` = 50 ms of work (`breath` is zero). The AI plays when the human ends the turn. Scripted scenario seats bypass the agent (`scriptedAgentFor` in `turn_orchestrator.dart`). |
+| When the AI plays | `services/game/turn_service.dart` | `nextTurn()` runs all AI players synchronously; a stepped variant gives each AI player its own step, pausing for the screen after about `slice` = 50 ms of work (`breath` is zero). The AI plays when the human ends the turn. The sides of a mission are played by the same agent, under orders (`CentralPlayers` in `game_ai`). |
 | Recordings | `commands/game_recorder.dart` (class comment, lines 22 to 31) | A recording holds the start and **every accepted command, the computer players' too** ("a recording holds everybody's moves"), plus a checksum per round. So a replay does not run the AI again. |
 | Platforms | `.github/workflows/`, `flutter_app/` | Web to GitHub Pages (`flutter build web --release`); Android APK and iOS IPA built in CI and attached to GitHub releases (tags `v*`); iOS deployment target 13.0; `minSdk = flutter.minSdkVersion`. `flutter_app` has only `android`, `ios` and `web` targets: **no desktop target exists**. A native-assets build hook already exists (`flutter_app/hook/build.dart`, used by `flutter_scene`). |
 | Android permissions and the store | `flutter_app/android/app/src/*/AndroidManifest.xml`, `docs/store/play-store.md` | **The release manifest has no `INTERNET` permission** (only the debug and profile manifests have it). The planned Play Store entry (an app bundle, `docs/store/play-store.md`) answers "collects no user data" on exactly that basis and says the answers hold only as long as that stays true. |
@@ -188,7 +188,7 @@ model can produce useful dials at all (section 17 says how to find out).
 | R-14 | A Dart tool plays AI-only games with a live model through the HTTP adapter, with the same strategist and mapper code as the app, and writes one **tape** per seed and seat (the target dials of every decision). A tape repeats that same game without a model; it is not used to compare the model in other positions. | MUST | D-15 |
 | R-15 | A developer switch (debug and profile builds only) can use an OpenAI-compatible HTTP server (Ollama, LM Studio, llama.cpp server) instead of the on-device runtime. | SHOULD | D-07, stage 3 |
 | R-16 | A new game, a restart, a load, a replay, a change of a seat's level and the elimination of a seat clear that seat's `externalKnobs` entry. The single entry for start, load and replay is `adoptGame`, which raises `gameGenerationProvider`; **a level change on the difficulty page does not raise it** (it calls `setAiDifficultyFor` or `setAiDifficulty`, which discard the agent), so that page tells the strategist directly: any pick there, for one seat or for all, removes the marker of the affected seats, clears their entries and drops a running request, also a pick of "Adaptive AI" (for which `aiLevels` stays `hard`). Elimination is noticed at round start (`isEliminated`). An answer asked in an earlier generation never lands in a later one. | MUST | K-17 |
-| R-17 | The option is not offered for scripted scenario seats, for the human's autopilot (`playSide`) or without the built-in network. | MUST | C-12, 6.6 |
+| R-17 | The option is not offered for the sides of a mission, for the human's autopilot (`playSide`) or without the built-in network. | MUST | C-12, 6.6 |
 | R-18 | Every new text is in `flutter_app/assets/i18n/translations.json` and shown with `context.t(...)`; every new screen or window is added to `pseudo_screens_test.dart` and `ui_texts_test.dart` stays green (`CLAUDE.md`); progress, "thinking" and the model page have accessibility labels; the licence text is readable before the download and offline after it. | SHOULD | N-07, C-13 |
 | R-19 | At most two LLM seats per game: with two chosen, the row for a third is greyed with a short text. | MUST | D-16 |
 
@@ -258,7 +258,7 @@ decision to ask. A seat is a normal Adaptive AI seat in the game (`aiLevels` say
 kept by the app (D-10). The engine therefore needs no new level and a save without the app's marker is still a valid game.
 Precondition (C-12): the built-in network exists (`hardIsTrained`, true today). Without it `hard` is not available
 (`AiDifficulty.available`), a loaded seat would silently get the game's default profile, and the option is hidden. The seat is
-never a scripted scenario seat and never the human's autopilot side (`playSide`); with the autopilot in its quick "full" mode the
+never a side of a mission and never the human's autopilot side (`playSide`); with the autopilot in its quick "full" mode the
 human ends turns so fast that answers rarely arrive, which is accepted.
 
 **When it asks.** At the start of each round (when the human's turn begins), for every LLM seat that is due, the strategist asks
@@ -465,7 +465,7 @@ answers by `DealPolicy`) is unchanged; only the dials move every few rounds. Con
 | Player or city names with odd text | Sanitised before the prompt (K-10); the answer is clamped anyway. |
 | Memory pressure | The runtime unloads; the next decision reloads (slower); on repeated failure the seat falls back. |
 | Model file replaced by a newer one | The manifest pins the hash per model id; a new file is a new id (K-13). |
-| Scenario games with scripted seats | Scripted seats bypass the agent (`scriptedAgentFor`): the option is not offered for them (R-17). |
+| Missions with directed sides | Their orders decide how they play: the option is not offered for them (R-17). |
 | The human's autopilot (`playSide`) | Never an LLM seat (R-17). |
 | The player changes the level of the seat on the difficulty page, or of all rivals | The marker of the affected seats is removed, their entries cleared, a running request dropped; the seat plays the level that was picked (R-16). Mind cannot be picked mid-game. |
 | A third LLM seat | Not offered (R-19). |
@@ -1361,7 +1361,7 @@ with a marker play as the Adaptive AI; the downloaded file is deleted from the m
   texts in `translations.json`, `pseudo_screens_test.dart` for each new screen and `ui_texts_test.dart` (R-18, `CLAUDE.md`), and
   `tool/check.sh` before every push; the `externalKnobs` lifecycle (new game,
   load, elimination, generation check, a level change on the difficulty page including "Adaptive AI", attaching a seat); R-11 (no request while in the background), R-12 (the test button), N-04 (idle unload with a
-  fake clock), N-05 (the memory gate), R-17 (the option is absent for scripted seats and without the network).
+  fake clock), N-05 (the memory gate), R-17 (the option is absent for the sides of a mission and without the network).
 - **Determinism and replay checks:** `determinism_check` and the existing suites unchanged and green; a tape replayed twice
   gives the same game; a recording of a game with an LLM seat replays without the model.
 - **Balance and AI tournaments** (protocol of `docs/ai/measuring.md`: fog on, paired games, mirrored seats, 500 rounds to screen

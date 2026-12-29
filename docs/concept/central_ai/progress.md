@@ -21,8 +21,8 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | 7 first half of the chapters (#906): Foundations, Hannibal, Genghis Khan, Frederick, Napoleon play on the central AI |
 | | 7 second half of the chapters (#908): Alexander, Caesar, Foch, Eisenhower, Elin Varga; all 100 missions play on the central AI, their texts read against the play; ships under an order (D-58) |
 | | A unit that cannot get at its best target strikes the next one (D-56, #909) |
-| **In work** | – |
-| **Next** | 8 the overall acceptance and the end of the script AI |
+| **In work** | 8 the end: the script AI is deleted (#910); the overall acceptance |
+| **Next** | the rest of the overall acceptance, then pull request 8 is merged |
 | **Open decision** | none |
 
 ## Pull requests
@@ -40,7 +40,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 6 | Chapters, first half | merged | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | 1e650c9f |
 | 7 | Chapters, second half | reviewed, merges as soon as CI is green | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | |
 | – | Next target (D-56) | merged | [#909](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/909) | 566f4cf0 |
-| 8 | The end | – | | |
+| 8 | The end | in review | [#910](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/910) | |
 
 ## Steps
 
@@ -48,6 +48,8 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 8f: comments and documents say what is there now; concept "Implemented", results of the acceptance so far in 17 (A) | (this commit) | architecture, game-core green; text and comments only | open |
+| 2026-12-29 | 8e: a side without a brief takes no orders (`OrderRules.of`) (A) | 0f0e4c8 | architecture, game-core, game-ai, game-scenarios green; determinism identical (123 games) | open |
 | 2026-12-29 | 8e: `sally` without `fromStart`, `March` without `look`, the food of the scripted sides gone. The trigger `saxonsStruck` of `frederick_05` stays although no order asks for it: a save lists the fired triggers, so removing it changes the checksum of that mission, and a test uses it (A) | 22e7b73 | architecture, game-ai, game-scenarios green; determinism identical (123 games) | open |
 | 2026-12-29 | 8d: the script AI is deleted (`ScriptedAgent`, `scripted(...)`, its branch in `central_players.dart`); `assault` and `guard` are only read; a real save of an old mission is refused with "This mission was rebuilt" (A) | 01b918a | architecture, game-ai, game-core, game-scenarios, the new app test green; determinism identical (123 games). `game-core` had been red from 8b to here (one case of `order_rules_test` about the script, now removed) | open |
 | 2026-12-29 | 8c: `packages/game_ai/README.md` read against the code; two sentences corrected (the steps of a turn, no import between topics left); `actions/` reads no plan (A) | a10901f | game-ai, architecture green; determinism identical (123 games) | open |
@@ -131,6 +133,22 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | 2026-12-29 | 1: label `mission-change` (A) | 75710d422 | game-core, game-scenarios, flutter-app, architecture, determinism green; a changed script AI is red in `missions` only and passes with `MISSION_CHANGE=1`, a changed rule AI stays red with it | coordinator: no open point |
 | 2026-12-29 | 1: determinism sets `hard`, `missions`, `combat`, `full` (A) | e98bf09ec | as above; head twice identical (123 games); `missions`, `combat`, `full` are compared from the next pull request on | coordinator: no open point |
 | 2026-12-29 | 1: turn of the combat autopilot in `game_core` (A) | 254f33ec5 | as above | coordinator: no open point |
+
+## Findings of the acceptance
+
+The state on 2026-12-29 (concept 17); the rest follows.
+
+- **Manner of play:** 32 maps, seeds 8300 to 8331, 200 rounds, fog, four styles on Very hard, `8e4f6945` against `07ae7d48`. Round 50 is the same.
+  Round 200, paired: cities rusher +0.5 ± 0.6, turtle +0.5 ± 0.7, raider -0.4 ± 0.8, no style +0.1 ± 0.9; army and income within the error too; the
+  first war comes in rounds 46 to 53 in both. Cities that changed hands: 138 before, 168 now (D-56).
+- **Europe:** seed 1, Medium, fog, 36 computers: identical up to round 76, no error of an agent, the same time per round.
+- **Speed (N-04):** -1.1 % and -1.9 %. **Finales (N-03):** the longest computer turn takes 267 ms with the CPU slowed four times; the limit is 3000 ms
+  (without drawing).
+- **Missions:** all 100. Every model solution has at least the stars it had (`caesar_02`, `_05`, `_08`, `frederick_05`, `_08` one more), the idle
+  player never wins, no error of an agent.
+- **Outdated save:** seen in the real app (Austerlitz, saved with `8e4f6945`: "This mission was rebuilt ...").
+- **Texts:** 100 missions, both languages, 16 places corrected.
+- **Look and feel, first part:** 300 games searched for units that stand around; three missions put right (`foch_09`, `napoleon_05`, `napoleon_10`, D-59).
 
 ## For the owner's list
 
