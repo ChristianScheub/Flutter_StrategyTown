@@ -1,0 +1,118 @@
+import 'package:game_core/game_core.dart';
+import 'package:game_core/src/commands/computer_round.dart';
+import 'package:test/test.dart';
+
+/// The round of the computer players, told apart from the players themselves: a made-up filler of the port writes down
+/// who is asked to move, with what, and marks the state it gives back.
+final class _Recorder implements ComputerPlayers {
+  final List<String> ids = [];
+  final List<AiSetting> settings = [];
+  final List<GameState> received = [];
+  final List<GameState> returned = [];
+
+  @override
+  GameState playTurn(GameState state, String playerId, AiSetting setting) {
+    ids.add(playerId);
+    settings.add(setting);
+    received.add(state);
+    final after = state.copyWith(cameraPosition: Position(x: ids.length, y: 0));
+    returned.add(after);
+    return after;
+  }
+
+  @override
+  void handBack(String playerId) {}
+
+  @override
+  void reset() {}
+}
+
+const _fallback = AiSetting(AiDifficulty.easy);
+
+GameState _game({int turn = 3, Map<String, String> levels = const {}, Map<String, String> styles = const {}}) {
+  var players = PlayerManager.withDefaultPlayersAndAI();
+  for (final id in ['ai_2', 'ai_3']) {
+    players = players.addPlayer(Player.ai(id: id, name: id, resources: ResourcesCollection.initial()));
+  }
+  return GameState.empty().copyWith(
+    turn: turn,
+    playerManager: players,
+    currentPlayerId: 'player',
+    units: [
+      for (final (i, id) in players.playerIds.indexed)
+        UnitFactory.createUnit(UnitType.knight, Position(x: i * 8, y: 0), ownerID: id),
+    ],
+    aiLevels: levels,
+    aiStyles: styles,
+  );
+}
+
+List<String> _moved(GameState state) {
+  final players = _Recorder();
+  ComputerRound.steps(state, players, _fallback).toList();
+  return players.ids;
+}
+
+void main() {
+  test('the order rotates with the round', () {
+    expect(_moved(_game(turn: 3)), ['ai_player', 'ai_2', 'ai_3']);
+    expect(_moved(_game(turn: 4)), ['ai_2', 'ai_3', 'ai_player']);
+    expect(_moved(_game(turn: 5)), ['ai_3', 'ai_player', 'ai_2']);
+  });
+
+  test('a person and a player who is out are passed over', () {
+    final state = _game(turn: 4);
+    final out = state.copyWith(
+        playerManager: state.playerManager.updatePlayer(state.playerManager.getPlayer('ai_2')!.copyWith(isActive: false)));
+    expect(out.isEliminated('ai_2'), isTrue);
+    expect(_moved(out), ['ai_player', 'ai_3']);
+  });
+
+  test('each player gets what the one before left, and one state is given per player', () {
+    final state = _game();
+    final players = _Recorder();
+    final steps = ComputerRound.steps(state, players, _fallback).toList();
+    expect(players.received.first, same(state));
+    expect(players.received.skip(1), [for (final s in players.returned.take(2)) same(s)]);
+    expect(steps, [for (final s in players.returned) same(s)]);
+  });
+
+  test('the patrols and reveals of a player end before its turn, and only its own', () {
+    const centre = Position(x: 1, y: 1);
+    final state = _game().copyWith(reveals: const [
+      Reveal(playerId: 'ai_2', centre: centre, radius: 2),
+      Reveal(playerId: 'player', centre: centre, radius: 2),
+    ]);
+    final players = _Recorder();
+    ComputerRound.steps(state, players, _fallback).toList();
+    final ofTurn = {for (var i = 0; i < players.ids.length; i++) players.ids[i]: players.received[i]};
+    expect(ofTurn['ai_player'], same(state));
+    expect([for (final r in ofTurn['ai_2']!.reveals) r.playerId], ['player']);
+  });
+
+  test('level and style come from the state, anything that names no level gives the fallback', () {
+    final players = _Recorder();
+    ComputerRound.steps(
+            _game(levels: {'ai_player': 'hardRules', 'ai_2': 'hard'}, styles: {'ai_player': 'turtle', 'ai_2': 'turtle'}),
+            players,
+            _fallback)
+        .toList();
+    expect(players.settings, const [
+      AiSetting(AiDifficulty.hardRules, style: 'turtle'),
+      AiSetting(AiDifficulty.hard),
+      _fallback,
+    ]);
+    for (final name in ['nope', 'veryHard', '']) {
+      final other = _Recorder();
+      ComputerRound.steps(_game(levels: {'ai_player': name}, styles: {'ai_player': 'turtle'}), other, _fallback).toList();
+      expect(other.settings.first, _fallback, reason: 'level "$name"');
+    }
+  });
+
+  test('without computer players there is one state, the one given', () {
+    final players = _Recorder();
+    final state = GameState.empty();
+    expect(ComputerRound.steps(state, players, _fallback).toList(), [same(state)]);
+    expect(players.ids, isEmpty);
+  });
+}
