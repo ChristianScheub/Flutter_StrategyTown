@@ -1,6 +1,6 @@
 // Services Export File
-export 'score_service.dart';
-export 'stats_service.dart';
+export '../rules/score.dart';
+export '../rules/stats.dart';
 
 
 export 'game/base_game_service.dart';
