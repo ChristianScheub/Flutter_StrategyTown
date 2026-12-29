@@ -613,6 +613,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-43 | 2026-12-29 | Every pull request goes into `main` as soon as it is finished, the converted missions too; no long-lived branch that collects the campaign. Each still has its own branch and its review. The large ones keep their steps as commits on `main`. | Owner: the game online may be half-way or broken for a while, as long as everything is in the repository. Simpler: one place for every mission, no merge at the end. Replaces the branch in D-39. | Decided (owner) |
 | D-44 | 2026-12-29 | The historian of the campaign is asked when a converted mission changes the course of a battle or a text about it (16). | Owner: wants them within reach for changes of missions. The enemies move more freely than before, so a battle can drift away from what happened. | Decided (owner) |
 | D-45 | 2026-12-29 | The tag `before-central-ai` is set on the merge of pull request 1, not before it. | That pull request changes no game, and from there on the tag has the new sets and tools, so the later comparisons can use them on both sides. | Decided (coordinator) |
+| D-46 | 2026-12-29 | Commit `8e4f6945`, the merge of pull request 1, is the state before the rebuild; there is no tag. | The sessions may push branches but no tags, and a tag would only be a second name for the commit. Replaces the tag in D-45, the point in time stays. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -992,7 +993,7 @@ the AI cannot reach the controller, the notifier, the selection or Riverpod even
   mission is a mistake.
 - **Check of the speed.** `speedup-guard` does not answer "not slower": it runs only with the label `speedup`, measures a gain, merges by itself
   from 20 % on and never turns red. Stage 1 gives `speedup_check.sh` a mode `--no-slower 15`: the same games on both sides, best of three, red above
-  15 % (N-04). It is run by hand for the steps that touch the hot places (2c, 2d, 4, 5b, 5c), against the step before and against the tag of 17, so
+  15 % (N-04). It is run by hand for the steps that touch the hot places (2c, 2d, 4, 5b, 5c), against the step before and against the commit of 17, so
   that the sum shows at once; the result goes into the pull request. These get no label `speedup`.
 - **Performance.** A side whose units all have orders and that has no economy makes no plan and stays as cheap as today. A free side costs what a
   small free player costs. A view belongs to one state: the plan needs a new one after the executor has moved units, as every module does today.
@@ -1686,8 +1687,8 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 
 | Pull request | Stages | Session A | Session B | Status |
 | --- | --- | --- | --- | --- |
-| 1 Preparation | 1 | comparison of moves: Hard, Very hard, missions, both autopilots | check of the speed, the tag, the tool for the table per chapter | in work ([898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898)) |
-| 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port | 2b levels and styles, then 2d inside of the AI; 3a screens last | open |
+| 1 Preparation | 1 | comparison of moves: Hard, Very hard, missions, both autopilots | check of the speed, the tool for the table per chapter | **done** ([898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898)) |
+| 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port | 2b levels and styles, then 2d inside of the AI; 3a screens last | in work ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
 | 3 The move | 3b, 3c | all | – | open |
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice, then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | open |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
@@ -1737,8 +1738,8 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 
 **The steps** (each small and, until the first behaviour change, behaviour-preserving):
 
-1. Stage 1: the turn of the combat autopilot as one function, the new determinism sets, the new label, the check of the speed, the tag
-   `before-central-ai`, the tool for the table per chapter.
+1. Stage 1: the turn of the combat autopilot as one function, the new determinism sets, the new label, the check of the speed, the
+   state to compare with (D-46), the tool for the table per chapter.
 2. Stage 2a: unit strength, `MapScan`, floods, points, statistics and the end of a round down to the rules, with the first rule in `tool/arch`. 2b:
    level, style, handicap and `AiSetting` to the engine; the old files re-export the names, so that nothing under `neural/` has to be touched. 2c:
    port, `ComputerRound`, `default_players.dart`, settings only in the state, override for hand-made dials, `computerPlayers`; a test that
@@ -1776,9 +1777,9 @@ roughly fits" means:
 
 | What | How | Fits when |
 |---|---|---|
-| Strength | the tag `before-central-ai` and the new state each play the same 40 maps, level against level, on the same day (`dart compile exe tool/acceptance_sim.dart`, then `--games 1 --seed 8200..8239 --turns 1000 --modes on --radius 22 --levels` with each pair of neighbouring levels on two seats each, seats swapped) | the order of the levels is the same, and no gap has moved by more than the error of the measurement. If it has, the steps with a changed move are looked at first, then other changes of the AI merged in between |
+| Strength | the state before the rebuild (`8e4f6945`, D-46) and the new state each play the same 40 maps, level against level, on the same day (`dart compile exe tool/acceptance_sim.dart`, then `--games 1 --seed 8200..8239 --turns 1000 --modes on --radius 22 --levels` with each pair of neighbouring levels on two seats each, seats swapped) | the order of the levels is the same, and no gap has moved by more than the error of the measurement. If it has, the steps with a changed move are looked at first, then other changes of the AI merged in between |
 | Manner of play | the same games: cities, technologies and wars at rounds 50, 100 and 200; one game each with Rusher, Turtle and Raider, Europe and the autopilot "Full" | no figure stands out; each noticeable one is explained |
-| Speed | N-04 against the tag | at most 15 % slower |
+| Speed | N-04 against `8e4f6945` | at most 15 % slower |
 | Missions | all 100: model solutions, blunt and idle players, the tables of all chapters; one save and load in the middle with the same directives after it; no error of an agent; finales by N-03 in the release web build; the message for an outdated save seen once in the real app | as stage 7 demands; the idle player never wins |
 | Texts | briefing, hints and notices of every mission read against its play, in both languages | none says something that does not happen |
 | Look and feel | the coordinator lets converted missions of every chapter play in the real app and looks at the course round by round | enemies strike what stands beside them, nobody stands around without a reason, no error in the log |
