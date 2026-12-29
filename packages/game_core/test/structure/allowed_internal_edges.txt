@@ -17,10 +17,11 @@ agents -> ports
 agents -> rules
 agents -> services
 commands -> models
-commands -> ports
 commands -> rules
 models -> rules
+ports -> commands
 ports -> models
+ports -> rules
 rules -> commands
 rules -> models
 services -> agents

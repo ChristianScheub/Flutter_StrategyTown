@@ -1,5 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/commands/computer_round.dart';
+import 'package:game_core/src/ports/computer_round.dart';
 import 'package:test/test.dart';
 
 /// The round of the computer players, told apart from the players themselves: a made-up filler of the port writes down
@@ -11,13 +11,36 @@ final class _Recorder implements ComputerPlayers {
   final List<GameState> returned = [];
 
   @override
-  GameState playTurn(GameState state, String playerId, AiSetting setting) {
-    ids.add(playerId);
+  void playTurn(PlayerSession session, AiSetting setting) {
+    ids.add(session.playerId);
     settings.add(setting);
-    received.add(state);
-    final after = state.copyWith(cameraPosition: Position(x: ids.length, y: 0));
+    received.add(session.real);
+    final after = session.real.copyWith(cameraPosition: Position(x: ids.length, y: 0));
     returned.add(after);
-    return after;
+    session.real = after;
+  }
+
+  @override
+  void handBack(String playerId) {}
+
+  @override
+  void reset() {}
+}
+
+/// Moves its unit one tile and then throws, if it is [breaks]; else does nothing.
+final class _Thrower implements ComputerPlayers {
+  _Thrower(this.breaks);
+
+  final String breaks;
+  final List<String> ids = [];
+
+  @override
+  void playTurn(PlayerSession session, AiSetting setting) {
+    ids.add(session.playerId);
+    if (session.playerId != breaks) return;
+    final unit = session.real.units.firstWhere((u) => u.ownerID == breaks);
+    expect(session.move(unit.id, Position(x: unit.position.x, y: unit.position.y + 1)), isTrue);
+    throw StateError('broken');
   }
 
   @override
@@ -114,5 +137,14 @@ void main() {
     final state = GameState.empty();
     expect(ComputerRound.steps(state, players, _fallback).toList(), [same(state)]);
     expect(players.ids, isEmpty);
+  });
+
+  test('a player that throws keeps what it has done, is counted, and the next one moves', () {
+    final players = _Thrower('ai_player');
+    final errors = ComputerRound.agentErrors;
+    final after = ComputerRound.steps(_game(), players, _fallback).last;
+    expect(players.ids, ['ai_player', 'ai_2', 'ai_3']);
+    expect(ComputerRound.agentErrors, errors + 1);
+    expect(after.units.firstWhere((u) => u.ownerID == 'ai_player').position.y, 1);
   });
 }

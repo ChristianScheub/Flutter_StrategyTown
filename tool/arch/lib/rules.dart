@@ -86,9 +86,9 @@ const mayImportAgents = {
 /// game rules and import nothing from above; between themselves `models` stays clear of `commands`, the other
 /// directions happen today. The scenario kit starts games and does not use the services.
 const forbiddenImports = <String, Set<String>>{
-  'models': {'agents', 'commands', 'providers', 'scenario', 'services'},
-  'rules': {'agents', 'providers', 'scenario', 'services'},
-  'commands': {'agents', 'providers', 'scenario', 'services'},
+  'models': {'agents', 'commands', 'ports', 'providers', 'scenario', 'services'},
+  'rules': {'agents', 'ports', 'providers', 'scenario', 'services'},
+  'commands': {'agents', 'ports', 'providers', 'scenario', 'services'},
   'ports': {'agents', 'providers', 'scenario', 'services'},
   'scenario': {'providers', 'services'},
 };
@@ -514,7 +514,7 @@ const aiStaticState = <String, Set<String>>{
   'neural/neural_agent': {'neuralOverride'},
   'rule_based/ai_profile': {'AiExperiment.maxExtraRecruits'},
   'rule_based/rule_based_agent': {'RuleBasedAgent.onTrainingReserved'},
-  'turn_orchestrator': {'TurnOrchestrator.verbose', 'TurnOrchestrator.agentErrors'},
+  'turn_orchestrator': {'TurnOrchestrator.verbose'},
 };
 
 /// Static variables of the computer players that [aiStaticState] does not name, and names without a variable.

@@ -162,8 +162,10 @@ void main() {
           '$_core/commands/c.dart': "import '../services/s.dart';",
           '$_core/scenario/d.dart': "import '../services/s.dart';",
           '$_core/rules/e.dart': "import '../commands/c.dart';",
+          '$_core/commands/f.dart': "import '../ports/p.dart';",
+          '$_core/ports/g.dart': "import '../commands/c.dart';",
         }),
-        hasLength(4));
+        hasLength(5));
   });
 
   test('the computer players are imported by default_players and the barrels only', () {

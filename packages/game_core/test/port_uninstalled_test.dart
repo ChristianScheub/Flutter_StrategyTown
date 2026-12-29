@@ -1,4 +1,5 @@
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/ports/computer_round.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -9,10 +10,9 @@ final class _Recorder implements ComputerPlayers {
   final List<GameState> received = [];
 
   @override
-  GameState playTurn(GameState state, String playerId, AiSetting setting) {
-    ids.add(playerId);
-    received.add(state);
-    return state;
+  void playTurn(PlayerSession session, AiSetting setting) {
+    ids.add(session.playerId);
+    received.add(session.real);
   }
 
   @override
@@ -25,8 +25,16 @@ final class _Recorder implements ComputerPlayers {
 void main() {
   test('without an installation the port refuses to play instead of doing nothing', () {
     expect(ComputerPlayers.isInstalled, isFalse);
-    expect(() => ComputerPlayers.create().playTurn(GameState.empty(), 'a', const AiSetting(AiDifficulty.easy)),
+    // Also through the round, which catches the errors of a player but not this one.
+    expect(() => ComputerRound.turn(GameState.empty(), ComputerPlayers.create(), 'a', const AiSetting(AiDifficulty.easy)),
         throwsStateError);
+  });
+
+  test('installing gives back what was there', () {
+    ComputerPlayers first() => _Recorder();
+    expect(ComputerPlayers.install(first), isNull);
+    expect(ComputerPlayers.install(null), same(first));
+    expect(ComputerPlayers.isInstalled, isFalse);
   });
 
   test('an installation after the start of a game still counts, and a person gets no BeginTurn', () {

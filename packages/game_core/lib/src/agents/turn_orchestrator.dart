@@ -3,11 +3,11 @@ import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import '../models/ai/ai_setting.dart';
-import '../commands/computer_round.dart';
+import '../ports/computer_round.dart';
 import '../ports/computer_players.dart';
+import '../ports/player_session.dart';
 import 'dart:math';
 
-import 'agent_session.dart';
 import 'erratic_agent.dart';
 import 'scripted/scripted_agents.dart';
 import 'player_agent.dart';
@@ -24,8 +24,9 @@ class TurnOrchestrator implements ComputerPlayers {
   /// The app switches it on only with `--dart-define=EVENT_LOG=true`.
   static bool verbose = true;
 
-  /// How many times an agent threw while playing its turn (for the tournament tool).
-  static int agentErrors = 0;
+  /// How many times an agent threw while playing its turn (for the tournament tool): the engine counts it.
+  static int get agentErrors => ComputerRound.agentErrors;
+  static set agentErrors(int count) => ComputerRound.agentErrors = count;
 
   late final PlayerAgent Function(String playerId, AiProfile dials) _agentFactory;
   final Map<String, PlayerAgent> _agents = {};
@@ -150,11 +151,12 @@ class TurnOrchestrator implements ComputerPlayers {
   Iterable<GameState> runAiPlayersSteps(GameState state) => ComputerRound.steps(state, this, _profile.setting);
 
   @override
-  GameState playTurn(GameState state, String playerId, AiSetting setting) {
+  void playTurn(PlayerSession session, AiSetting setting) {
+    final state = session.real;
+    final playerId = session.playerId;
     final dials = _dials(state, playerId, setting);
     final was = _agentDials[playerId];
     if (was != null && (!was.sameDials(dials) || was.fixedDoctrine != dials.fixedDoctrine)) _agents.remove(playerId);
-    final session = AgentSession(state, playerId);
     // A scripted side of a mission has no memory: it is not kept among the agents.
     final role = state.scenario?.seats[playerId];
     try {
@@ -165,13 +167,9 @@ class TurnOrchestrator implements ComputerPlayers {
                   return _agentFactory(playerId, dials);
                 }))
           .playTurn(session);
-    } catch (e, st) {
-      // A broken agent must never block the round for everyone else.
-      agentErrors++;
-      engineLog('AI player $playerId failed: $e\n$st');
+    } finally {
+      if (verbose) _log(session, _agents[playerId]);
     }
-    if (verbose) _log(session, _agents[playerId]);
-    return session.real;
   }
 
   /// Lets [playerId] take its turn with the logic of a computer player, whoever
@@ -185,7 +183,7 @@ class TurnOrchestrator implements ComputerPlayers {
     }
     // A person's turn began with the round: handing the side over must not end the patrols they just ordered.
     final begun = state.playerManager.getPlayer(playerId)?.isAI ?? false ? ComputerRound.beginTurn(state, playerId) : state;
-    return playTurn(begun, playerId,
+    return ComputerRound.turn(begun, this, playerId,
         AiSetting.resolve(state.aiLevels[playerId], style: state.aiStyles[playerId]) ?? _profile.setting);
   }
 
@@ -197,7 +195,7 @@ class TurnOrchestrator implements ComputerPlayers {
   }
 
   /// The `[AI]` line of a computer turn: one pass over the units and one over the buildings.
-  void _log(AgentSession s, PlayerAgent? agent) {
+  void _log(PlayerSession s, PlayerAgent? agent) {
     final st = s.state;
     final id = s.playerId;
     var units = 0, army = 0;

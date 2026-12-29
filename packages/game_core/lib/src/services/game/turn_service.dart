@@ -1,4 +1,4 @@
-import 'package:game_core/src/commands/computer_round.dart';
+import 'package:game_core/src/ports/computer_round.dart';
 import 'package:game_core/src/commands/end_of_round.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
 import 'package:game_core/src/models/ai/ai_difficulty.dart';
@@ -80,7 +80,7 @@ class TurnService extends BaseGameService {
     if (state.isGameOver) return;
     // A person's turn began with the round: handing the side over must not end the patrols they just ordered.
     final begun = state.playerManager.getPlayer(playerId)?.isAI ?? false ? ComputerRound.beginTurn(state, playerId) : state;
-    updateState(computerPlayers.playTurn(begun, playerId, setting));
+    updateState(ComputerRound.turn(begun, computerPlayers, playerId, setting));
   }
 
   /// The human plays [playerId] again.
