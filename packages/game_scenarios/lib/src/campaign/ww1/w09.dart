@@ -30,22 +30,29 @@ final forest = mission(
       ...army(UnitType.machineGunTeam, 9, 11, 4, wide: 1),
       ...army(UnitType.cannon, 4, 16, 5, wide: 1),
       ...army(UnitType.dragoon, 7, 17, 3, wide: 1),
+      // The enemy hits harder than it used to: more men for the player.
+      for (final (x, y) in const [(3, 15), (3, 16), (3, 17), (3, 18), (3, 19)]) Piece.unit(UnitType.cannon, x, y, tag: 'army'),
+      for (final (x, y) in const [(6, 16), (6, 17)]) Piece.unit(UnitType.dragoon, x, y, tag: 'army'),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
-    scripted('corps', 'British and Italians', SeatRole.guard, [
+    // They hold their ground.
+    directed('corps', 'British and Italians', [
       house(13, 23), ...block(UnitType.soldierTroop, 14, 22, 14, wide: 7), ...block(UnitType.machineGunTeam, 14, 25, 2),
-    ], ww1Techs, enemyFood),
-    scripted('spear', 'Spearhead', SeatRole.guard, [
+    ], techs: ww1Techs, quietRounds: 0, otherwise: const Stand()),
+    // The spearhead moves by its orders only.
+    directed('spear', 'Spearhead', [
       ...block(UnitType.soldierTroop, 20, 6, 28, wide: 4, tag: 'spear'),
       ...block(UnitType.machineGunTeam, 24, 8, 4, wide: 1, tag: 'spear'),
       ...block(UnitType.cannon, 25, 16, 3, wide: 1, tag: 'spear'),
-    ], ww1Techs, enemyFood),
-    scripted('field', 'Airfield guard', SeatRole.guard, [
+    ], techs: ww1Techs, otherwise: const Stand()),
+    // The guard of the airfield.
+    directed('field', 'Airfield guard', [
       Piece.building(BuildingType.airfield, _airfield.$1, _airfield.$2),
       ...block(UnitType.soldierTroop, 34, 6, 8, wide: 2, tag: 'field'),
       ...block(UnitType.machineGunTeam, 38, 6, 3, wide: 1, tag: 'field'),
       Piece.unit(UnitType.howitzer, 38, 10, tag: 'field'), Piece.unit(UnitType.howitzer, 38, 11, tag: 'field'),
-    ], ww1Techs, enemyFood),
-    scripted('relief', 'Relief', SeatRole.assault, const [], ww1Techs, enemyFood),
+    ], techs: ww1Techs, otherwise: const Stand()),
+    // The relief attacks as soon as it is there.
+    directed('relief', 'Relief', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [
     War([you, 'spear']), War([you, 'field']), War([you, 'relief']), War(['corps', 'spear']), War(['corps', 'field']),

@@ -35,12 +35,14 @@ final nancy = mission(
       ...army(UnitType.cannon, 6, 14, 4, wide: 2),
       ...army(UnitType.dragoon, 10, 15, 3, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 2500)),
-    scripted('column', 'Siege column', SeatRole.guard, [
+    // The escort stays with its guns.
+    directed('column', 'Siege column', [
       for (final y in const [10, 12, 13, 15]) Piece.unit(UnitType.howitzer, 34, y, tag: 'guns'),
       ...block(UnitType.soldierTroop, 32, 9, 8, wide: 1, tag: 'column'),
       Piece.unit(UnitType.machineGunTeam, 33, 11, tag: 'column'), Piece.unit(UnitType.machineGunTeam, 33, 14, tag: 'column'),
-    ], ww1Techs, enemyFood),
-    scripted('sixth', 'Sixth Army', SeatRole.assault, const [], ww1Techs, enemyFood),
+    ], techs: ww1Techs, otherwise: const Stand()),
+    // The army attacks as soon as it is there.
+    directed('sixth', 'Sixth Army', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['column', 'sixth']),
   objectives: Objectives(
