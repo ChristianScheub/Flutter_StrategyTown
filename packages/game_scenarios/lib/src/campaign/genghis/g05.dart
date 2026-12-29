@@ -21,17 +21,18 @@ final genghisFires = mission(
       library(3, 13),
       unit(UnitType.commander, 4, 12),
       ...block(UnitType.rider, 6, 9, 8, width: 2), ...block(UnitType.archer, 8, 8, 9), ...block(UnitType.knight, 5, 13, 6, width: 2),
-    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3400)),
-    scripted('jebe', 'Jebe', SeatRole.guard, [...block(UnitType.rider, 8, 18, 4, width: 4), ...block(UnitType.archer, 8, 19, 2, width: 2)]),
-    scripted('subutai', 'Subutai', SeatRole.guard, [...block(UnitType.rider, 10, 5, 4, width: 4), ...block(UnitType.archer, 10, 6, 2, width: 2)]),
-    scripted('naimans', 'Naimans', SeatRole.guard, [
+      ...block(UnitType.rider, 1, 6, 4), ...block(UnitType.archer, 2, 6, 4),
+    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 4200)),
+    directed('jebe', 'Jebe', [...block(UnitType.rider, 8, 18, 4, width: 4), ...block(UnitType.archer, 8, 19, 2, width: 2)]),
+    directed('subutai', 'Subutai', [...block(UnitType.rider, 10, 5, 4, width: 4), ...block(UnitType.archer, 10, 6, 2, width: 2)]),
+    directed('naimans', 'Naimans', [
       ...block(UnitType.knight, 22, 9, 6, tag: 'naiman'), ...block(UnitType.soldierTroop, 23, 8, 10, tag: 'naiman'),
       ...block(UnitType.archer, 25, 10, 6, tag: 'naiman'),
     ]),
-    scripted('tayang', 'Tayang Khan', SeatRole.guard, [
+    directed('tayang', 'Tayang Khan', [
       house(30, 5), unit(UnitType.commander, 30, 6, 'tayang'), ...block(UnitType.knight, 29, 7, 3, width: 3, tag: 'guard'),
     ]),
-    scripted('jamukha', 'Jamukha', SeatRole.guard, [...block(UnitType.rider, 23, 2, 8, width: 2, tag: 'jamukha')]),
+    directed('jamukha', 'Jamukha', [...block(UnitType.rider, 23, 2, 8, width: 2, tag: 'jamukha')]),
   ],
   wars: const [
     War([you, 'naimans']), War([you, 'tayang']), War([you, 'jamukha']),

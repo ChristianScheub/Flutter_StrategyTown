@@ -15,12 +15,12 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
-  ridesWhenStruck('frederick_01', 'foot', 'footStruck', loss: 3);
-  ridesWhenStruck('frederick_02', 'line', 'lineStruck', loss: 3);
-  ridesWhenStruck('frederick_03', 'saxons', 'saxonsStruck', loss: 4);
-  ridesWhenStruck('frederick_03', 'austrians', 'austriansStruck');
-  ridesWhenStruck('frederick_04', 'battery', 'batteryStruck');
-  ridesWhenStruck('frederick_04', 'field', 'fieldStruck');
+  ridesWhenStruck('frederick_01', 'foot', null, loss: 3);
+  ridesWhenStruck('frederick_02', 'line', null, loss: 3);
+  ridesWhenStruck('frederick_03', 'saxons', null, loss: 4);
+  ridesWhenStruck('frederick_03', 'austrians', null);
+  ridesWhenStruck('frederick_04', 'battery', null);
+  ridesWhenStruck('frederick_04', 'field', null);
   ridesWhenStruck('frederick_05', 'saxons', 'saxonsStruck');
   ridesWhenStruck('frederick_06', 'wing', 'wingStruck', loss: 3);
   // Army and reserve of Prague are free once hit: the trigger is the end of their order to hold.
@@ -61,12 +61,12 @@ void main() {
   for (final ambush in const ['first', 'long', 'second', 'third']) {
     ridesWhenStruck('hannibal_05', ambush, ambush);
   }
-  ridesWhenStruck('frederick_07', 'battery', 'batteryStruck');
-  ridesWhenStruck('frederick_07', 'ridge', 'ridgeStruck');
-  ridesWhenStruck('frederick_07', 'horse', 'horseStruck');
-  ridesWhenStruck('frederick_09', 'garrison', 'garrisonStruck');
+  ridesWhenStruck('frederick_07', 'battery', null);
+  ridesWhenStruck('frederick_07', 'ridge', null);
+  ridesWhenStruck('frederick_07', 'horse', null);
+  ridesWhenStruck('frederick_09', 'garrison', 'until:garrisonStays');
   for (final section in const ['left', 'centre', 'right', 'horse']) {
-    ridesWhenStruck('frederick_10', 'austria.$section', '${section}Struck');
+    ridesWhenStruck('frederick_10', 'austria.$section', 'until:${section}Stays');
   }
 
   test('a group that has sallied goes back to its post when nobody is near', () {

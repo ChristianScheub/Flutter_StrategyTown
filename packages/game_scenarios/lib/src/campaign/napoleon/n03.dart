@@ -16,17 +16,18 @@ final napoleonPyramids = mission(
       library(8, 12), house(8, 14),
       unit(UnitType.commander, 12, 12),
       ...block(UnitType.musketeer, 14, 8, 14, width: 3), ...block(UnitType.musketeer, 14, 14, 14, width: 3),
-      ...block(UnitType.cannon, 17, 10, 4, width: 2), ...block(UnitType.dragoon, 11, 9, 8),
+      ...block(UnitType.cannon, 17, 10, 4, width: 2), ...block(UnitType.dragoon, 11, 9, 9),
+      ...block(UnitType.musketeer, 13, 11, 3),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 6600)),
     // All three bodies of horse are in sight from the start; they charge one after the other.
-    scripted('charge', 'Mamluk horse', SeatRole.guard, [
+    directed('charge', 'Mamluk horse', [
       ...block(UnitType.knight, 29, 8, 5, tag: 'charge1'), ...block(UnitType.rider, 30, 8, 5, tag: 'charge1'),
       ...block(UnitType.knight, 14, 1, 4, width: 4, tag: 'charge2'), ...block(UnitType.rider, 14, 2, 5, width: 5, tag: 'charge2'),
       ...block(UnitType.knight, 14, 22, 5, width: 5, tag: 'charge3'), ...block(UnitType.rider, 14, 21, 4, width: 4, tag: 'charge3'),
-    ], const {}, hostFood),
-    scripted('camp', 'Mamluk camp', SeatRole.guard, [
+    ], quietRounds: 0),
+    directed('camp', 'Mamluk camp', [
       ...block(UnitType.soldierTroop, 30, 17, 6, width: 3, tag: 'camp'), ...block(UnitType.cannon, 31, 19, 2, width: 2, tag: 'camp'),
-    ], const {}, hostFood),
+    ]),
   ],
   wars: warWith(['charge', 'camp']),
   alliances: const [Alliance(['charge', 'camp'])],

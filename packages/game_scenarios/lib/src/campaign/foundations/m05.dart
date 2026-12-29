@@ -29,7 +29,8 @@ final scholars = mission(
       farm(4, 7), farm(4, 8), farm(4, 9), barracks(10, 7),
       unit(UnitType.soldierTroop, 11, 7), unit(UnitType.archer, 11, 8),
     ], stock: stock(wood: 700, stone: 500, iron: 300, food: 500)),
-    scripted('raiders', 'Raiders', SeatRole.assault),
+    // Raiders come to attack: they storm from the moment they appear.
+    directed('raiders', 'Raiders', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['raiders']),
   objectives: const Objectives(

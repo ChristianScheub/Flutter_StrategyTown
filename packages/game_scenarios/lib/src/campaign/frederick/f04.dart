@@ -21,15 +21,16 @@ final frederickSoor = mission(
       library(3, 14), house(3, 16), house(4, 17),
       unit(UnitType.commander, 6, 14),
       ...block(UnitType.musketeer, 8, 9, 11), ...block(UnitType.dragoon, 9, 4, 6), ...block(UnitType.cannon, 7, 11, 3),
-    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3400)),
-    scripted('battery', 'Austrian battery', SeatRole.guard, [
+      ...block(UnitType.musketeer, 1, 3, 4),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3600)),
+    directed('battery', 'Austrian battery', [
       ...block(UnitType.cannon, 20, 5, 3, width: 1, tag: 'battery'), ...block(UnitType.musketeer, 19, 5, 3, tag: 'battery'),
       unit(UnitType.musketeer, 18, 7, 'battery'),
-    ], const {}, hostFood),
-    scripted('austria', 'Austrians', SeatRole.guard, [
+    ]),
+    directed('austria', 'Austrians', [
       ...block(UnitType.musketeer, 24, 12, 8, width: 2, tag: 'field'), ...block(UnitType.dragoon, 27, 12, 4, width: 2, tag: 'field'),
-    ], const {}, hostFood),
-    scripted('hussars', 'Hussars', SeatRole.assault, const [], const {}, hostFood),
+    ]),
+    directed('hussars', 'Hussars', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['battery', 'austria', 'hussars']),
   alliances: const [Alliance(['battery', 'austria', 'hussars'])],
@@ -47,14 +48,8 @@ final frederickSoor = mission(
         ], warning: 2),
       ]),
     ],
-    triggers: const [
-      Trigger('batteryStruck', GroupStruck({'battery'}), []),
-      Trigger('fieldStruck', GroupStruck({'field'}), []),
-    ],
     orders: [
       const Order('austria', Assault(), when: RoundReached(12)),
-      ...sally('austria', 'field', 'fieldStruck', post: const Area(24, 12, 28, 15)),
-      ...sally('battery', 'battery', 'batteryStruck', post: const Area(18, 5, 21, 8)),
     ],
     defeat: const [Not(Units(min: 6))],
     roundLimit: 45,

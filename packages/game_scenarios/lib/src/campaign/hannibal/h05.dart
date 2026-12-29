@@ -26,7 +26,7 @@ final hannibalAlps = mission(
       ...block(UnitType.soldierTroop, 5, 10, 12, width: 3), ...block(UnitType.rider, 8, 10, 4), ...block(UnitType.archer, 4, 10, 3),
       ...block(UnitType.warElephant, 2, 14, 4, width: 4), ...block(UnitType.farmer, 2, 9, 2, width: 2),
     ], techs: punicTechs, stock: stock(food: 5200)),
-    scripted('tribes', 'Mountain tribes', SeatRole.guard, [
+    directed('tribes', 'Mountain tribes', [
       house(24, 10),
       // Four ambushes, in sight from the start.
       troop(18, 11, 'first'), troop(18, 12, 'first'), troop(19, 11, 'first'), troop(19, 12, 'first'), bowman(20, 11, 'first'), bowman(20, 12, 'first'),
@@ -34,7 +34,7 @@ final hannibalAlps = mission(
       troop(30, 11, 'second'), troop(30, 12, 'second'), troop(30, 13, 'second'), troop(31, 11, 'second'), bowman(32, 12, 'second'), bowman(32, 13, 'second'),
       troop(37, 8, 'third'), troop(37, 9, 'third'), troop(37, 16, 'third'), troop(37, 17, 'third'), bowman(38, 8, 'third'), bowman(38, 17, 'third'),
     ]),
-    scripted('town', 'Taurini', SeatRole.guard, [house(42, 12)]),
+    directed('town', 'Taurini', [house(42, 12)]),
   ],
   wars: warWith(['tribes']),
   objectives: Objectives(
@@ -59,6 +59,11 @@ final hannibalAlps = mission(
       Order('tribes', Assault(), groups: {'long'}, when: Fired('long')),
       Order('tribes', Assault(), groups: {'second'}, when: Fired('second')),
       Order('tribes', Assault(), groups: {'third'}, when: Fired('third')),
+      // Until then each lies in wait at its place.
+      Order('tribes', Hold(Area(18, 11, 20, 12)), groups: {'first'}),
+      Order('tribes', Hold(Area(21, 4, 23, 5)), groups: {'long'}),
+      Order('tribes', Hold(Area(30, 11, 32, 13)), groups: {'second'}),
+      Order('tribes', Hold(Area(37, 8, 38, 17)), groups: {'third'}),
     ],
     defeat: const [commanderLost, Not(Units(min: 10))],
     roundLimit: 70,

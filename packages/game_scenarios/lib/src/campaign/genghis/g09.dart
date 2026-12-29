@@ -21,8 +21,9 @@ final genghisSamarkand = mission(
       unit(UnitType.commander, 5, 12),
       ...block(UnitType.rider, 8, 8, 8, width: 2), ...block(UnitType.archer, 10, 8, 10), ...block(UnitType.knight, 7, 12, 8, width: 2),
       ...block(UnitType.catapult, 4, 10, 2, width: 2),
+      ...block(UnitType.knight, 1, 14, 4),
     ], techs: siegeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 6400)),
-    scripted('samarkand', 'Samarkand', SeatRole.guard, [
+    directed('samarkand', 'Samarkand', [
       for (var y = 6; y <= 9; y++) wall(30, y),
       for (var y = 14; y <= 17; y++) wall(30, y),
       for (var x = 31; x <= 38; x++) wall(x, 5),
@@ -32,9 +33,9 @@ final genghisSamarkand = mission(
       ...block(UnitType.knight, 32, 10, 4, tag: 'sally'),
       ...block(UnitType.soldierTroop, 34, 7, 4, width: 2, tag: 'city'), ...block(UnitType.soldierTroop, 34, 15, 4, width: 2, tag: 'city'),
       ...block(UnitType.archer, 33, 9, 4, tag: 'city'), ...block(UnitType.archer, 33, 13, 4, tag: 'city'),
-    ]),
+    ], otherwise: const Stand()),
     // They come to the city's help at the map edge once the elephants are beaten.
-    scripted('gate', 'Gate riders', SeatRole.guard),
+    directed('gate', 'Gate riders', const []),
   ],
   wars: warWith(['samarkand', 'gate']),
   alliances: const [Alliance(['samarkand', 'gate'])],
