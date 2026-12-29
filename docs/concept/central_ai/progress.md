@@ -48,6 +48,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 8e: `sally` without `fromStart`, `March` without `look`, the food of the scripted sides gone. The trigger `saxonsStruck` of `frederick_05` stays although no order asks for it: a save lists the fired triggers, so removing it changes the checksum of that mission, and a test uses it (A) | 22e7b73 | architecture, game-ai, game-scenarios green; determinism identical (123 games) | open |
 | 2026-12-29 | 8d: the script AI is deleted (`ScriptedAgent`, `scripted(...)`, its branch in `central_players.dart`); `assault` and `guard` are only read; a real save of an old mission is refused with "This mission was rebuilt" (A) | 01b918a | architecture, game-ai, game-core, game-scenarios, the new app test green; determinism identical (123 games). `game-core` had been red from 8b to here (one case of `order_rules_test` about the script, now removed) | open |
 | 2026-12-29 | 8c: `packages/game_ai/README.md` read against the code; two sentences corrected (the steps of a turn, no import between topics left); `actions/` reads no plan (A) | a10901f | game-ai, architecture green; determinism identical (123 games) | open |
 | 2026-12-29 | 8 (review point of 8a): `landedStrike` takes the `Engagement`, `MilitaryModule.strike` is deleted, its two tests call `landedStrike` (A) | d5e366f | architecture, game-ai green; determinism identical (123 games) | open |
