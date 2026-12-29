@@ -1,21 +1,20 @@
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
-import '../../planning/ai_plan.dart';
-import '../../dials/ai_profile.dart';
-import '../../planning/ai_threat.dart';
-import '../../perception/ai_view.dart';
+
 import '../../actions/build_helper.dart';
+import '../../dials/ai_profile.dart';
+import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/ai_threat.dart';
+import '../ai_module.dart';
 
 /// Protects what matters (Medium): every city gets a tower of its own, and
 /// the cities that are most exposed to a rival get more. An architect that the
 /// research side does not need builds them, on the side of the city that faces
 /// the enemy.
-class DefenceModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class DefenceModule extends AiModule {
   final AiPlan plan;
 
-  DefenceModule(this.s, this.mem, this.plan);
+  DefenceModule(super.t) : plan = t.plan;
 
   static const _keep = {
     ResourceType.wood: 150,
@@ -90,7 +89,7 @@ class DefenceModule {
         if (_towersNear(v, c) < _wanted(v, c)) c,
     ]..sortSame((a, b) => v.citySafety(a).compareTo(v.citySafety(b)));
     if (lacking.isEmpty) return;
-    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return;
     if (v.visibleEnemyUnits.any((u) =>
         u.isCombatUnit && u.position.manhattanDistance(architect.position) <= 6)) {
@@ -112,7 +111,7 @@ class DefenceModule {
       tiles.sortSame((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
     }
     final site = tiles.first;
-    mem.homeBusy.add(architect.id);
+    t.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, site);
   }
 
@@ -129,7 +128,7 @@ class DefenceModule {
         .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(library.position) <= 2)
         .length;
     if (have >= libraryTowers) return false;
-    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return false;
     final scan = MapScan(s.state);
     final sites = [
@@ -138,7 +137,7 @@ class DefenceModule {
           if (scan.canPlace(s.playerId, BuildingType.defensiveTower, p, spareCityRoom: true)) p,
     ]..sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     if (sites.isEmpty) return false;
-    mem.homeBusy.add(architect.id);
+    t.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
     return true;
   }
@@ -151,7 +150,7 @@ class DefenceModule {
     if (library == null) return false;
     final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.wall);
     if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return false;
-    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return false;
     final scan = MapScan(s.state);
     final free = [
@@ -162,7 +161,7 @@ class DefenceModule {
     ];
     if (free.isEmpty) return false;
     free.sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
-    mem.homeBusy.add(architect.id);
+    t.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.wall, free.first);
     return true;
   }
@@ -185,7 +184,7 @@ class DefenceModule {
           b,
     ]..sortSame((a, b) => b.level.compareTo(a.level));
     if (unguarded.isEmpty) return false;
-    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return false;
     final work = unguarded.first;
     final scan = MapScan(s.state);
@@ -195,7 +194,7 @@ class DefenceModule {
           if (scan.canPlace(s.playerId, BuildingType.defensiveTower, p, spareCityRoom: true)) p,
     ]..sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     if (sites.isEmpty) return false;
-    mem.homeBusy.add(architect.id);
+    t.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
     return true;
   }

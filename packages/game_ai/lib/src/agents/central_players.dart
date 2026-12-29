@@ -1,11 +1,12 @@
-import 'package:game_core/ai_support.dart';
 import 'dart:math';
 
-import 'erratic_agent.dart';
-import '../orders/scripted_agents.dart';
-import '../session/player_agent.dart';
+import 'package:game_core/ai_support.dart';
+
 import '../dials/ai_difficulty.dart';
 import '../dials/ai_profile.dart';
+import '../orders/scripted_agents.dart';
+import '../session/player_agent.dart';
+import 'erratic_agent.dart';
 import 'network/neural_agent.dart';
 import 'rule_based_agent.dart';
 

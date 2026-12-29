@@ -192,7 +192,7 @@ void main() {
       final profile = AiProfile.balanced.copyWith(arsenal: skill);
       final plan =
           AiPlan.decide(AiView(session.state, 'a'), AiMemory(), profile);
-      StrikeModule(session, plan).run();
+      StrikeModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       return session.accepted['attack'] ?? 0;
     }
 

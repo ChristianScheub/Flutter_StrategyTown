@@ -59,7 +59,7 @@ void main() {
     expect(CyberRules.check(s, cyber.me, 'foe'), ActionError.hackTargetInvalid);
     final session = cyber.turn(s, AiDifficulty.hardRules);
     expect(session.state.researchOf('foe').hackedUntil, 0);
-    DiplomacyModule(session, AiMemory(), profile).run();
+    DiplomacyModule(TurnContext(session, AiMemory(), profile)).run();
     expect(DiplomacyRules.atWar(session.state, cyber.me, 'foe'), isTrue);
   });
 }

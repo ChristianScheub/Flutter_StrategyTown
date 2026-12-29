@@ -356,20 +356,7 @@ const aiLayers = [
 /// The imports from one topic of `modules/` into another: "importing file -> imported file", without `.dart`. **This
 /// list can only shrink**: what two topics share moves down, or the step that calls both hands it over.
 const aiTopicImports = <String>{
-  'army/military_module -> safety/event_response',
-  'army/military_module -> sea_air/carrier_module',
-  'army/military_module -> sea_air/fleet_module',
-  'economy/economy_module -> safety/event_response',
-  'economy/research_module -> arsenal/covert_module',
-  'economy/research_module -> arsenal/cyber_module',
-  'economy/research_module -> arsenal/strike_module',
-  'economy/research_module -> safety/event_response',
-  'economy/training_module -> arsenal/covert_module',
-  'economy/training_module -> defence/fortify_module',
-  'economy/training_module -> safety/event_response',
   'expansion/hunt_module -> army/military_module',
-  'sea_air/air_module -> arsenal/covert_module',
-  'sea_air/fleet_module -> arsenal/covert_module',
 };
 
 const _aiSrc = 'packages/game_ai/lib/src/';
@@ -416,7 +403,8 @@ List<String> aiLayerViolations(Repo repo) {
 }
 
 /// Imports between the topics of `modules/` that [aiTopicImports] does not name, names without an import, and an
-/// import of a module from `orders/`: an order is carried out with the acts of `actions/`.
+/// import of a module from `orders/`: an order is carried out with the acts of `actions/`. A file right in `modules/`
+/// is no topic but the base of all of them.
 List<String> aiTopicViolations(Repo repo) {
   final found = <String>[];
   final used = <String>{};
@@ -427,6 +415,8 @@ List<String> aiTopicViolations(Repo repo) {
       if (to.first != 'modules') continue;
       if (from.first == 'orders') found.add('${_aiName(path)} -> ${_aiName(target)}');
       if (from.first != 'modules' || from[1] == to[1]) continue;
+      // A file right in modules/ is what every topic builds on: it is taken up freely and takes up no topic itself.
+      if (to.length == 2) continue;
       final line = '${from.skip(1).join('/')} -> ${to.skip(1).join('/')}';
       if (!used.add(line) || !aiTopicImports.contains(line)) found.add(line);
     }
@@ -616,7 +606,7 @@ const aiStaticState = <String, Set<String>>{
   'session/ai_timing': {'AiTiming.measure'},
   'agents/network/neural_agent': {'neuralOverride'},
   'dials/ai_profile': {'AiExperiment.maxExtraRecruits'},
-  'agents/rule_based_agent': {'RuleBasedAgent.onTrainingReserved'},
+  'planning/purchase_guard': {'PurchaseGuard.onTrainingReserved'},
   'agents/central_players': {'CentralPlayers.verbose'},
 };
 

@@ -79,7 +79,7 @@ AiPlan planOf(GameState s, AiDifficulty level, [AiMemory? mem]) => AiPlan.decide
 PlayerSession turn(GameState s, AiDifficulty level, {AiMemory? mem}) {
   final session = PlayerSession(s, me);
   final memory = mem ?? AiMemory();
-  CyberModule(session, planOf(s, level, memory), memory).run();
+  CyberModule(TurnContext.forPlan(session, memory, planOf(s, level, memory))).run();
   return session;
 }
 
@@ -134,10 +134,10 @@ void main() {
       final mem = AiMemory();
       final session = turn(s, AiDifficulty.hardRules, mem: mem);
       expect(hacks(session), 1);
-      CyberModule(session, planOf(session.state, AiDifficulty.hardRules, mem), mem).run();
+      CyberModule(TurnContext.forPlan(session, mem, planOf(session.state, AiDifficulty.hardRules, mem))).run();
       expect(hacks(session), 2, reason: 'the module runs once a turn; run twice it hacks the other enemy, never the same one');
       expect([until(session, 'foe'), until(session, 'other')].where((u) => u > 0), hasLength(2));
-      CyberModule(session, planOf(session.state, AiDifficulty.hardRules, mem), mem).run();
+      CyberModule(TurnContext.forPlan(session, mem, planOf(session.state, AiDifficulty.hardRules, mem))).run();
       expect(hacks(session), 2, reason: 'both are in their cooldown');
     });
 
@@ -146,7 +146,7 @@ void main() {
       expect(hacks(session), 1);
       for (final (round, expected) in [(41, 0), (47, 0), (48, 1)]) {
         final next = PlayerSession(session.state.copyWith(turn: round), me);
-        CyberModule(next, planOf(next.state, AiDifficulty.hardRules), AiMemory()).run();
+        CyberModule(TurnContext.forPlan(next, AiMemory(), planOf(next.state, AiDifficulty.hardRules))).run();
         expect(hacks(next), expected, reason: 'round $round');
       }
     });
@@ -193,7 +193,7 @@ void main() {
       expect(until(session, 'foe'), 50, reason: 'it hacks back');
       // 30 rounds later the grudge is over (and the hack that named the author has long ended).
       final later = PlayerSession(s.copyWith(turn: 38 + CyberModule.grudgeRounds), me);
-      CyberModule(later, planOf(later.state, AiDifficulty.hardRules, mem), mem).run();
+      CyberModule(TurnContext.forPlan(later, mem, planOf(later.state, AiDifficulty.hardRules, mem))).run();
       expect(hacks(later), 0);
       // Below advanced nothing is written down and nothing happens.
       final basic = AiMemory();
@@ -300,7 +300,7 @@ void main() {
       final s = world();
       final session = PlayerSession(s, me);
       final mem = AiMemory();
-      CyberModule(session, planOf(s, AiDifficulty.hardRules, mem), mem).run();
+      CyberModule(TurnContext.forPlan(session, mem, planOf(s, AiDifficulty.hardRules, mem))).run();
       expect(session.rejected.keys.where((k) => k.startsWith('hack')), isEmpty);
     });
   });
@@ -312,7 +312,7 @@ void main() {
     String? firstPick(GameState s, AiDifficulty level) {
       final session = PlayerSession(s, me);
       final mem = AiMemory();
-      ResearchModule(session, mem, planOf(s, level, mem)).run();
+      ResearchModule(TurnContext.forPlan(session, mem, planOf(s, level, mem))).run();
       final active = session.state.researchOf(me).active.values.map((a) => a.techId).toList();
       return active.isEmpty ? null : active.first;
     }
@@ -324,7 +324,7 @@ void main() {
     test('the bonus is 200 for cryptography and 100 for firewalls once a rival can hack, 3 for cyber_warfare at the level that hacks', () {
       final quiet = world(mine: known, theirs: const {'foe': {'networks'}});
       final threat = world(mine: known, theirs: const {'foe': {'networks', 'cyber_warfare'}});
-      int bonus(GameState s, ArsenalSkill skill, String id) => CyberModule.researchBonus(s, me, skill, id);
+      int bonus(GameState s, ArsenalSkill skill, String id) => ResearchWishes.cyberBonus(s, me, skill, id);
       expect([for (final id in ['cryptography', 'firewalls', 'cyber_warfare', 'robotics']) bonus(quiet, ArsenalSkill.advanced, id)], [0, 0, 3, 0]);
       expect([for (final id in ['cryptography', 'firewalls', 'cyber_warfare', 'robotics']) bonus(threat, ArsenalSkill.advanced, id)], [200, 100, 3, 0]);
       expect([for (final id in ['cryptography', 'firewalls', 'cyber_warfare']) bonus(threat, ArsenalSkill.basic, id)], [200, 100, 0]);
@@ -366,8 +366,7 @@ void main() {
       final session = PlayerSession(s, me);
       final mem = AiMemory();
       for (var round = 0; round < rounds; round++) {
-        ResearchModule(session, mem, planOf(session.state, level, mem)).run();
-        mem.homeBusy.clear();
+        ResearchModule(TurnContext.forPlan(session, mem, planOf(session.state, level, mem))).run();
         session.state = session.state.copyWith(units: session.state.units.map((u) => u.resetActions()).toList());
       }
       return session.state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.dataCentre);
@@ -383,11 +382,11 @@ void main() {
 
     test('one is enough: with a data centre standing the module wants none, and wantsDataCentre follows the rule', () {
       final s = world(mine: known, dataCentre: true);
-      expect(CyberModule.wantsDataCentre(s, me, ArsenalSkill.advanced), isFalse);
+      expect(ResearchWishes.wantsDataCentre(s, me, ArsenalSkill.advanced), isFalse);
       final none = world(mine: known, dataCentre: false);
-      expect(CyberModule.wantsDataCentre(none, me, ArsenalSkill.advanced), isTrue);
-      expect(CyberModule.wantsDataCentre(none, me, ArsenalSkill.basic), isFalse);
-      expect(CyberModule.wantsDataCentre(world(mine: {'cyber_warfare'}, dataCentre: false), me, ArsenalSkill.advanced), isFalse,
+      expect(ResearchWishes.wantsDataCentre(none, me, ArsenalSkill.advanced), isTrue);
+      expect(ResearchWishes.wantsDataCentre(none, me, ArsenalSkill.basic), isFalse);
+      expect(ResearchWishes.wantsDataCentre(world(mine: {'cyber_warfare'}, dataCentre: false), me, ArsenalSkill.advanced), isFalse,
           reason: 'computers opens the building');
     });
   });

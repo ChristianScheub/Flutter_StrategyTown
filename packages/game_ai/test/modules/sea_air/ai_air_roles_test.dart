@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// `AirModule` counts and wishes by role, not by type (arsenal concept, 6.5, stage 1, PR 1.4): two aircraft of the role fighter are two
@@ -53,7 +53,7 @@ List<UnitType> trained(GameState s, AiDifficulty level, {Set<String>? only}) {
   GameRng.seed(1);
   final session = _Recording(s, me);
   final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);
-  AirModule(session, plan, AiMemory()).train();
+  AirModule(TurnContext.forPlan(session, AiMemory(), plan)).train();
   return session.trained;
 }
 

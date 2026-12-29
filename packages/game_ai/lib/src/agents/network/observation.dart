@@ -1,9 +1,10 @@
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
+
 import '../../memory/ai_memory.dart';
-import '../../planning/ai_plan.dart';
 import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
 import 'legacy_techs.dart';
 
 /// What a network sees of the game: a fixed list of numbers, mostly between

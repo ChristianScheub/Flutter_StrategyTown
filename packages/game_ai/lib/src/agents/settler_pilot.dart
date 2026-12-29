@@ -1,7 +1,10 @@
 import 'package:game_core/ai_support.dart';
+
+import '../dials/ai_profile.dart';
 import '../memory/ai_memory.dart';
-import '../perception/ai_view.dart';
 import '../modules/expansion/expansion_module.dart';
+import '../perception/ai_view.dart';
+import '../session/turn_context.dart';
 
 /// What a free settler did (or why it did nothing) when the pilot ran.
 enum SettlerOutcome {
@@ -188,7 +191,7 @@ class SettlerPilot {
       _memory.settleHeld
         ..clear()
         ..addAll(settlers.keys.where((id) => id != unit.id));
-      ExpansionModule(session, _memory,
+      ExpansionModule(TurnContext(session, _memory, AiProfile.balanced),
           danger: danger,
           onGoal: (id, p) => goals[id] = p,
           avoid: (p) => off.any((a) => a.until >= real.turn && a.at.manhattanDistance(p) <= a.radius),

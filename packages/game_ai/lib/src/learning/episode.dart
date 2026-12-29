@@ -1,14 +1,14 @@
-import '../agents/central_ai.dart';
-import 'notifier_dials.dart';
+import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
-import 'package:game_core/game_core.dart';
-import '../dials/ai_difficulty.dart';
-import '../dials/ai_profile.dart';
-import '../perception/ai_view.dart';
+import '../agents/central_ai.dart';
 import '../agents/central_players.dart';
 import '../agents/network/mlp.dart';
 import '../agents/network/neural_agent.dart';
+import '../dials/ai_difficulty.dart';
+import '../dials/ai_profile.dart';
+import '../perception/ai_view.dart';
+import 'notifier_dials.dart';
 
 /// A rule AI the network can play against: a level, or a harder test opponent.
 class Opponent {

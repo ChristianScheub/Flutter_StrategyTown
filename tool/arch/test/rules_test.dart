@@ -232,15 +232,20 @@ void main() {
     final sources = {
       '$ai/modules/army/a.dart': "import '../safety/event_response.dart';\nimport 'b.dart';",
       '$ai/modules/army/b.dart': '',
-      '$ai/modules/army/military_module.dart': "import '../safety/event_response.dart';",
+      '$ai/modules/expansion/hunt_module.dart': "import '../army/military_module.dart';",
+      '$ai/modules/army/military_module.dart': '',
       '$ai/modules/safety/event_response.dart': '',
       '$ai/orders/o.dart': '',
     };
     expect(news(sources), ['army/a -> safety/event_response']);
     expect(news({...sources, '$ai/orders/o.dart': "import '../modules/army/b.dart';"}),
         ['army/a -> safety/event_response', 'orders/o -> modules/army/b']);
+    // The base right in modules/ is taken up by every topic and takes up none itself.
+    final base = {...sources, '$ai/modules/ai_module.dart': '', '$ai/modules/army/b.dart': "import '../ai_module.dart';"};
+    expect(news(base), ['army/a -> safety/event_response']);
+    expect(news({...base, '$ai/modules/ai_module.dart': "import 'army/b.dart';"}), contains('ai_module -> army/b'));
     expect(run(aiTopicViolations, {}),
-        contains(contains('aiTopicImports names army/military_module -> safety/event_response')));
+        contains(contains('aiTopicImports names expansion/hunt_module -> army/military_module')));
   });
 
   test('a computer player file that reaches into the engine past ai_support.dart, or takes Riverpod', () {

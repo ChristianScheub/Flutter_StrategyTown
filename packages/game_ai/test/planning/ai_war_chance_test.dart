@@ -1,6 +1,6 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 /// Whether computer player 'a' sees a chance against 'b' in [turn] of an
 /// unbroken peace ([mine] soldiers stand [from] tiles from the city of 'b').
@@ -30,7 +30,7 @@ bool seesChance({required int mine, required int theirs, required int turn, bool
     ],
   );
   final session = PlayerSession(state, 'a');
-  return DiplomacyModule(session, AiMemory(), AiDifficulty.hardRules.profile).targetWhenTheChanceComes() == 'b';
+  return DiplomacyModule(TurnContext(session, AiMemory(), AiDifficulty.hardRules.profile)).targetWhenTheChanceComes() == 'b';
 }
 
 void main() {

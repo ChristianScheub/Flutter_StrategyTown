@@ -1,8 +1,9 @@
 import 'package:game_core/ai_support.dart';
-import 'ai_forecast.dart';
+
 import '../dials/ai_difficulty.dart';
 import '../modules/diplomacy/diplomacy_module.dart';
 import '../modules/diplomacy/diplomacy_texts.dart';
+import 'ai_forecast.dart';
 import 'central_players.dart';
 
 export '../modules/diplomacy/diplomacy_texts.dart' show SayOccasion;

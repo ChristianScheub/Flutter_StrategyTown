@@ -1,20 +1,18 @@
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
+
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../ai_module.dart';
 
 /// Random events: a ruin of its own holds a technology for whoever of its
 /// units steps on it first. Every player is told that one appeared, not
 /// where: it lies [EventRules.ruinMin] to [EventRules.ruinMax] tiles from the
 /// capital, out of sight, until a unit sees it. One light fighter goes to a
 /// ruin it knows of, or else walks round the ring where ruins lie.
-class RuinModule {
-  final PlayerSession s;
-  final AiMemory mem;
-
-  RuinModule(this.s, this.mem);
+base class RuinModule extends AiModule {
+  RuinModule(super.t);
 
   /// Points on the ring the seeker walks to, one after the other.
   static const int ringPoints = 8;

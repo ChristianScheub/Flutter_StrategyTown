@@ -270,8 +270,8 @@ the situation: the session of a directed side is opened by the engine with `Play
 | Part of the turn | Field |
 |---|---|
 | Treaties (`DiplomacyModule`) | `diplomacy` |
-| Settlers and new cities (`ExpansionModule`, training of settlers) | `expansion` |
-| Events that need a decision, capital, saving up for purchases, trade, hunt, research, hacking, defence works, fortifying, training on land and in the air, economy, exploring, ruins, upgrades | `economy` |
+| Settlers and new cities (`ExpansionModule`, training of settlers), the hunt over the water (it founds cities), exploring, ruins | `expansion` |
+| Events that need a decision, capital, saving up for purchases, trade, research, hacking, defence works, fortifying, training on land and in the air, economy, upgrades | `economy` |
 | The parts of missiles, covert actions and fleet that build or train (`combatOnly` today) | `economy` |
 | Military, siege, flying, firing missiles, covert strikes, sea lift with existing ships, getting out of danger, leaving foreign land | always, for units under Free |
 | Plan without campaigns (`AiPlan.defendingOnly`) | `defendOnly` |
@@ -834,6 +834,12 @@ listed in `tool/arch`, and the list may only shrink.
 
 - Nothing lies loose in `src/`, no folder holds more than about ten files, a file is called like its main class, tests mirror `lib/src/`.
 - A small result type stays beside the class that makes it. The plan stays with the planner: it answers questions about the view.
+**As built in 3d** (where it differs from the sketch above): `AiDirective` exists since step 2 with `economy`, `expansion`, `diplomacy`,
+`defendOnly` and `reserved`; stage 5 adds the orders. `Step` and `Needs` lie in `session/`, the list of steps in
+`RuleBasedAgent`. `EventResponse`'s questions are `analysis/event_outlook.dart` (`EventOutlook`), the research wishes of the arsenals
+`analysis/research_wishes.dart`. A file right in `modules/` (`ai_module.dart`) is the base of all topics: it is imported freely and imports none.
+The parts of the memory are `HuntMemory` and `PlannerMemory`.
+
 - **Memory:** a part belongs to the topic that writes it (91 of 101 fields have one writing file already). The few shared ones are named in the README.
 
 **Where the code breaks these rules, and what is done about it (D-52).** After the move, in pull request 3B, each a commit of its own with the
@@ -1835,7 +1841,7 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 1 Preparation | 1 | comparison of moves: Hard, Very hard, missions, both autopilots | check of the speed, the tool for the table per chapter | **done** ([898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898)) |
 | 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port, 2e session | 2b levels and styles, then 2d inside of the AI; 3a screens last | **done** ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
 | 3 The move | 3b, 3c | all | – | **done** ([902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902)) |
-| 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | open |
+| 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | **done** ([903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903)) |
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | open |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
 | 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | open |

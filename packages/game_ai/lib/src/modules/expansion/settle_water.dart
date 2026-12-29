@@ -1,9 +1,10 @@
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
+
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
-import 'expansion_module.dart';
 import '../../perception/land/land_set.dart';
+import '../ai_module.dart';
+import 'expansion_module.dart';
 
 /// Settling over water: what the hunt over the water (see HuntModule) does
 /// for settlers when my own land is full. A settler that finds no site on
@@ -19,16 +20,13 @@ import '../../perception/land/land_set.dart';
 /// small island): the settlers do not found a second city there but go over
 /// the water to richer land. (The first settler has to found its city where
 /// it stands: a harbour and a boat need one.)
-class SettleWater {
-  final PlayerSession s;
-  final AiMemory mem;
-
+base class SettleWater extends AiModule {
   /// The key of a tile in the land set, and the free land round a tile
   /// (up to the size that has room for a realm), both of the hunt.
   final int Function(int x, int y) key;
   final int Function(Position p, LandSet land) room;
 
-  SettleWater(this.s, this.mem, {required this.key, required this.room});
+  SettleWater(super.t, {required this.key, required this.room});
 
   static const name = 'settleWater';
 
@@ -53,9 +51,9 @@ class SettleWater {
   /// Whether the land my cities stand on is a small one without resources
   /// to live from (worked out again with the land).
   bool poor(LandSet land) {
-    if (mem.homePoorTurn == mem.huntLandTurn) return mem.homePoor;
-    mem.homePoorTurn = mem.huntLandTurn;
-    if (land.length > smallLand) return mem.homePoor = false;
+    if (mem.hunt.homePoorTurn == mem.hunt.landTurn) return mem.hunt.homePoor;
+    mem.hunt.homePoorTurn = mem.hunt.landTurn;
+    if (land.length > smallLand) return mem.hunt.homePoor = false;
     var wood = 0, ore = 0, all = 0;
     for (final k in land.keys) {
       final t = s.state.map.getTileAt(k ~/ 32768 - 16384, k % 32768 - 16384);
@@ -71,7 +69,7 @@ class SettleWater {
       }
       all++;
     }
-    return mem.homePoor = all < minResources || wood == 0 || ore == 0;
+    return mem.hunt.homePoor = all < minResources || wood == 0 || ore == 0;
   }
 
   /// Settlers of mine on my land that have no site and no way to go (on
@@ -95,26 +93,26 @@ class SettleWater {
       AiExperiment.on(name) &&
       ((_waiting(land) && idle(v, land).isNotEmpty) || _aboard(v));
 
-  bool _waiting(LandSet land) => poor(land) || mem.noSiteRounds(s.state.turn) >= waitRounds * mem.knobs.seaPace;
+  bool _waiting(LandSet land) => poor(land) || mem.hunt.noSiteRounds(s.state.turn) >= waitRounds * mem.knobs.seaPace;
 
   /// The free land over the water the settlers go to, or null when none
   /// waits or none is known. A site on land that can be walked to (a bridge
   /// was built) is only given to the settlers as their target.
   Position? goal(AiView v, LandSet land) {
     if (!_active(v, land)) return null;
-    final expansion = ExpansionModule(s, mem);
+    final expansion = ExpansionModule(t);
     bool ok(Position p) =>
         expansion.siteOk(p, v) &&
-        !mem.settleBad.any((q) => q.manhattanDistance(p) <= 2) &&
+        !mem.hunt.settleBad.any((q) => q.manhattanDistance(p) <= 2) &&
         !mem.settleTargets.values.any((t) => t.manhattanDistance(p) < ExpansionModule.minDistToOwnCity);
-    var site = mem.settleSite;
+    var site = mem.hunt.settleSite;
     if (site == null || !ok(site)) {
       site = null;
       final turn = s.state.turn;
-      if (turn - mem.settleSiteTurn < _every) return null;
-      mem.settleSiteTurn = turn;
+      if (turn - mem.hunt.settleSiteTurn < _every) return null;
+      mem.hunt.settleSiteTurn = turn;
       site = _nearest(v, land, ok);
-      mem.settleSite = site;
+      mem.hunt.settleSite = site;
     }
     if (site == null) return null;
     if (!land.contains(key(site.x, site.y))) {
@@ -125,8 +123,8 @@ class SettleWater {
     // Land that can be walked to: the settlers walk there.
     for (final u in idle(v, land)) {
       if (PathFinder.path(s.state, u, site, maxNodes: 40000) == null) {
-        mem.settleBad.add(site);
-        mem.settleSite = null;
+        mem.hunt.settleBad.add(site);
+        mem.hunt.settleSite = null;
         return null;
       }
       mem.settleTargets[u.id] = site;
@@ -182,7 +180,7 @@ class SettleWater {
             !u.isSiege &&
             u.canAct &&
             !s.state.isEmbarked(u.id) &&
-            !mem.drafted.contains(u.id) &&
+            !t.drafted.contains(u.id) &&
             mem.scouts.values.every((id) => id != u.id) &&
             land.contains(key(u.position.x, u.position.y)))
           u,

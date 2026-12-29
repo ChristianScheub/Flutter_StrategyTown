@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -22,7 +22,7 @@ void main() {
     units: [unit],
   );
 
-  MilitaryModule module() => MilitaryModule(PlayerSession(state, 'a'), AiMemory(), _plan);
+  MilitaryModule module() => MilitaryModule(TurnContext.forPlan(PlayerSession(state, 'a'), AiMemory(), _plan));
 
   test('a straight step that leads away by land is replaced by a step nearer by land', () {
     final field = LandField.landDistances(state, goal, 60);

@@ -1,6 +1,6 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 /// A city that does not defend itself is taken, however weak the soldiers: a city centre does not shoot, so waiting next to
 /// it gains nothing. The world: grass from x -20 to 20 in a ring of water, 'a' (played by the computer) with its soldiers

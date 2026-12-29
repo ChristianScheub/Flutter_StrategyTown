@@ -25,6 +25,10 @@ class PlayerSession {
 
   PlayerSession(this.real, this.playerId);
 
+  /// Whether the better sight of a level counts in this turn. It depends on whose turn it is, not on what is done in it:
+  /// for the troops of a human on combat autopilot it does not.
+  bool get levelSight => true;
+
   late final PerceptionTracker _known = PerceptionTracker(playerId);
 
   /// The game as [playerId] knows it: without fog of war the game itself.

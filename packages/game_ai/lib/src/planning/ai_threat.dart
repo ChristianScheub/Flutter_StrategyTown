@@ -1,10 +1,11 @@
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
-import '../memory/ai_memory.dart';
-import '../dials/ai_profile.dart';
-import '../perception/ai_view.dart';
+
 import '../analysis/counter_picker.dart';
+import '../dials/ai_profile.dart';
+import '../memory/ai_memory.dart';
+import '../perception/ai_view.dart';
 
 /// How the AI feels about the other players right now.
 enum Posture {
@@ -115,9 +116,9 @@ class ThreatModel {
     // [AiProfile.reactionDefence] rounds, a growing danger after
     // [AiProfile.reactionChance]. The level itself stays the true one.
     final turn = v.turn;
-    final close = mem.held('fightersClose', fightersClose, turn, profile.reactionDefence);
-    final high = mem.held('threatHigh', level >= 0.55, turn, profile.reactionChance);
-    final watched = mem.held('threatWary', level >= 0.25 || commanderAlert, turn, profile.reactionChance);
+    final close = mem.planner.held('fightersClose', fightersClose, turn, profile.reactionDefence);
+    final high = mem.planner.held('threatHigh', level >= 0.55, turn, profile.reactionChance);
+    final watched = mem.planner.held('threatWary', level >= 0.25 || commanderAlert, turn, profile.reactionChance);
 
     final Posture posture;
     if (!economyGate) {

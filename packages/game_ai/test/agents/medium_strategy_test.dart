@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -50,7 +50,7 @@ void main() {
       final mine = level(BuildingType.mine, 6, 4, 0);
       final s = world(buildings: [farm, mine]);
       final session = PlayerSession(s, me);
-      UpgradeModule(session, planOf(s)).run();
+      UpgradeModule(TurnContext.forPlan(session, AiMemory(), planOf(s))).run();
       final after = session.state.buildings;
       expect(after.firstWhere((b) => b.id == farm.id).level, greaterThan(8));
       expect(after.firstWhere((b) => b.id == mine.id).level, greaterThan(6));
@@ -72,7 +72,7 @@ void main() {
       res = res.subtractMultiple({ResourceType.food: res.getAmount(ResourceType.food) - 150});
       s = s.updatePlayerResources(me, res);
       final session = PlayerSession(s, me);
-      UpgradeModule(session, planOf(s)).run();
+      UpgradeModule(TurnContext.forPlan(session, AiMemory(), planOf(s))).run();
       expect(session.state.getPlayerResources(me).getAmount(ResourceType.food), greaterThanOrEqualTo(100));
     });
 
@@ -83,7 +83,7 @@ void main() {
       final enemy = UnitFactory.createUnit(UnitType.soldierTroop, pos(6, 2), ownerID: 'player');
       final s = world(buildings: [hurt, tower], units: [enemy]);
       final session = PlayerSession(s, me);
-      UpgradeModule(session, planOf(s)).run();
+      UpgradeModule(TurnContext.forPlan(session, AiMemory(), planOf(s))).run();
       expect(session.state.buildings.firstWhere((b) => b.id == hurt.id).currentHealth, greaterThan(hurt.currentHealth));
       expect(session.state.buildings.firstWhere((b) => b.id == tower.id).level, greaterThan(1));
     });
@@ -97,8 +97,7 @@ void main() {
       final mem = AiMemory();
       // The architect walks to the site and builds when it has the points: a few rounds.
       for (var round = 0; round < 4; round++) {
-        DefenceModule(session, mem, planOf(session.state)).run();
-        mem.homeBusy.clear();
+        DefenceModule(TurnContext.forPlan(session, mem, planOf(session.state))).run();
         session.state = session.state.copyWith(units: session.state.units.map((u) => u.resetActions()).toList());
       }
       final towers = session.state.buildings.where((b) => b.type == BuildingType.defensiveTower).toList();
@@ -111,14 +110,14 @@ void main() {
       final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 1), ownerID: me);
       var s = world(units: [architect], buildings: [tower]);
       var session = PlayerSession(s, me);
-      DefenceModule(session, AiMemory(), planOf(s)).run();
+      DefenceModule(TurnContext.forPlan(session, AiMemory(), planOf(s))).run();
       expect(session.state.buildings.where((b) => b.type == BuildingType.defensiveTower).length, 1);
 
       final lone = UnitFactory.createUnit(UnitType.architect, pos(1, 1), ownerID: me);
       final near = UnitFactory.createUnit(UnitType.soldierTroop, pos(3, 1), ownerID: 'player');
       s = world(units: [lone, near]);
       session = PlayerSession(s, me);
-      DefenceModule(session, AiMemory(), planOf(s)).run();
+      DefenceModule(TurnContext.forPlan(session, AiMemory(), planOf(s))).run();
       expect(session.state.buildings.where((b) => b.type == BuildingType.defensiveTower), isEmpty);
     });
 

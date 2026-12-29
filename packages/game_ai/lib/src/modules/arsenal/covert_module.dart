@@ -1,9 +1,10 @@
 import 'package:game_core/ai_support.dart';
+
 import '../../memory/ai_memory.dart';
-import '../../planning/ai_plan.dart';
-import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// The covert crossing of the computer player (arsenal concept 6.5, stage 2 in a minimal form): its **only distinct verb is the covert move**,
 /// and only at `advanced` (`ArsenalSkill.crossesCovertly`). In the attack phase against a neighbour it moves its stealth units (the
@@ -15,45 +16,10 @@ import '../../perception/unit_places.dart';
 /// a stealth unit as any ordinary unit, so Very easy, Easy and Medium never create an incident by themselves.
 ///
 /// [note] keeps `AiMemory.stealthSeen`, which the fleet (a destroyer) and the research (`sonar`) read from `basic`. Nothing here draws a random number.
-class CovertModule {
-  final PlayerSession s;
+base class CovertModule extends AiModule {
   final AiPlan plan;
-  final AiMemory mem;
 
-  CovertModule(this.s, this.plan, this.mem);
-
-  /// How long a stealth unit that was seen keeps the wish for detectors, in rounds.
-  static const int memoryRounds = 60;
-
-  /// How many rounds ago a stealth unit was seen counts as recent.
-  static bool recent(AiMemory mem, int turn) =>
-      mem.stealthSeen > 0 && turn - mem.stealthSeen < memoryRounds;
-
-  // ---- the hooks of the fleet and of the research ------------------------------------------------
-
-  /// What the research wants of [techId] (a technology that the list of `ResearchModule` leaves to the end, so a score bonus would not move it):
-  /// [wishNone], [wishPlanned] (a place after the army, where the sea opens up: `submarines` and the two technologies that it needs, for a level
-  /// that crosses covertly) or [wishSighted] (a place among the first of the later ages: those three and `sonar` for a level from `basic`
-  /// while it remembers a stealth unit that it has seen).
-  static int researchWish(ArsenalSkill skill, bool seen, String techId) {
-    const line = {'submarines', 'naval_mines', 'steel_hulls'};
-    const detectors = {
-      'sonar',
-      'radar',
-      'aesa_radar',
-      'sonar_networks',
-      'counter_intelligence',
-    };
-    if (skill.wantsDetectors &&
-        seen &&
-        (line.contains(techId) || detectors.contains(techId))) {
-      return wishSighted;
-    }
-    if (skill.crossesCovertly && line.contains(techId)) return wishPlanned;
-    return wishNone;
-  }
-
-  static const int wishNone = 0, wishPlanned = 1, wishSighted = 2;
+  CovertModule(super.t) : plan = t.plan;
 
   // ---- the turn -----------------------------------------------------------------------------------
 
@@ -126,31 +92,8 @@ class CovertModule {
     }
   }
 
-  /// Remembers that a stealth unit of another player was seen: one that the perception holds (it is exposed or found), or a covert intrusion
-  /// that this player suffered (it has a detector at work, and the intruder was found).
-  void note() {
-    final state = s.state;
-    for (final u in StealthRules.stealthUnits(state.units)) {
-      if (u.spec.stealth?.medium == StealthMedium.submerged && DiplomacyRules.atWar(state, s.playerId, u.ownerID)) {
-        mem.submarineSeen = (u.position, state.turn);
-        break;
-      }
-    }
-    for (final u in StealthRules.stealthUnits(state.units)) {
-      if (u.ownerID != s.playerId &&
-          !Vision.sideOf(state, s.playerId).contains(u.ownerID)) {
-        mem.stealthSeen = state.turn;
-        return;
-      }
-    }
-    for (final i in state.diplomacy.incidents) {
-      if ((i.kind == IncidentKind.covertIntrusion || i.kind == IncidentKind.espionage) &&
-          i.victim == s.playerId &&
-          state.turn - i.turn < memoryRounds) {
-        mem.stealthSeen = i.turn > mem.stealthSeen ? i.turn : mem.stealthSeen;
-      }
-    }
-  }
+  /// What it sees of stealth units is remembered ([AiMemory.noteStealth]).
+  void note() => mem.noteStealth(s.state, s.playerId);
 
   // CombatRules checks war, range and the actual target. Do not query
   // hidden buildings or declare a war solely to sabotage one.

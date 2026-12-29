@@ -1,22 +1,21 @@
 import 'package:game_core/ai_support.dart';
-import '../../session/ai_timing.dart';
-import '../../memory/ai_memory.dart';
-import '../../planning/ai_plan.dart';
-import '../../perception/ai_view.dart';
-import '../arsenal/covert_module.dart';
+
 import '../../analysis/counter_picker.dart';
-import 'carrier_module.dart';
 import '../../dials/ai_profile.dart';
+import '../../memory/ai_memory.dart';
+import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../../session/ai_timing.dart';
+import '../ai_module.dart';
+import 'carrier_module.dart';
 
 /// The AI's air force: trains aircraft at its airfields and gives each one order a round from its base: it guards,
 /// strikes, scouts, drops paratroopers or relocates toward the war, and rests to repair when damaged.
-class AirModule {
-  final PlayerSession s;
+base class AirModule extends AiModule {
   final AiPlan plan;
-  final AiMemory mem;
 
-  AirModule(this.s, this.plan, this.mem);
+  AirModule(super.t) : plan = t.plan;
 
   static const _foodFloor = 120;
 
@@ -38,7 +37,7 @@ class AirModule {
     if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
     // The carriers first: their aircraft fly from where they end up.
-    CarrierModule(s, plan).run();
+    CarrierModule(t).run();
     // Before the strikes: what the patrol finds can be attacked in the same turn.
     huntSubmarines();
     AiTiming.timed('air.fly.units', () {
@@ -75,7 +74,7 @@ class AirModule {
     final have = v.airForce.length;
     final want = _wantedCount(v);
     final needRadar = plan.profile.arsenal.wantsDetectors &&
-        CovertModule.recent(mem, v.turn) && v.unitCount(UnitType.awacs) == 0 &&
+        mem.sawStealthRecently(v.turn) && v.unitCount(UnitType.awacs) == 0 &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.awacs);
     final needDroneCounter = plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
         v.roleCount(CombatRole.fighter) == 0 && v.enemyDronesSeen;
@@ -505,7 +504,7 @@ class AirModule {
     if (!plan.profile.arsenal.wantsDetectors) return;
     final seen = mem.submarineSeen;
     final v = AiView(s.state, s.playerId);
-    if (seen == null || s.state.turn - seen.$2 >= CovertModule.memoryRounds) return;
+    if (seen == null || s.state.turn - seen.$2 >= AiMemory.stealthRounds) return;
     if (v.visibleEnemyUnits.any((e) => e.spec.stealth?.medium == StealthMedium.submerged)) return;
     for (final plane in [...v.unitsOf(UnitType.patrolBomber), ...v.unitsOf(UnitType.aswHelicopter)]) {
       final p = _unit(plane.id);
@@ -519,7 +518,7 @@ class AirModule {
       if (!result.ok || report!.shotDown.contains(p.id)) continue;
       if (!s.issue(AirPatrol(s.playerId, [p.id], at)).ok) continue;
       mem.submarineSeen = null;
-      CovertModule(s, plan, mem).note();
+      mem.noteStealth(s.state, s.playerId);
       return;
     }
   }

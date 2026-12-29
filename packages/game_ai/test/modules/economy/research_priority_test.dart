@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// The research choice of the computer players with the technologies of the arsenal concept (K-20, N-08): every technology of the tree has
@@ -71,7 +71,7 @@ GameState world({required Set<String> done, int universities = 1}) {
 String? firstPick(GameState s, AiDifficulty level) {
   final session = PlayerSession(s, me);
   final mem = AiMemory();
-  ResearchModule(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile)).run();
+  ResearchModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile))).run();
   final active = session.state.researchOf(me).active.values.map((a) => a.techId).toList();
   return active.isEmpty ? null : active.first;
 }
@@ -94,7 +94,7 @@ void main() {
       expect(EraRules.eraOf(s, me), 6);
       final session = PlayerSession(s, me);
       final mem = AiMemory();
-      ResearchModule(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile)).run();
+      ResearchModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile))).run();
       return session.state.researchOf(me).masteryActive.length;
     }
 
@@ -173,7 +173,7 @@ void main() {
           done = {...done, id};
         }
         expect(picks.toSet().length, picks.length, reason: 'no technology twice');
-        // The levels that hack (stage 4) take `cyber_warfare` before `robotics`: it is their tenth pick (`CyberModule.researchBonus`).
+        // The levels that hack (stage 4) take `cyber_warfare` before `robotics`: it is their tenth pick (`ResearchWishes.cyberBonus`).
         expect(picks, e.value.profile.arsenal.hacks ? [...eraSixOrder.take(9), 'cyber_warfare'] : eraSixOrder);
       });
     }

@@ -2,13 +2,14 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
+
 import '../dials/ai_levels.dart';
-import '../memory/ai_memory.dart';
 import '../dials/ai_profile.dart';
-import 'ai_threat.dart';
+import '../memory/ai_memory.dart';
 import '../perception/ai_view.dart';
-import '../perception/land/land_reach.dart';
 import '../perception/land/land_field.dart';
+import '../perception/land/land_reach.dart';
+import 'ai_threat.dart';
 
 /// An army with nothing to do. A war only keeps an army busy when its enemy can be reached: with borders closed to
 /// players at peace (and the sea), a war against somebody behind a third country left the army standing at the border for
@@ -184,7 +185,7 @@ class IdleArmy {
   /// mine when none ever was.
   static int _fightersOf(AiView v, AiMemory mem, String id) {
     if (v.state.fogOfWar) {
-      final seen = max(v.armySizeOf(id), mem.seenArmies[id]?.$2.round() ?? 0);
+      final seen = max(v.armySizeOf(id), mem.planner.seenArmies[id]?.$2.round() ?? 0);
       return seen > 0 ? seen : v.army.length;
     }
     var n = 0;

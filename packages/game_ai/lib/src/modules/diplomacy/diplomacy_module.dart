@@ -1,13 +1,16 @@
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
-import '../../dials/deal_policy.dart';
-import '../../planning/idle_army.dart';
-import '../../memory/ai_memory.dart';
-import '../../planning/ai_plan.dart';
+
 import '../../dials/ai_levels.dart';
 import '../../dials/ai_profile.dart';
+import '../../dials/deal_policy.dart';
+import '../../memory/ai_memory.dart';
 import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/idle_army.dart';
+import '../../session/turn_context.dart';
+import '../ai_module.dart';
 
 /// What the AI says to the other players. One module for every level; the
 /// profile's [DiplomacyLevel] decides which rules are on:
@@ -17,12 +20,10 @@ import '../../perception/ai_view.dart';
 ///    anyone who has betrayed an alliance;
 ///  * smart: also picks partners by their strength, agrees its war target
 ///    with its allies, and betrays an ally when that wins the game.
-class DiplomacyModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class DiplomacyModule extends AiModule {
   final AiProfile profile;
 
-  DiplomacyModule(this.s, this.mem, this.profile);
+  DiplomacyModule(super.t) : profile = t.profile;
 
   String get me => s.playerId;
   bool get _full => profile.diplomacy != DiplomacyLevel.basic;
@@ -496,7 +497,7 @@ class DiplomacyModule {
     );
     // A question of the player leaves no trace in what the AI keeps.
     final made = mem.warPlanTurn, target = mem.warPlanTarget;
-    final answer = DiplomacyModule(PlayerSession(state, ai), mem, effective)._decide(from, kind, terms);
+    final answer = DiplomacyModule(TurnContext(PlayerSession(state, ai), mem, effective))._decide(from, kind, terms);
     mem.warPlanTurn = made;
     mem.warPlanTarget = target;
     return answer;

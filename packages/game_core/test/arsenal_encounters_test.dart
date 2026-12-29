@@ -52,9 +52,9 @@ void main() {
       final mem = AiMemory();
       final plan = sea.planOf(session, ArsenalSkill.advanced,
           phase: AiPhase.grow, target: null);
-      CovertModule(session, plan, mem).note();
-      FleetModule(session, plan, mem).run();
-      TrainingModule(session, plan, mem).run();
+      CovertModule(TurnContext.forPlan(session, mem, plan)).note();
+      FleetModule(TurnContext.forPlan(session, mem, plan)).run();
+      TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
       final trained = session.real.units
           .where((u) => u.ownerID == sea.me)
           .map((u) => u.type);
@@ -119,8 +119,7 @@ void main() {
       final session =
           PlayerSession(war ? field : field.copyWith(diplomacy: peace), land.me);
       final mem = AiMemory();
-      MilitaryModule(session, mem,
-              AiPlan.decide(AiView(session.state, land.me), mem, level.profile))
+      MilitaryModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(session.state, land.me), mem, level.profile)))
           .strike(gun.id, enemy.position);
       final fired =
           session.real.units.firstWhere((u) => u.id == enemy.id).currentHealth <
@@ -153,10 +152,8 @@ void main() {
         ]);
         final launch = PlayerSession(
             state.copyWith(diplomacy: diplomacy), 'a');
-        StrikeModule(
-                launch,
-                AiPlan.decide(
-                    AiView(launch.state, 'a'), AiMemory(), level.profile))
+        StrikeModule(TurnContext.forPlan(launch, AiMemory(), AiPlan.decide(
+                    AiView(launch.state, 'a'), AiMemory(), level.profile)))
             .run();
         final accepted = (launch.accepted['attack'] ?? 0) > 0;
         expect(

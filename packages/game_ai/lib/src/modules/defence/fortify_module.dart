@@ -1,11 +1,12 @@
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
-import '../../planning/ai_plan.dart';
-import '../../perception/ai_view.dart';
+
 import '../../actions/build_helper.dart';
-import '../../memory/fort_memory.dart';
 import '../../analysis/ring_planner.dart';
+import '../../memory/fort_memory.dart';
+import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// Walls itself in (a turtle): a closed ring of walls round its capital, then
 /// round its other cities, and towers behind the wall that cover it.
@@ -24,12 +25,10 @@ import '../../perception/unit_places.dart';
 /// [RingPlanner.maxTiles] walls) is left to the towers of the defence.
 /// Own walls do not block own units. What is built is held back by
 /// [reserve], so the economy is not starved.
-class FortifyModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class FortifyModule extends AiModule {
   final AiPlan plan;
 
-  FortifyModule(this.s, this.mem, this.plan);
+  FortifyModule(super.t) : plan = t.plan;
 
   static const reserve = {
     ResourceType.wood: 100,
@@ -38,9 +37,8 @@ class FortifyModule {
     ResourceType.food: 80,
   };
 
-  /// Architects that work on the walls at once, and how many more a turtle
-  /// trains while a ring is still to be built.
-  static const crewSize = 3, extraArchitects = 2;
+  /// Architects that work on the walls at once.
+  static const crewSize = 3;
 
   /// Cities that lie this near each other (tiles) share a ring.
   static const groupGap = 8;
@@ -270,7 +268,7 @@ class FortifyModule {
       }
       _fort.site[a.id] = site;
       taken.add(site);
-      mem.homeBusy.add(a.id);
+      t.homeBusy.add(a.id);
       final built = BuildHelper.goAndBuild(s, a, BuildingType.wall, site);
       if (built) {
         _fort.site.remove(a.id);
@@ -327,7 +325,7 @@ class FortifyModule {
   /// The architects for the walls: those that have the job already, then the
   /// nearest free ones, [crewSize] at most.
   List<Unit> _crewFor(AiView v, Position centre) {
-    final all = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).toList();
+    final all = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).toList();
     final alive = {for (final a in v.unitsOf(UnitType.architect)) a.id};
     _fort.crew.removeWhere((id) => !alive.contains(id));
     // One architect stays free for the front and the siege (unless it is the only one).
@@ -358,13 +356,13 @@ class FortifyModule {
           .toList();
       if (sites.isEmpty) continue;
       final site = sites.first;
-      final free = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).toList()
+      final free = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).toList()
         ..sortSame((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
       if (free.isEmpty) return;
       final a = free.first;
       if (!_affordable(BuildingType.defensiveTower)) return;
       if (v.visibleEnemyUnits.any((u) => u.isCombatUnit && u.position.manhattanDistance(a.position) <= 6)) return;
-      mem.homeBusy.add(a.id);
+      t.homeBusy.add(a.id);
       if (!BuildHelper.goAndBuild(s, a, BuildingType.defensiveTower, site)) _watch(a, site, turn);
       return;
     }

@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// The dials of the computer levels (see AiLevels): each one switches exactly
@@ -8,30 +8,30 @@ void main() {
   group('reaction', () {
     test('a delay of 0 answers at once', () {
       final mem = AiMemory();
-      expect(mem.held('attack', true, 10, 0), isTrue);
+      expect(mem.planner.held('attack', true, 10, 0), isTrue);
     });
 
     test('a delay of 2 answers in the third round the signal holds', () {
       final mem = AiMemory();
-      expect(mem.held('attack', true, 10, 2), isFalse);
-      expect(mem.held('attack', true, 11, 2), isFalse);
-      expect(mem.held('attack', true, 12, 2), isTrue);
+      expect(mem.planner.held('attack', true, 10, 2), isFalse);
+      expect(mem.planner.held('attack', true, 11, 2), isFalse);
+      expect(mem.planner.held('attack', true, 12, 2), isTrue);
     });
 
     test('a break starts the count again', () {
       final mem = AiMemory();
-      mem.held('attack', true, 10, 2);
-      mem.held('attack', true, 11, 2);
-      expect(mem.held('attack', false, 12, 2), isFalse);
-      expect(mem.held('attack', true, 13, 2), isFalse);
-      expect(mem.held('attack', true, 15, 2), isTrue);
+      mem.planner.held('attack', true, 10, 2);
+      mem.planner.held('attack', true, 11, 2);
+      expect(mem.planner.held('attack', false, 12, 2), isFalse);
+      expect(mem.planner.held('attack', true, 13, 2), isFalse);
+      expect(mem.planner.held('attack', true, 15, 2), isTrue);
     });
 
     test('signals are counted apart', () {
       final mem = AiMemory();
-      mem.held('attack', true, 10, 1);
-      expect(mem.held('defend', true, 11, 1), isFalse);
-      expect(mem.held('attack', true, 11, 1), isTrue);
+      mem.planner.held('attack', true, 10, 1);
+      expect(mem.planner.held('defend', true, 11, 1), isFalse);
+      expect(mem.planner.held('attack', true, 11, 1), isTrue);
     });
   });
 

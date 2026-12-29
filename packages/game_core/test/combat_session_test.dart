@@ -14,7 +14,7 @@ void main() {
     final spy = border.unit(UnitType.spy, -5, 0, border.me);
     for (final combat in [false, true]) {
       final s = Recording(setupSpy(spy), border.me);
-      CovertModule(s, planOf(s, ArsenalSkill.advanced), AiMemory())
+      CovertModule(TurnContext.forPlan(s, AiMemory(), planOf(s, ArsenalSkill.advanced)))
           .run(combatOnly: combat);
       expect(s.real.researchOf(border.me).completed.contains('tools'), !combat);
     }
@@ -30,7 +30,7 @@ void main() {
     final state = base.copyWith(buildings: [...base.buildings, silo]);
     for (final combat in [false, true]) {
       final s = Recording(state, lab.me);
-      StrikeModule(s, lab.planOf(state, AiDifficulty.hardRules))
+      StrikeModule(TurnContext.forPlan(s, AiMemory(), lab.planOf(state, AiDifficulty.hardRules)))
           .run(combatOnly: combat);
       expect(s.issued.whereType<TrainUnit>().isNotEmpty, !combat);
     }
@@ -68,8 +68,8 @@ void main() {
       final s = Recording(game, me);
       final mem = AiMemory();
       final plan = planOf(s, ArsenalSkill.advanced);
-      CovertModule(s, plan, mem).note();
-      FleetModule(s, plan, mem).run(combatOnly: combat);
+      CovertModule(TurnContext.forPlan(s, mem, plan)).note();
+      FleetModule(TurnContext.forPlan(s, mem, plan)).run(combatOnly: combat);
       expect(s.issued.whereType<TrainUnit>().isNotEmpty, !combat);
     }
     var live = game;

@@ -445,7 +445,7 @@ void main() {
 
     GameState play(GameState s, AiProfile profile, {String me = 'a'}) {
       final session = PlayerSession(s, me);
-      DiplomacyModule(session, AiMemory(), profile).run();
+      DiplomacyModule(TurnContext(session, AiMemory(), profile)).run();
       return session.state;
     }
 

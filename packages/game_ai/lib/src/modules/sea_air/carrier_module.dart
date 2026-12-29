@@ -1,27 +1,25 @@
 import 'dart:math' as math;
 
 import 'package:game_core/ai_support.dart';
-import '../../planning/ai_plan.dart';
+
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// The AI's aircraft carriers (concept "Air force with home bases", 6.5): each is brought up behind its own ships where
 /// that leaves the target within reach of its aircraft, else only as far as they need, out of tower fire and away from enemy ships. It does not charge with the
 /// fleet; what comes into the reach of its guns it shoots at.
-class CarrierModule {
-  final PlayerSession s;
+base class CarrierModule extends AiModule {
   final AiPlan plan;
 
-  CarrierModule(this.s, this.plan);
+  CarrierModule(super.t) : plan = t.plan;
 
   /// How far behind its nearest ship a carrier stays, and how near an enemy ship makes a tile unsafe.
   static const int behindFleet = 2, shipReach = 4;
 
-  /// Whether this module moves the carriers: else they are ships like the others.
-  static bool commands(AiPlan plan) => plan.wantsResearch && !plan.defendOnly;
-
   void run() {
-    if (!commands(plan)) return;
+    if (!plan.commandsCarriers) return;
     final carriers = [for (final u in AiView(s.state, s.playerId).myUnits) if (u.spec.hangar > 0) u.id];
     for (final id in carriers) {
       _bringUp(id);

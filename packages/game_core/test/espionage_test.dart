@@ -83,7 +83,7 @@ void main() {
     final spy = UnitFactory.createUnit(UnitType.spy, pos(-5, 0), ownerID: me);
     for (final skill in ArsenalSkill.values) {
       final session = Recording(setupSpy(spy), me);
-      CovertModule(session, planOf(session, skill), AiMemory()).run();
+      CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).run();
       expect(session.real.researchOf(me).completed.contains('tools'), skill == ArsenalSkill.advanced);
     }
   });

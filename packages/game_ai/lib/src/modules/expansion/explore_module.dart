@@ -1,18 +1,16 @@
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
+
 import '../../perception/ai_view.dart';
+import '../ai_module.dart';
 
 /// With fog of war a computer player that knows no enemy city sends one fast
 /// fighter out to look: to points ever farther around its first city, one
 /// direction after the other, until a city of another player comes into
 /// sight. Without fog of war it does nothing.
-class ExploreModule {
-  final PlayerSession s;
-  final AiMemory mem;
-
-  ExploreModule(this.s, this.mem);
+base class ExploreModule extends AiModule {
+  ExploreModule(super.t);
 
   /// The eight directions the scout tries in turn.
   static const _directions = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -75,7 +73,7 @@ class ExploreModule {
       if (unit == null || unit.ownerID != s.playerId) {
         final candidates = [
           for (final u in v.army)
-            if (!u.isNaval && !u.isAir && !u.isSiege && u.actionsLeft > 0 && !mem.drafted.contains(u.id) &&
+            if (!u.isNaval && !u.isAir && !u.isSiege && u.actionsLeft > 0 && !t.drafted.contains(u.id) &&
                 !busy.contains(u.id))
               u,
         ]..sortSame((a, b) => a.position.manhattanDistance(post).compareTo(b.position.manhattanDistance(post)));
@@ -88,7 +86,7 @@ class ExploreModule {
         final next = MapScan(state).stepToward(unit, post);
         if (next != null && next != unit.position) s.move(unit.id, next);
       }
-      mem.drafted.add(unit.id);
+      t.drafted.add(unit.id);
     }
   }
 
@@ -100,7 +98,7 @@ class ExploreModule {
     if (kept != null && kept.ownerID == s.playerId) return kept;
     final candidates = [
       for (final u in v.army)
-        if (!u.isNaval && !u.isAir && u.actionsLeft > 0 && !mem.drafted.contains(u.id)) u,
+        if (!u.isNaval && !u.isAir && u.actionsLeft > 0 && !t.drafted.contains(u.id)) u,
     ]..sortSame((a, b) => a.maxActions != b.maxActions ? b.maxActions.compareTo(a.maxActions) : a.id.compareTo(b.id));
     final scout = candidates.firstOrNull;
     mem.scoutId = scout?.id;
@@ -190,7 +188,7 @@ class ExploreModule {
     final taken = mem.scouts.values.toSet();
     final candidates = [
       for (final u in v.army)
-        if (!u.isNaval && !u.isAir && u.actionsLeft > 0 && !mem.drafted.contains(u.id) && !taken.contains(u.id)) u,
+        if (!u.isNaval && !u.isAir && u.actionsLeft > 0 && !t.drafted.contains(u.id) && !taken.contains(u.id)) u,
     ]..sortSame((a, b) => a.maxActions != b.maxActions ? b.maxActions.compareTo(a.maxActions) : a.id.compareTo(b.id));
     final scout = candidates.firstOrNull;
     if (scout == null) {

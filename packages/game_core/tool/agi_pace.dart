@@ -40,7 +40,7 @@ void main(List<String> args) {
   for (var seed = firstSeed; seed < firstSeed + count; seed++) {
     final blocked = <int>{};
     var rounds = 0;
-    RuleBasedAgent.onTrainingReserved = (turn, _) => blocked.add(turn);
+    PurchaseGuard.onTrainingReserved = (turn, _) => blocked.add(turn);
     final c = ProviderContainer();
     try {
       GameRng.seed(seed);
@@ -103,7 +103,7 @@ void main(List<String> args) {
         print('seed $seed first research victory ${won ? end.turn : "none"}');
       }
     } finally {
-      RuleBasedAgent.onTrainingReserved = null;
+      PurchaseGuard.onTrainingReserved = null;
       c.dispose();
     }
   }
@@ -179,7 +179,7 @@ Map<String, ({int? first, int? second})> referencePayments() {
     for (var elapsed = 0; elapsed <= 150; elapsed++) {
       final session = PlayerSession(state, id)..allowsPurchase = (order, _) => order is StartResearch;
       final plan = AiPlan.decide(AiView(state, id), memory, AiDifficulty.hardRules.profile);
-      ResearchModule(session, memory, plan).run();
+      ResearchModule(TurnContext.forPlan(session, memory, plan)).run();
       state = session.real;
       final active = state.researchOf(id).active.values.map((r) => r.techId);
       if (active.contains('agi_1')) first ??= elapsed;
