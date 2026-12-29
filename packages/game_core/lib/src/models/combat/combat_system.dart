@@ -19,7 +19,7 @@ import '../../rules/strike_rules.dart';
 import '../../rules/veteran_rules.dart';
 import 'attack_breakdown.dart';
 import 'counter_table.dart';
-import '../../services/score_service.dart';
+import '../../rules/score.dart';
 import '../same_sort.dart';
 
 /// One unit hit by a shot at a stack: the damage it takes (at most its

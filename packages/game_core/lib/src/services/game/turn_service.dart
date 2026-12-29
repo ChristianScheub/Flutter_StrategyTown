@@ -13,7 +13,7 @@ import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/round_stats.dart';
-import 'package:game_core/src/services/stats_service.dart';
+import 'package:game_core/src/rules/stats.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/services/game/selection.dart';
 

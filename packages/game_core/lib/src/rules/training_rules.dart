@@ -6,7 +6,7 @@ import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
 import '../models/units/unit_spec.dart';
-import '../services/score_service.dart';
+import 'score.dart';
 import 'action_result.dart';
 import 'air/air_bases.dart';
 import 'naval_rules.dart';

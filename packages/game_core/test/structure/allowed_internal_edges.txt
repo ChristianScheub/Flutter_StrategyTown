@@ -19,10 +19,8 @@ commands -> models
 commands -> rules
 commands -> services
 models -> rules
-models -> services
 rules -> commands
 rules -> models
-rules -> services
 services -> agents
 services -> commands
 services -> models

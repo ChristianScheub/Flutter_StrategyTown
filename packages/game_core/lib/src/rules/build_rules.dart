@@ -37,7 +37,7 @@ import '../models/units/civilian/miner.dart';
 import '../models/units/military/soldier.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_abilities.dart';
-import '../services/score_service.dart';
+import 'score.dart';
 import 'action_result.dart';
 import 'air/air_bases.dart';
 import 'city_area.dart';
