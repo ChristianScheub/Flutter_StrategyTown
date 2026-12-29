@@ -193,9 +193,8 @@ void main() {
                 (o.when?.holds(view) ?? true))
             .firstOrNull;
         // Without an order, what the mission says for the side.
-        final otherwise = m.objectives!.briefs[side]?.otherwise;
+        final otherwise = m.objectives!.briefs[side]!.otherwise;
         final answers = switch (order?.behaviour ?? otherwise) {
-          null => role == SeatRole.assault,
           Assault() || Flee() || Advance() || Free() => true,
           Stand() || Hold() || Protect() => false,
         };

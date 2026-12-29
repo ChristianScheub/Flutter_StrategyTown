@@ -6,7 +6,6 @@ import '../dials/ai_difficulty.dart';
 import '../dials/ai_profile.dart';
 import '../orders/directed_turn.dart';
 import '../orders/directive_reader.dart';
-import '../orders/scripted_agents.dart';
 import '../session/player_agent.dart';
 import 'erratic_agent.dart';
 import 'network/neural_agent.dart';
@@ -153,15 +152,11 @@ class CentralPlayers implements ComputerPlayers {
     final dials = _dials(state, playerId, setting);
     final was = _agentDials[playerId];
     if (was != null && (!was.sameDials(dials) || was.fixedDoctrine != dials.fixedDoctrine)) _agents.remove(playerId);
-    // A scripted side of a mission has no memory: it is not kept among the agents. A directed one plays like any other.
-    final role = state.scenario?.seats[playerId];
     try {
-      final agent = role != null && role != SeatRole.directed
-          ? scriptedAgentFor(role)
-          : _agents.putIfAbsent(playerId, () {
-              _agentDials[playerId] = dials;
-              return _agentFactory(playerId, dials);
-            });
+      final agent = _agents.putIfAbsent(playerId, () {
+        _agentDials[playerId] = dials;
+        return _agentFactory(playerId, dials);
+      });
       DirectedTurn.play(agent, session, DirectiveReader.of(state, playerId), dials: dials);
     } finally {
       if (verbose) _log(session, _agents[playerId]);

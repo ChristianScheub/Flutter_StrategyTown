@@ -133,18 +133,17 @@ abstract final class Campaign {
   }
 
   /// Whether [savedScenario] (the `scenario` of a saved game, as its JSON reads) is a game of a mission that has been
-  /// removed or rebuilt since: a side is directed in the save and not in the mission, or the other way round. Such a
-  /// save no longer loads: the script and the computer player do not play each other's sides.
+  /// removed or rebuilt since: a side has one of the old roles (see [SeatRole]), or is directed in the save and not in
+  /// the mission, or the other way round. Such a save no longer loads.
   static bool isOutdated(Object? savedScenario) {
     if (savedScenario is! Map<String, dynamic> || savedScenario['objectives'] == null) return false;
     final mission = byId(savedScenario['id'] as String);
     if (mission == null) return true;
-    final saved = {
-      for (final MapEntry(:key, :value) in (savedScenario['seats'] as Map<String, dynamic>? ?? const {}).entries)
-        if (value == SeatRole.directed.name) key,
-    };
+    final seats = savedScenario['seats'] as Map<String, dynamic>? ?? const {};
     final now = directedPlayers(mission);
-    return saved.length != now.length || !saved.containsAll(now);
+    return seats.values.any((role) => role != SeatRole.directed.name) ||
+        seats.length != now.length ||
+        !now.every(seats.containsKey);
   }
 
   /// The mission played after [id] in its chapter, or the first of the next chapter.

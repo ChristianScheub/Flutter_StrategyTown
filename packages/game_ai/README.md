@@ -1,8 +1,8 @@
 # game_ai: the computer players
 
-Everything that thinks for a side of the game: the computer players of the free game, the two autopilots of the app that
-think, and (until stage 8 of the [concept of the central AI](../../docs/concept/central_ai/ConceptCentralAi.md)) the
-scripted sides of the missions. It holds **no rules of the game** (they are in `game_core`), **no screen** and **no
+Everything that thinks for a side of the game: the computer players of the free game and of the missions (see the
+[concept of the central AI](../../docs/concept/central_ai/ConceptCentralAi.md)) and the two autopilots of the app that
+think. It holds **no rules of the game** (they are in `game_core`), **no screen** and **no
 missions** (`game_scenarios`). How the players think and how strong they are: [docs/ai](../../docs/ai/README.md).
 
 ## Who knows whom
@@ -94,7 +94,7 @@ session permits, then the command is sent.
 A side that its mission directs is played like any other, after `DirectedTurn` has carried out its orders (`OrderExecutor`)
 and locked those units (not one that is aboard: the boat stays free to land it). While the units without an order are not
 free, the lock also holds what is trained in the turn. With every unit bound and nothing to build or negotiate the player is
-not asked. A scripted side of a mission is played by `ScriptedAgent` in place of the rule-based one. The combat autopilot
+not asked. The combat autopilot
 (`playCombatTurn`) plays the same agent through `DirectedTurn` with a `CombatSession`, which allows only fighting; the
 settler autopilot is `SettlerPilot`.
 
@@ -110,7 +110,7 @@ settler autopilot is `SettlerPilot`.
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
 | `actions/` | `BuildHelper`, `Engagement`, `March`, `BreakJudge`, `landedStrike` |
 | `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
-| `orders/` | `DirectiveReader`, `DirectedTurn`, `OrderExecutor`, `ScriptedAgent` |
+| `orders/` | `DirectiveReader`, `DirectedTurn`, `OrderExecutor` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |
 | `learning/` | `GameEnv`, episodes and features of the training |
 

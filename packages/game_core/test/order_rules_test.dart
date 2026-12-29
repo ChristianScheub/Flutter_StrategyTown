@@ -21,9 +21,8 @@ const _leash = Hold(Area(0, 0, 5, 7), leash: 3);
 const _march = Advance(Area(10, 0, 12, 7));
 const _storm = Assault();
 
-/// The side `foe` with a unit `a` and a unit `b`, far from the player's soldier.
-/// The side `foe` is directed; with a [role] of the script it is one of those instead.
-GameState _start(Objectives mission, {SeatRole role = SeatRole.directed, List<War> wars = const [War(['home', 'foe'])]}) {
+/// The directed side `foe` with a unit `a` and a unit `b`, far from the player's soldier.
+GameState _start(Objectives mission, {List<War> wars = const [War(['home', 'foe'])]}) {
   ObjectiveLibrary.register('test.orders', mission);
   return ScenarioStart.build(
           Scenario(
@@ -38,8 +37,8 @@ GameState _start(Objectives mission, {SeatRole role = SeatRole.directed, List<Wa
                 Piece.unit(UnitType.soldierTroop, 1, 2, tag: 'a'),
                 Piece.unit(UnitType.soldierTroop, 1, 4, tag: 'b'),
               ],
-                  role: role,
-                  brief: role == SeatRole.directed ? mission.briefs['foe'] ?? const SideBrief(quietRounds: 0) : null,
+                  role: SeatRole.directed,
+                  brief: mission.briefs['foe'] ?? const SideBrief(quietRounds: 0),
                   stock: const {ResourceType.food: 500}),
             ]),
           ).resolve(const GameSetup()),
@@ -280,10 +279,6 @@ void main() {
     test('passes on to the next order on a side with a brief', () {
       final state = _start(_mission(orders: orders, briefs: const {'foe': SideBrief()}));
       expect(_of(state, 'a'), same(_march));
-    });
-
-    test('stays for a side of the script, which falls back to its role', () {
-      expect(_of(_start(_mission(orders: orders)), 'a'), same(protect));
     });
 
     test('a living ward keeps it', () {
