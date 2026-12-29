@@ -60,7 +60,8 @@ one kind. A folder imports itself and the folders above it in this table.
 | `agents/` | puts a turn together: which steps in which order | hold rules of its own (`ErraticAgent` errs on purpose) |
 | `learning/` | trains the network; tools only, the only part with state management | be imported by anything else |
 
-Some files do not follow their kind yet; bringing them to it is stage 3d of the concept.
+One import between two topics of `modules/` is left: the hunt makes a military module for its landing. It goes with
+stage 4 of the concept.
 
 ## One turn
 
@@ -73,12 +74,18 @@ sequenceDiagram
   participant S as PlayerSession (engine)
   E->>C: playTurn(session, setting)
   C->>A: playTurn(session) with the dials of the level
-  A->>A: look, judge, plan
-  A->>M: act
-  M->>S: issue(command)
-  S-->>M: result
+  A->>A: dials, TurnContext and AiDirective of the turn
+  loop one list of steps
+    A->>M: the step runs if the directive allows it and its moment has come
+    M->>S: issue(command)
+    S-->>M: result
+  end
   C-->>E: the turn is over
 ```
+
+The turn is one list in `RuleBasedAgent`: look, diplomacy, plan, then the modules in a fixed order. Each `Step` says
+what it needs of the `AiDirective` (economy, expansion, diplomacy) and when it runs (level, plan, events). The combat
+autopilot walks the same list with a directive that needs none of the three.
 
 A scripted side of a mission is played by `ScriptedAgent` in place of the rule-based one. The combat autopilot
 (`playCombatTurn`) plays the same agent through a `CombatSession`, which allows only fighting; the settler autopilot is
@@ -88,22 +95,24 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 
 | Folder | Main classes |
 |---|---|
-| `dials/` | `AiProfile`, `AiLevels`, `AiDials`, `DealPolicy`, `StrategyKnobs` |
+| `dials/` | `AiProfile`, `AiLevels`, `AiDials`, `DoctrineDials`, `ArsenalDials`, `FortDials`, `DealPolicy`, `StrategyKnobs` |
 | `perception/` (`grid/`, `land/`) | `AiView`, `UnitPlaces`, `CellIndex`, `LandField` |
-| `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `FarmWork` |
-| `memory/` | `AiMemory`, `AirIntel`, `FortMemory` |
-| `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser` |
-| `session/` | `CombatSession`, `PlayerAgent`, `AiTiming` |
+| `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `FarmWork`, `EventOutlook`, `ResearchWishes` |
+| `memory/` | `AiMemory` (one per player) with its parts `PlannerMemory`, `HuntMemory`, `FortMemory`, `AirIntel` |
+| `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
+| `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
 | `actions/` | `BuildHelper`, `UpgradeBatch`, `March` |
-| `modules/` | `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
+| `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
 | `orders/` | `ScriptedAgent` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |
 | `learning/` | `GameEnv`, episodes and features of the training |
 
 ## Recipes
 
-- **A new module:** a file in the folder of its topic under `modules/`, called from `RuleBasedAgent`. What it shares with
-  another topic lies further down.
+- **A new module:** a file in the folder of its topic under `modules/`, a `base class` that extends `AiModule` and
+  takes the `TurnContext` in its constructor (`session`, `memory`, the dials of the turn, the `plan`), and one
+  `Step` in the list of `RuleBasedAgent`, at the place of the turn where it belongs. What it has to remember goes into
+  `AiMemory` when it counts in later turns, into the `TurnContext` when only in this one (`drafted`, `homeBusy`). What it shares with another topic lies further down.
 - **A new level or style:** the name in the engine (`models/ai/`), the dials in `dials/`; then
   [docs/ai](../../docs/ai/README.md), which says how strength is measured.
 - **A new question of a screen:** answer it in `AiInsight`, then ask `services/computer_players.dart` of the app.

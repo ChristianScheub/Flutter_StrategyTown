@@ -1,24 +1,15 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 import '../../planning/ai_plan.dart';
 import '../../perception/ai_view.dart';
 
 /// Uses missiles through the same build, train and attack rules
 /// as the player. All target and threat choices use the AI's observed state.
-class StrikeModule {
-  StrikeModule(this.session, this.plan);
+base class StrikeModule extends AiModule {
+  StrikeModule(super.t) : session = t.session, plan = t.plan!;
 
   final PlayerSession session;
   final AiPlan plan;
-
-  static const research = {
-    'liquid_rockets',
-    'rocketry',
-    'missile_defence',
-    'hypersonics',
-    'intercontinental_missiles',
-  };
-
-  static const advancedResearch = {'nuclear_weapons', 'submarine_launched_missiles'};
 
   /// An advanced AI retaliates only against a current enemy that hit it.
   bool mayLaunchNuclear(GameState state, String enemy) {

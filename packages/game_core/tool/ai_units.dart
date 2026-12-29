@@ -300,7 +300,7 @@ Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3}) {
   for (var r = 0; r < rounds; r++) {
     final before = {for (final u in session.state.units) u.id};
     final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);
-    TrainingModule(session, plan, AiMemory()).run();
+    TrainingModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
     for (final u in session.state.units) {
       if (!before.contains(u.id) && u.ownerID == me && u.isCombatUnit) trained[u.type.name] = (trained[u.type.name] ?? 0) + 1;
     }

@@ -1,3 +1,4 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 import '../../planning/ai_plan.dart';
 import '../../planning/ai_threat.dart';
@@ -9,14 +10,13 @@ import '../../perception/unit_places.dart';
 /// needed. Barracks go to the front city (short way for the soldiers, but not
 /// at the very edge), towers between that city and the enemy, and walls only
 /// where a what-if check shows they really block or lengthen the way in.
-class FrontBuilder {
-  final PlayerSession s;
+base class FrontBuilder extends AiModule {
   final AiPlan plan;
 
   /// Architects the research side is using this turn.
   final Set<String> skip;
 
-  FrontBuilder(this.s, this.plan, {this.skip = const {}});
+  FrontBuilder(super.t, {this.skip = const {}}) : plan = t.plan!;
 
   /// Builders do not work where enemy fighters are this close.
   static const _dangerRadius = 6;

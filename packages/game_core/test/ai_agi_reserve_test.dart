@@ -71,7 +71,7 @@ void main() {
         final chapter = techs.contains('agi_1') ? 'agi_2' : 'agi_1';
         expect(ResearchRules.available(state, me).map((t) => t.id), contains(chapter));
       }
-      ResearchModule(session, memory, plan).run();
+      ResearchModule(TurnContext.forPlan(session, memory, plan)).run();
       final started = session.real.researchOf(me).active.values.map((r) => r.techId);
       if (identical(techs, ordinary)) expect(started, contains('agi_1'));
       expect(started, isNot(contains('agi_2')));
@@ -85,7 +85,7 @@ void main() {
     final memory = AiMemory();
     for (final id in ['agi_1', 'agi_2']) {
       final session = PlayerSession(state, me);
-      ResearchModule(session, memory, planOf(state, AiDifficulty.hardRules, memory)).run();
+      ResearchModule(TurnContext.forPlan(session, memory, planOf(state, AiDifficulty.hardRules, memory))).run();
       state = session.state;
       expect(state.researchOf(me).active.values.map((a) => a.techId), contains(id));
       for (var i = 0; i < 18 && !state.researchOf(me).completed.contains(id); i++) {
@@ -149,7 +149,7 @@ void main() {
     expect(CyberRules.check(s, me, 'foe'), isNull);
     final session = turn(s, AiDifficulty.hard);
     expect(session.state.researchOf('foe').hackedUntil, greaterThan(s.turn));
-    StrikeModule(session, plan).run();
+    StrikeModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
     expect(session.state.units.where((u) => u.ownerID == me && u.spec.expendable), hasLength(1));
   });
 
@@ -157,7 +157,7 @@ void main() {
     final s = world(mine: ordinary, stock: 10000);
     final market = Building.create(BuildingType.market, const Position(x: 0, y: 1), ownerID: me);
     final session = PlayerSession(s.copyWith(buildings: [...s.buildings, market]), me);
-    TradeModule(session, reserve: TechTree.standard.byId('agi_1')!.cost).run();
+    TradeModule(TurnContext(session, AiMemory(), AiProfile.balanced), reserve: TechTree.standard.byId('agi_1')!.cost).run();
     expect(session.state.getPlayerResources(me).getAmount(ResourceType.wood), greaterThan(10000));
     for (final t in [ResourceType.iron, ResourceType.stone]) {
       expect(session.state.getPlayerResources(me).getAmount(t), greaterThanOrEqualTo(10000));
@@ -172,7 +172,7 @@ void main() {
     final state = s.copyWith(buildings: [...s.buildings, market]).updatePlayerResources(
         me, ResourcesCollection.empty().add(ResourceType.wood, wood + 2000));
     final session = PlayerSession(state, me);
-    TradeModule(session, reserve: cost).run();
+    TradeModule(TurnContext(session, AiMemory(), AiProfile.balanced), reserve: cost).run();
     expect(session.state.getPlayerResources(me).getAmount(ResourceType.wood), inInclusiveRange(wood, wood + 1999));
   });
 
@@ -185,11 +185,11 @@ void main() {
     expect(DiplomacyRules.leaveAlliance(racing, me).ok, isTrue);
     expect(DiplomacyRules.leaveAlliance(racing.copyWith(researchVictory: false), me).error, ActionError.allianceLocked);
     final off = PlayerSession(racing.copyWith(researchVictory: false), me);
-    DiplomacyModule(off, AiMemory(), AiDifficulty.hardRules.profile).run();
+    DiplomacyModule(TurnContext(off, AiMemory(), AiDifficulty.hardRules.profile)).run();
     expect(DiplomacyRules.atWar(off.state, me, 'foe'), isFalse);
     expect(off.state.diplomacy.relation(me, 'foe').status, DiplomaticStatus.alliance);
     final session = PlayerSession(racing, me);
-    DiplomacyModule(session, AiMemory(), AiDifficulty.hard.profile).run();
+    DiplomacyModule(TurnContext(session, AiMemory(), AiDifficulty.hard.profile)).run();
     expect(DiplomacyRules.atWar(session.state, me, 'foe'), isTrue);
     final finished = racing.copyWith(research: {'foe': const PlayerResearch(completed: {'agi_1','agi_2'})});
     expect(finished.winnerIds, ['foe']);

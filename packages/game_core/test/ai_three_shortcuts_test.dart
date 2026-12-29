@@ -10,7 +10,7 @@ void main() {
 
   void strike(PlayerSession session) {
     final profile = AiProfile.balanced.copyWith(arsenal: ArsenalSkill.advanced);
-    StrikeModule(session, AiPlan.decide(AiView(session.state, 'a'), AiMemory(), profile)).run();
+    StrikeModule(TurnContext.forPlan(session, AiMemory(), AiPlan.decide(AiView(session.state, 'a'), AiMemory(), profile))).run();
   }
 
   GameState armed(List<Unit> units, List<Building> buildings) {

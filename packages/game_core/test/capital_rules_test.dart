@@ -433,7 +433,7 @@ void main() {
 
     test('names another city its capital as soon as it can pay', () {
       final session = PlayerSession(lost().copyWith(currentPlayerId: foe), foe);
-      CapitalModule(session).run();
+      CapitalModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
       expect(session.state.capitalClaims, isEmpty);
       expect(session.state.capitals[foe], at(session.state, 28, 0).id);
     });
@@ -446,7 +446,7 @@ void main() {
           buildings: [for (final b in s.buildings) b.position == pos(0, 0) ? b.copyWith(level: 7) : b],
           currentPlayerId: foe);
       final session = PlayerSession(s, foe);
-      CapitalModule(session).run();
+      CapitalModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
       expect(session.state.capitals[foe], at(session.state, 28, 0).id);
       expect(session.state.capitalClaims.map((c) => c.loser), [me]);
     });
@@ -481,7 +481,7 @@ void main() {
     test('fights the holder when it cannot pay, and makes no peace with them', () {
       final s = broke(lost()).copyWith(diplomacy: const Diplomacy(), currentPlayerId: foe);
       final session = PlayerSession(s, foe);
-      DiplomacyModule(session, AiMemory(), AiDifficulty.medium.profile).run();
+      DiplomacyModule(TurnContext(session, AiMemory(), AiDifficulty.medium.profile)).run();
       expect(DiplomacyRules.atWar(session.state, foe, me), isTrue);
       final asked = DiplomacyModule.prognosis(session.state.copyWith(turn: 40), foe, me, ProposalKind.peace,
           profile: AiDifficulty.medium.profile, memory: AiMemory());

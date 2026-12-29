@@ -837,6 +837,12 @@ listed in `tool/arch`, and the list may only shrink.
 
 - Nothing lies loose in `src/`, no folder holds more than about ten files, a file is called like its main class, tests mirror `lib/src/`.
 - A small result type stays beside the class that makes it. The plan stays with the planner: it answers questions about the view.
+**As built in 3d** (where it differs from the sketch above): `AiDirective` exists since step 2 with `economy`, `expansion`, `diplomacy`,
+`headStart`, `fightingOnly`, `defendOnly` and `reserved`; stage 5 adds the orders. `Step` and `Needs` lie in `session/`, the list of steps in
+`RuleBasedAgent`. `EventResponse`'s questions are `analysis/event_outlook.dart` (`EventOutlook`), the research wishes of the arsenals
+`analysis/research_wishes.dart`. A file right in `modules/` (`ai_module.dart`) is the base of all topics: it is imported freely and imports none.
+The parts of the memory are `HuntMemory` and `PlannerMemory`.
+
 - **Memory:** a part belongs to the topic that writes it (91 of 101 fields have one writing file already). The few shared ones are named in the README.
 
 **Where the code breaks these rules, and what is done about it (D-52).** After the move, in pull request 3B, each a commit of its own with the
@@ -863,12 +869,12 @@ one `run()` for every module (aircraft are trained and flown at two places of th
 ```dart
 /// Everything one turn of one player works with. Made once per turn.
 final class TurnContext {
-  TurnContext(this.session, this.memory, this.profile, this.directive);
+  TurnContext(this.session, this.memory, this.profile, {this.plan, this.directive = AiDirective.free});
   final PlayerSession session;
   final AiMemory memory;
   final AiProfile profile; // the dials as this turn bends them
   final AiDirective directive;
-  late final AiPlan plan; // set by the step 'plan'
+  AiPlan? plan; // set by the step 'plan'; a module that plans by it is made after that and keeps it
   final Set<String> drafted = {}, homeBusy = {};
   AiView get view => ...; // the same one until a command changes the state
 }

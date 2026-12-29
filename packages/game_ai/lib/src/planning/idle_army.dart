@@ -184,7 +184,7 @@ class IdleArmy {
   /// mine when none ever was.
   static int _fightersOf(AiView v, AiMemory mem, String id) {
     if (v.state.fogOfWar) {
-      final seen = max(v.armySizeOf(id), mem.seenArmies[id]?.$2.round() ?? 0);
+      final seen = max(v.armySizeOf(id), mem.planner.seenArmies[id]?.$2.round() ?? 0);
       return seen > 0 ? seen : v.army.length;
     }
     var n = 0;

@@ -160,7 +160,7 @@ void main() {
       final theirs = Building.create(BuildingType.cityCenter, pos(60, 0), ownerID: 'ai');
       final session = PlayerSession(withPlayers(world(units: [rider], buildings: [city, theirs])), 'me');
       final mem = AiMemory();
-      ExploreModule(session, mem).run();
+      ExploreModule(TurnContext(session, mem, AiProfile.balanced)).run();
       final moved = GameState.unitById(session.real.units, rider.id)!;
       expect(mem.scoutId, rider.id);
       expect(moved.position.manhattanDistance(pos(0, 0)), greaterThan(1), reason: 'it set off');
@@ -174,7 +174,7 @@ void main() {
         final theirs = Building.create(BuildingType.cityCenter, pos(enemyAt, 0), ownerID: 'ai');
         final session = PlayerSession(world(units: [rider], buildings: [city, theirs], fog: fog), 'me');
         final mem = AiMemory();
-        ExploreModule(session, mem).run();
+        ExploreModule(TurnContext(session, mem, AiProfile.balanced)).run();
         expect(mem.scoutId, isNull);
         if (fog) {
           // At war with an enemy city known, the rider is the city's lookout instead.

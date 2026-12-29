@@ -31,7 +31,7 @@ GameState world({
 
 GameState play(GameState s, String me, AiProfile profile, {AiMemory? memory}) {
   final session = PlayerSession(s, me);
-  DiplomacyModule(session, memory ?? AiMemory(), profile).run();
+  DiplomacyModule(TurnContext(session, memory ?? AiMemory(), profile)).run();
   return session.state;
 }
 

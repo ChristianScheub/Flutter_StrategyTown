@@ -33,7 +33,7 @@ GameState step(GameState s, GameCommand c) {
 
 GameState play(GameState s, AiProfile profile) {
   final session = PlayerSession(s, 'a');
-  DiplomacyModule(session, AiMemory(), profile).run();
+  DiplomacyModule(TurnContext(session, AiMemory(), profile)).run();
   return session.state;
 }
 
@@ -48,7 +48,7 @@ void main() {
     /// One turn of the diplomacy of `a` in round [turn]; returns the round its kept target is from.
     int? madeIn(AiMemory mem, int turn) {
       final session = PlayerSession(world(soldiers: {'a': 20}, turn: turn), 'a');
-      DiplomacyModule(session, mem, smart).run();
+      DiplomacyModule(TurnContext(session, mem, smart)).run();
       return mem.warPlanTurn;
     }
 
@@ -151,10 +151,10 @@ void main() {
       var s = world(soldiers: {'b': 20}, turn: 40);
       final session = PlayerSession(s, 'a');
       final mem = AiMemory();
-      DiplomacyModule(session, mem, full).run();
+      DiplomacyModule(TurnContext(session, mem, full)).run();
       final first = session.state.diplomacy.proposals.length;
       final before = session.state.diplomacy.proposals.map((p) => '${p.to}|${p.kind.name}').toList();
-      DiplomacyModule(session, mem, full).run();
+      DiplomacyModule(TurnContext(session, mem, full)).run();
       final after = session.state.diplomacy.proposals.map((p) => '${p.to}|${p.kind.name}').toList();
       // Whatever it asked for the first time it does not ask for again.
       expect(after.where(before.contains).length, before.length);
@@ -199,7 +199,7 @@ void main() {
 
     test('and the weaker of the last two does not ask the stronger for one either', () {
       final session = PlayerSession(duel(), 'b');
-      DiplomacyModule(session, AiMemory(), full).run();
+      DiplomacyModule(TurnContext(session, AiMemory(), full)).run();
       // A pact would only stop the game: it plays on, or asks for peace once it is at war.
       expect(session.state.diplomacy.proposals.where((p) => p.from == 'b' && p.kind != ProposalKind.peace), isEmpty);
     });

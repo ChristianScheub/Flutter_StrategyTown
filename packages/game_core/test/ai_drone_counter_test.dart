@@ -17,7 +17,7 @@ void main() {
       war: true,
     );
     final session = Recording(s, me);
-    TrainingModule(session, planOf(session, ArsenalSkill.basic), AiMemory())
+    TrainingModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.basic)))
         .run();
     expect(
         session.real.units
@@ -40,7 +40,7 @@ void main() {
     );
     for (final skill in ArsenalSkill.values) {
       final session = Recording(s, me);
-      AirModule(session, planOf(session, skill), AiMemory()).train();
+      AirModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).train();
       expect(
           session.real.units
               .where((u) => u.ownerID == me && u.type == UnitType.fighter),

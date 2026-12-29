@@ -89,7 +89,7 @@ void main() {
       for (final skill in [ArsenalSkill.none, ArsenalSkill.basic]) {
         final sub = unit(UnitType.submarine, -8, 0, me).copyWith(actionsLeft: 24);
         final session = Recording(world(units: [sub]), me);
-        CovertModule(session, planOf(session, skill), AiMemory()).run();
+        CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).run();
         expect(session.issued, isEmpty, reason: skill.name);
         expect(session.real.units.single.position, pos(-8, 0));
       }
@@ -98,7 +98,7 @@ void main() {
     test('an advanced AI in the attack phase moves the submarine next to a city of its target with the covert flag, and declares no war', () {
       final sub = unit(UnitType.submarine, -12, 3, me).copyWith(actionsLeft: 24);
       final session = Recording(world(units: [sub]), me);
-      CovertModule(session, planOf(session, ArsenalSkill.advanced), AiMemory()).run();
+      CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced))).run();
       final moves = session.issued.whereType<MoveUnit>().toList();
       expect(moves, hasLength(1));
       expect(moves.single.covert, isTrue);
@@ -113,7 +113,7 @@ void main() {
       final sub = unit(UnitType.submarine, -12, 3, me).copyWith(actionsLeft: 24);
       final covered = world(units: [sub, unit(UnitType.destroyer, -4, 2, other)]);
       var session = Recording(covered, me);
-      CovertModule(session, planOf(session, ArsenalSkill.advanced, phase: AiPhase.armUp), AiMemory()).run();
+      CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced, phase: AiPhase.armUp))).run();
       expect(session.issued.whereType<MoveUnit>(), isEmpty, reason: 'the destroyer is in view and covers the way');
     });
 
@@ -122,7 +122,7 @@ void main() {
       var s = StealthRules.expose(world(units: [sub]), [sub.id]);
       final session = Recording(s, me);
       expect(TerritoryRules.isClosedAt(s, me, pos(2, 1)), isTrue);
-      CovertModule(session, planOf(session, ArsenalSkill.advanced, phase: AiPhase.grow, target: null), AiMemory()).run();
+      CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced, phase: AiPhase.grow, target: null))).run();
       final move = session.issued.whereType<MoveUnit>().single;
       expect(move.covert, isTrue);
       expect(TerritoryRules.isClosedAt(session.real, me, session.real.units.single.position), isFalse);
@@ -136,7 +136,7 @@ void main() {
       final real = world(mine: [city, harbour], done: {'naval_mines', 'steel_hulls', 'submarines', 'shipbuilding', 'navigation', 'fishing'});
       for (final skill in ArsenalSkill.values) {
         final session = Recording(real, me);
-        FleetModule(session, planOf(session, skill, phase: AiPhase.found, target: null), AiMemory()).run();
+        FleetModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill, phase: AiPhase.found, target: null))).run();
         final subs = session.issued.whereType<TrainUnit>().where((c) => c.unitType == UnitType.submarine);
         expect(subs.length, skill == ArsenalSkill.advanced ? 1 : 0, reason: skill.name);
         expect(session.real.units.any((u) => u.type == UnitType.submarine), skill == ArsenalSkill.advanced, reason: skill.name);
@@ -152,9 +152,9 @@ void main() {
         final mem = AiMemory();
         final session = Recording(seen, me);
         final plan = planOf(session, skill, phase: AiPhase.grow, target: null);
-        CovertModule(session, plan, mem).note();
+        CovertModule(TurnContext.forPlan(session, mem, plan)).note();
         expect(mem.stealthSeen, 40, reason: skill.name);
-        FleetModule(session, plan, mem).run();
+        FleetModule(TurnContext.forPlan(session, mem, plan)).run();
         final trained = session.issued.whereType<TrainUnit>().map((c) => c.unitType).toList();
         expect(trained.contains(UnitType.destroyer), skill.wantsDetectors, reason: skill.name);
         expect(session.real.units.any((u) => u.type == UnitType.destroyer), skill.wantsDetectors, reason: skill.name);
@@ -162,22 +162,22 @@ void main() {
       // Nothing seen: no destroyer wish.
       final mem = AiMemory();
       final session = Recording(real, me);
-      FleetModule(session, planOf(session, ArsenalSkill.advanced, phase: AiPhase.grow, target: null), mem).run();
+      FleetModule(TurnContext.forPlan(session, mem, planOf(session, ArsenalSkill.advanced, phase: AiPhase.grow, target: null))).run();
       expect(session.issued.whereType<TrainUnit>().map((c) => c.unitType), isNot(contains(UnitType.destroyer)));
     });
 
     test('the research wishes: submarines for a level that crosses covertly, sonar and the way to it for a level that has seen a stealth unit', () {
-      int wish(ArsenalSkill s, bool seen, String id) => CovertModule.researchWish(s, seen, id);
-      const sub = CovertModule.wishPlanned, sighted = CovertModule.wishSighted, none = CovertModule.wishNone;
+      int wish(ArsenalSkill s, bool seen, String id) => ResearchWishes.covert(s, seen, id);
+      const sub = ResearchWishes.wishPlanned, sighted = ResearchWishes.wishSighted, none = ResearchWishes.wishNone;
       expect([for (final s in ArsenalSkill.values) wish(s, false, 'submarines')], [none, none, sub]);
       expect([for (final s in ArsenalSkill.values) wish(s, true, 'submarines')], [none, sighted, sighted]);
       expect([for (final s in ArsenalSkill.values) wish(s, true, 'sonar')], [none, sighted, sighted]);
       expect([for (final s in ArsenalSkill.values) wish(s, false, 'sonar')], [none, none, none]);
       expect(wish(ArsenalSkill.advanced, true, 'naval_mines'), sighted);
       expect(wish(ArsenalSkill.advanced, false, 'tools'), none);
-      expect(CovertModule.recent(AiMemory()..stealthSeen = 30, 40), isTrue);
-      expect(CovertModule.recent(AiMemory()..stealthSeen = 30, 90), isFalse);
-      expect(CovertModule.recent(AiMemory(), 40), isFalse);
+      expect((AiMemory()..stealthSeen = 30).sawStealthRecently(40), isTrue);
+      expect((AiMemory()..stealthSeen = 30).sawStealthRecently(90), isFalse);
+      expect(AiMemory().sawStealthRecently(40), isFalse);
     });
   });
 }

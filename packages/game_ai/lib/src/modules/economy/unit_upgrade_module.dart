@@ -1,15 +1,16 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 import '../../planning/ai_plan.dart';
 import '../../planning/ai_threat.dart';
 import '../../perception/ai_view.dart';
 
 /// Spend the surplus after recruitment. A galley keeps its ferry role.
-class UnitUpgradeModule {
+base class UnitUpgradeModule extends AiModule {
   final PlayerSession session;
   final AiPlan plan;
   final int reserveIron;
 
-  const UnitUpgradeModule(this.session, this.plan, {this.reserveIron = 0});
+  UnitUpgradeModule(super.t, {this.reserveIron = 0}) : session = t.session, plan = t.plan!;
 
   static double _strength(UnitSpec spec) => 1.5 * spec.attack + spec.defense + spec.health / 10;
   static double _gain(Unit u) => _strength(UnitSpecs.of(u.spec.successor!)) - _strength(u.spec);

@@ -32,7 +32,7 @@ Building field(int x, int y) => Building.create(BuildingType.airfield, pos(x, y)
 GameState flown(GameState state, String id) {
   GameRng.seed(1);
   final session = PlayerSession(state, me);
-  AirModule(session, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile), AiMemory()).flyUnit(id);
+  AirModule(TurnContext.forPlan(session, AiMemory(), AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile))).flyUnit(id);
   return session.real;
 }
 
@@ -101,7 +101,7 @@ void main() {
   Unit flownWith(GameState state, Unit plane, AiMemory memory) {
     GameRng.seed(1);
     final session = PlayerSession(state, me);
-    AirModule(session, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile), memory)
+    AirModule(TurnContext.forPlan(session, memory, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile)))
         .flyUnit(plane.id);
     return GameState.unitById(session.real.units, plane.id)!;
   }
@@ -112,7 +112,7 @@ void main() {
     final state = world(units: [fighter], buildings: [field(-10, 0), theirs]);
     GameRng.seed(1);
     final session = PlayerSession(state, me);
-    AirModule(session, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile), AiMemory())
+    AirModule(TurnContext.forPlan(session, AiMemory(), AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile)))
         .flyUnit(fighter.id);
     expect(session.real.patrols.map((p) => p.centre), [pos(-10, 0)]);
   });
@@ -122,7 +122,7 @@ void main() {
     final fighter = unit(UnitType.fighter, 20, 8);
     final base = world(units: [fighter, unit(UnitType.carrier, 20, 8), unit(UnitType.bomber, 24, 0, enemy)]);
     final next = PlayerSession(base.copyWith(map: base.map.withTiles(sea)), me);
-    AirModule(next, AiPlan.decide(AiView(next.state, me), AiMemory(), AiDifficulty.medium.profile), AiMemory())
+    AirModule(TurnContext.forPlan(next, AiMemory(), AiPlan.decide(AiView(next.state, me), AiMemory(), AiDifficulty.medium.profile)))
         .flyUnit(fighter.id);
     expect(next.real.patrols.map((p) => p.centre), [pos(20, 8)]);
   });
@@ -176,7 +176,7 @@ void main() {
         units: [bomber], buildings: [for (final b in state.buildings) if (!ghosts.any((g) => g.id == b.id)) b]);
     final memory = AiMemory();
     final session = PlayerSession(state, me);
-    AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.medium.profile), memory).flyUnit(bomber.id);
+    AirModule(TurnContext.forPlan(session, memory, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.medium.profile))).flyUnit(bomber.id);
     expect(session.real.buildings.where((b) => b.id == real.id).firstOrNull?.currentHealth ?? 0, lessThan(real.currentHealth));
   });
 
@@ -185,7 +185,7 @@ void main() {
     final state = world(units: [awacs], buildings: [field(-26, 3)]);
     final memory = AiMemory();
     final session = PlayerSession(state, me);
-    AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).scout();
+    AirModule(TurnContext.forPlan(session, memory, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile))).scout();
     expect(session.real.patrols.map((p) => p.unitId), [awacs.id]);
   });
 
@@ -202,7 +202,7 @@ void main() {
     ]);
     final memory = AiMemory();
     final session = PlayerSession(state, me);
-    final module = AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory);
+    final module = AirModule(TurnContext.forPlan(session, memory, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile)));
     module.airlift();
     expect(session.real.cargo[plane.id] ?? const <String>[], isEmpty);
   });
@@ -213,7 +213,7 @@ void main() {
     Position? patrolOf(AiMemory memory) {
       GameRng.seed(1);
       final session = PlayerSession(state, me);
-      AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).huntSubmarines();
+      AirModule(TurnContext.forPlan(session, memory, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile))).huntSubmarines();
       return session.real.patrols.firstOrNull?.centre;
     }
 
@@ -235,7 +235,7 @@ void main() {
     final memory = AiMemory()..submarineSeen = (pos(6, 0), 30);
     GameRng.seed(1);
     final session = PlayerSession(state, me);
-    final air = AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory);
+    final air = AirModule(TurnContext.forPlan(session, memory, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile)));
     air.fly();
     expect(session.real.patrols, hasLength(1), reason: 'one aircraft is enough to look');
     expect(GameState.unitById(session.real.units, boat.id)?.currentHealth ?? 0, lessThan(boat.currentHealth));
@@ -245,7 +245,7 @@ void main() {
     final memory = AiMemory()..submarineSeen = (pos(6, 0), 30);
     GameRng.seed(1);
     final session = PlayerSession(world(units: [unit(UnitType.patrolBomber, 0, 0)], buildings: [field(0, 0)]), me);
-    AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).huntSubmarines();
+    AirModule(TurnContext.forPlan(session, memory, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile))).huntSubmarines();
     expect(memory.submarineSeen, isNull);
   });
 }

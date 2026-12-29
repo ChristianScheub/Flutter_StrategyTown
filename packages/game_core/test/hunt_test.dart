@@ -46,10 +46,12 @@ GameState world({List<Unit> units = const [], bool island = true, int rivalX = 8
 
 AiPlan planOf(GameState s) => AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
 
-/// One run of the hunt; the state after it.
-GameState hunt(GameState s, AiMemory mem) {
+/// One run of the hunt; the state after it. Whom it drafts goes into [drafted].
+GameState hunt(GameState s, AiMemory mem, {Set<String>? drafted}) {
   final session = PlayerSession(s, me);
-  HuntModule(session, planOf(s), mem).run();
+  final turn = TurnContext.forPlan(session, mem, planOf(s));
+  HuntModule(turn).run();
+  drafted?.addAll(turn.drafted);
   return session.state;
 }
 
@@ -102,7 +104,7 @@ void main() {
     expect(Territory.of(s).ownerAt(pos(3, 0)), rival);
     s = hunt(s, mem);
     expect(s.buildings.where((b) => b.type == BuildingType.dam).map((d) => d.position), [pos(2, 0)]);
-    expect(mem.huntBridge, isEmpty, reason: 'the crossing is given up until the next look');
+    expect(mem.hunt.bridge, isEmpty, reason: 'the crossing is given up until the next look');
   });
 
   test('switched off, the hunt does nothing', () {
@@ -123,8 +125,8 @@ void main() {
     Set<String> asked(AiDifficulty level) {
       final mem = AiMemory();
       final session = PlayerSession(s, me);
-      HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), level.profile), mem).run();
-      return mem.urgentTechs;
+      HuntModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(s, me), AiMemory(), level.profile))).run();
+      return mem.hunt.urgentTechs;
     }
 
     expect(asked(AiDifficulty.hardRules), containsAll(['sawmilling', 'seafaring', 'forestry', 'shipbuilding']));
@@ -154,7 +156,7 @@ void main() {
       if (!together) AiExperiment.offFor['seaScout'] = {me};
       final mem = AiMemory();
       final session = PlayerSession(s, me);
-      HuntModule(session, planOf(s), mem).run();
+      HuntModule(TurnContext.forPlan(session, mem, planOf(s))).run();
       AiExperiment.offFor.clear();
       return mem;
     }
@@ -162,19 +164,19 @@ void main() {
     final mem = after();
     // My shore is at x 0 (and x -30): 8 tiles from it is as far as a walker sees.
     bool fromShore(Position p) => p.x <= 8 && p.x >= -38;
-    expect(fromShore(mem.huntPeek!), isTrue, reason: 'the walker takes what it can see from the shore');
-    expect(fromShore(mem.huntSearch!), isFalse, reason: 'the boat takes what lies beyond');
-    expect(mem.huntGoal, mem.huntSearch);
+    expect(fromShore(mem.hunt.peek!), isTrue, reason: 'the walker takes what it can see from the shore');
+    expect(fromShore(mem.hunt.search!), isFalse, reason: 'the boat takes what lies beyond');
+    expect(mem.hunt.goal, mem.hunt.search);
     AiMemory medium() {
       final mem = AiMemory();
       final session = PlayerSession(s, me);
-      HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.medium.profile), mem).run();
+      HuntModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.medium.profile))).run();
       return mem;
     }
 
-    expect(medium().huntPeek, isNull, reason: 'Medium looks at one place at a time, as before');
+    expect(medium().hunt.peek, isNull, reason: 'Medium looks at one place at a time, as before');
     final before = after(together: false);
-    expect(before.huntPeek, isNull, reason: 'without seaScout there is only one place to look at a time');
+    expect(before.hunt.peek, isNull, reason: 'without seaScout there is only one place to look at a time');
   });
 
   test('a search builds a bridge only near home, to a far crossing it sails instead', () {
@@ -197,14 +199,14 @@ void main() {
         Building.create(BuildingType.cityCenter, pos(40, 0), ownerID: rival),
       ]);
       final mem = AiMemory();
-      HuntModule(PlayerSession(s, me), planOf(s), mem).run();
+      HuntModule(TurnContext.forPlan(PlayerSession(s, me), mem, planOf(s))).run();
       return mem;
     }
 
     final near = run(-5), far = run(-28);
-    expect(near.huntBridge, isNotEmpty);
-    expect(near.huntWater, isNull, reason: 'the bridge is built, no port is looked for');
-    expect(far.huntBridge, isNotEmpty);
-    expect(far.huntWater, isNotNull, reason: 'the far crossing is left: a port is prepared');
+    expect(near.hunt.bridge, isNotEmpty);
+    expect(near.hunt.water, isNull, reason: 'the bridge is built, no port is looked for');
+    expect(far.hunt.bridge, isNotEmpty);
+    expect(far.hunt.water, isNotNull, reason: 'the far crossing is left: a port is prepared');
   });
 }

@@ -1,13 +1,10 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
 
 /// Settlers: found the first city, then look for good new land and settle it.
-class ExpansionModule {
-  final PlayerSession s;
-  final AiMemory mem;
-
+base class ExpansionModule extends AiModule {
   /// Tiles to keep out of: no site is chosen there and no step ends there.
   /// Null (the computer players): no such care.
   final bool Function(Position)? danger;
@@ -22,7 +19,7 @@ class ExpansionModule {
   /// sites are searched too when none of the best ones passes.
   final bool Function(Unit unit, Position site, List<Position> route)? routeOk;
 
-  ExpansionModule(this.s, this.mem, {this.danger, this.onGoal, this.avoid, this.routeOk});
+  ExpansionModule(super.t, {this.danger, this.onGoal, this.avoid, this.routeOk});
 
   bool _avoided(Position p) => avoid != null && avoid!(p);
 
@@ -73,7 +70,7 @@ class ExpansionModule {
     if (target == null || !siteOk(target, v)) {
       target = _bestSite(unit, v, scan);
       if (target == null) {
-        mem.settlerFoundNoSite(s.state.turn);
+        mem.hunt.settlerFoundNoSite(s.state.turn);
         mem.settleTargets.remove(unit.id);
         return;
       }

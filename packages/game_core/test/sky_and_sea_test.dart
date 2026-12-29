@@ -46,8 +46,8 @@ GameState world({int soldiers = 4}) {
   final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
   for (var i = 0; i < 6; i++) {
     session.state = session.state.copyWith(units: [for (final u in session.state.units) u.copyWith(actionsLeft: u.maxActions)]);
-    FleetModule(session, plan, mem).run();
-    AirModule(session, plan, mem).train();
+    FleetModule(TurnContext.forPlan(session, mem, plan)).run();
+    AirModule(TurnContext.forPlan(session, mem, plan)).train();
   }
   final v = AiView(session.state, me);
   return (v.navy.length, session.state.units.where((u) => u.ownerID == me && u.isAir).length);

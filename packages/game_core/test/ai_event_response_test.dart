@@ -57,20 +57,20 @@ void main() {
   test('every answer is played by default; each can be switched off, and none with events off', () {
     var s = world(units: [unit(UnitType.soldierTroop, -12, 10)]);
     s = s.copyWith(turn: roundBefore(s, EventKind.plague));
-    expect(EventResponse.wantsMedicine(s, 'c'), isTrue);
+    expect(EventOutlook.wantsMedicine(s, 'c'), isTrue);
     AiExperiment.off.add('evPlague');
-    expect(EventResponse.wantsMedicine(s, 'c'), isFalse);
+    expect(EventOutlook.wantsMedicine(s, 'c'), isFalse);
     AiExperiment.off.clear();
-    expect(EventResponse.wantsMedicine(s.copyWith(eventFrequency: EventFrequency.off), 'c'), isFalse);
+    expect(EventOutlook.wantsMedicine(s.copyWith(eventFrequency: EventFrequency.off), 'c'), isFalse);
   });
 
   group('plague', () {
     test('an announced plague puts Medicine first', () {
       var s = world(units: [unit(UnitType.soldierTroop, -12, 10)]);
-      expect(EventResponse.wantsMedicine(s, 'c'), EventResponse.coming(s, 'c', EventKind.plague) != null);
+      expect(EventOutlook.wantsMedicine(s, 'c'), EventOutlook.coming(s, 'c', EventKind.plague) != null);
       s = s.copyWith(turn: roundBefore(s, EventKind.plague));
-      expect(EventResponse.coming(s, 'c', EventKind.plague), isNotNull);
-      expect(EventResponse.wantsMedicine(s, 'c'), isTrue);
+      expect(EventOutlook.coming(s, 'c', EventKind.plague), isNotNull);
+      expect(EventOutlook.wantsMedicine(s, 'c'), isTrue);
     });
 
     test('while it runs the wounded go home to heal; the healthy and those at the enemy stay', () {
@@ -94,27 +94,27 @@ void main() {
       var s = EventRules.forceStart(world(units: [weak, fit, fighting, enemy]), EventKind.plague);
       expect(EventRules.plagueActive(s, 'c'), isTrue);
       final session = PlayerSession(s, 'c');
-      final mem = AiMemory();
-      EventResponseModule(session, mem).run();
+      final turn = TurnContext(session, AiMemory(), AiProfile.balanced);
+      EventResponseModule(turn).run();
       Position at(Unit u) => GameState.unitById(session.real.units, u.id)!.position;
       final city = pos(-12, 9);
       expect(at(weak).manhattanDistance(city), lessThan(weak.position.manhattanDistance(city)));
-      expect(mem.drafted, contains(weak.id));
+      expect(turn.drafted, contains(weak.id));
       expect(at(fit), fit.position);
       expect(at(fighting), fighting.position);
 
       // Announced: they go already. Without a plague nobody moves.
       final warned = world(units: [weak]);
       final early = PlayerSession(warned.copyWith(turn: roundBefore(warned, EventKind.plague)), 'c');
-      EventResponseModule(early, AiMemory()).run();
+      EventResponseModule(TurnContext(early, AiMemory(), AiProfile.balanced)).run();
       expect(GameState.unitById(early.real.units, weak.id)!.position, isNot(weak.position));
       final quiet = world(units: [weak]);
       var calmTurn = 71;
-      while (EventResponse.coming(quiet.copyWith(turn: calmTurn), 'c', EventKind.plague) != null) {
+      while (EventOutlook.coming(quiet.copyWith(turn: calmTurn), 'c', EventKind.plague) != null) {
         calmTurn++;
       }
       final calm = PlayerSession(quiet.copyWith(turn: calmTurn), 'c');
-      EventResponseModule(calm, AiMemory()).run();
+      EventResponseModule(TurnContext(calm, AiMemory(), AiProfile.balanced)).run();
       expect(GameState.unitById(calm.real.units, weak.id)!.position, weak.position);
     });
   });
@@ -124,16 +124,16 @@ void main() {
       var s = withFood(world(), 'c', 3000);
       s = s.copyWith(turn: roundBefore(s, EventKind.drought));
       expect(EventRules.spoilEstimate(s, 'c'), greaterThan(0));
-      expect(EventResponse.extraSoldiers(s, 'c'), greaterThan(0));
-      expect(EventResponse.spendFood(s, 'c'), isTrue);
+      expect(EventOutlook.extraSoldiers(s, 'c'), greaterThan(0));
+      expect(EventOutlook.spendFood(s, 'c'), isTrue);
       // A little food: nothing worth spending.
-      expect(EventResponse.extraSoldiers(withFood(s, 'c', 50), 'c'), 0);
+      expect(EventOutlook.extraSoldiers(withFood(s, 'c', 50), 'c'), 0);
     });
 
     test('a rich harvest that runs trains one more soldier', () {
       final s = EventRules.forceStart(world(), EventKind.richHarvest);
-      expect(EventResponse.extraSoldiers(s, 'c'), 1);
-      expect(EventResponse.spendFood(s, 'c'), isFalse);
+      expect(EventOutlook.extraSoldiers(s, 'c'), 1);
+      expect(EventOutlook.spendFood(s, 'c'), isFalse);
     });
   });
 
@@ -141,21 +141,21 @@ void main() {
     test('nothing is built on land an announced flood will cover', () {
       var s = world();
       s = s.copyWith(turn: roundBefore(s, EventKind.flood));
-      final f = EventResponse.coming(s, 'c', EventKind.flood);
+      final f = EventOutlook.coming(s, 'c', EventKind.flood);
       expect(f, isNotNull);
       final plan = TerrainEvents.planFor(s, 'c', f!.start);
       expect(plan.tiles, isNotEmpty);
       final wet = plan.tiles.first.$1;
-      expect(EventResponse.floodSite(s, 'c', wet), isTrue);
-      expect(EventResponse.floodSite(s, 'c', pos(-12, 9)), isFalse);
+      expect(EventOutlook.floodSite(s, 'c', wet), isTrue);
+      expect(EventOutlook.floodSite(s, 'c', pos(-12, 9)), isFalse);
       AiExperiment.off.add('evFlood');
-      expect(EventResponse.floodSite(s, 'c', wet), isFalse);
+      expect(EventOutlook.floodSite(s, 'c', wet), isFalse);
     });
 
     test('farms go on the fertile mud first', () {
       final s = EventRules.forceStart(world(), EventKind.flood);
-      expect(EventResponse.mudFirst(s, 'c'), isTrue);
-      expect(EventResponse.mudFirst(world(), 'c'), isFalse);
+      expect(EventOutlook.mudFirst(s, 'c'), isTrue);
+      expect(EventOutlook.mudFirst(world(), 'c'), isFalse);
     });
   });
 
@@ -163,24 +163,24 @@ void main() {
     final crater = Tile(
         position: pos(0, 0), type: TileType.mountain, resourceType: ResourceType.iron, resourceAmount: TerrainEvents.craterIron);
     final ore = Tile(position: pos(0, 0), type: TileType.mountain, resourceType: ResourceType.iron, resourceAmount: 100);
-    expect(EventResponse.crater(crater), isTrue);
-    expect(EventResponse.crater(ore), isFalse);
-    expect(EventResponse.craterFirst(world(), 'c'), isFalse);
+    expect(EventOutlook.crater(crater), isTrue);
+    expect(EventOutlook.crater(ore), isFalse);
+    expect(EventOutlook.craterFirst(world(), 'c'), isFalse);
     final struck = world().copyWith(
         events: GameEvents.none.copyWith(log: [EventLogEntry(round: 69, kind: EventKind.meteor, player: 'c', phase: 'struck')]));
-    expect(EventResponse.craterFirst(struck, 'c'), isTrue);
+    expect(EventOutlook.craterFirst(struck, 'c'), isTrue);
   });
 
   test('an enemy that events have just hurt is attacked sooner', () {
     GameState logged(List<EventLogEntry> log) => world().copyWith(events: GameEvents.none.copyWith(log: log));
     final theirs = EventLogEntry(round: 68, kind: EventKind.flood, player: 'h', phase: 'hit', amount: 6);
-    expect(EventResponse.aggression(logged([theirs]), 'c', ['h']), greaterThan(0));
+    expect(EventOutlook.aggression(logged([theirs]), 'c', ['h']), greaterThan(0));
     // Hurt as badly ourselves: no window.
     final mine = EventLogEntry(round: 68, kind: EventKind.plague, player: 'c', phase: 'started', amount: 6);
-    expect(EventResponse.aggression(logged([theirs, mine]), 'c', ['h']), 0);
+    expect(EventOutlook.aggression(logged([theirs, mine]), 'c', ['h']), 0);
     // Long ago: no window either.
     final old = EventLogEntry(round: 50, kind: EventKind.flood, player: 'h', phase: 'hit', amount: 6);
-    expect(EventResponse.aggression(logged([old]), 'c', ['h']), 0);
+    expect(EventOutlook.aggression(logged([old]), 'c', ['h']), 0);
   });
 
   test('the bearer of an enemy sword is the first target', () {
@@ -189,13 +189,13 @@ void main() {
     final soldier = unit(UnitType.soldierTroop, 7, 5, owner: 'h');
     final sword = FindSite(id: 'sw', kind: EventKind.sword, player: 'h', x: 5, y: 5, carrier: bearer.id, until: 90);
     final s = world(units: [bearer, other, soldier]).copyWith(events: GameEvents.none.copyWith(sites: [sword]));
-    expect(EventResponse.targetBonus(s, 'c', bearer), greaterThan(0));
-    expect(EventResponse.targetBonus(s, 'c', other), 0);
-    expect(EventResponse.targetBonus(s, 'c', soldier), 0);
+    expect(EventOutlook.targetBonus(s, 'c', bearer), greaterThan(0));
+    expect(EventOutlook.targetBonus(s, 'c', other), 0);
+    expect(EventOutlook.targetBonus(s, 'c', soldier), 0);
     // Its time is over: no sword any more.
-    expect(EventResponse.targetBonus(s.copyWith(turn: 91), 'c', bearer), 0);
+    expect(EventOutlook.targetBonus(s.copyWith(turn: 91), 'c', bearer), 0);
     AiExperiment.off.add('evSword');
-    expect(EventResponse.targetBonus(s, 'c', bearer), 0);
+    expect(EventOutlook.targetBonus(s, 'c', bearer), 0);
   });
 
   group('ruins', () {
@@ -218,17 +218,17 @@ void main() {
       // In sight of the fighter it counts as seen as well: put it out of sight for this one.
       if (EventRules.visibleSites(unseen, 'c').isEmpty) {
         final session = PlayerSession(unseen, 'c');
-        EventResponseModule(session, AiMemory()).run();
+        EventResponseModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
         expect(GameState.unitById(session.real.units, fighter.id)!.position, fighter.position);
       }
       final seen = world(units: [fighter]).copyWith(events: GameEvents.none.copyWith(sites: [ruin(true)]));
       final session = PlayerSession(seen, 'c');
-      final mem = AiMemory();
-      EventResponseModule(session, mem).run();
+      final turn = TurnContext(session, AiMemory(), AiProfile.balanced);
+      EventResponseModule(turn).run();
       final now = GameState.unitById(session.real.units, fighter.id)?.position;
       // It went (or took the ruin on the way, which ends the site).
       expect(now == null || now.manhattanDistance(ruinAt) < fighter.position.manhattanDistance(ruinAt), isTrue);
-      expect(mem.drafted, contains(fighter.id));
+      expect(turn.drafted, contains(fighter.id));
     });
   });
 
@@ -244,20 +244,20 @@ void main() {
         if (farms.any((f) => f.position.manhattanDistance(p) > 4)) continue;
         farms.add(build(BuildingType.farm, p.x, p.y));
       }
-      expect(farms.length, greaterThanOrEqualTo(EventResponse.damWorth));
+      expect(farms.length, greaterThanOrEqualTo(EventOutlook.damWorth));
       final struck = GameEvents.none.copyWith(log: [EventLogEntry(round: 60, kind: EventKind.flood, player: 'c', phase: 'started')]);
       var s = world(extra: farms).copyWith(events: struck);
-      expect(EventResponse.wantsHydraulics(s, 'c'), isTrue);
-      expect(EventResponse.damSite(s, 'c'), isNull, reason: 'no Hydraulics yet');
+      expect(EventOutlook.wantsHydraulics(s, 'c'), isTrue);
+      expect(EventOutlook.damSite(s, 'c'), isNull, reason: 'no Hydraulics yet');
       s = s.copyWith(research: {'c': const PlayerResearch(completed: {'hydraulics'})});
       final rich = s.getPlayerResources('c').add(ResourceType.wood, 1000).add(ResourceType.stone, 1000);
       s = s.updatePlayerResources('c', rich);
-      final site = EventResponse.damSite(s, 'c');
+      final site = EventOutlook.damSite(s, 'c');
       expect(site, isNotNull);
       expect(s.map.getTile(site!).type, TileType.water);
       final kept = farms.where((f) => f.position.manhattanDistance(site) <= TerrainEvents.damReach).length;
-      expect(kept, greaterThanOrEqualTo(EventResponse.damWorth));
-      expect(EventResponseModule.wantsArchitect(s, 'c'), isTrue);
+      expect(kept, greaterThanOrEqualTo(EventOutlook.damWorth));
+      expect(EventOutlook.wantsArchitect(s, 'c'), isTrue);
 
       // Before reaching the shore the architect must actually walk. Pick
       // an approach with a clear three-tile straight path to the water.
@@ -269,7 +269,7 @@ void main() {
         final approach = PlayerSession(s.copyWith(units: [builder], research: {
           'c': PlayerResearch(completed: {'hydraulics', if (stride == 2) 'exoskeletons'}),
         }), 'c');
-        EventResponseModule(approach, AiMemory()).run();
+        EventResponseModule(TurnContext(approach, AiMemory(), AiProfile.balanced)).run();
         // With the double step the last tiles are own land, which goes twice as far again.
         expect(approach.real.units.single.position, away(stride == 1 ? 3 : 1));
       }
@@ -283,13 +283,13 @@ void main() {
       expect(shore, isNotNull);
       final architect = unit(UnitType.architect, shore!.x, shore.y);
       final session = PlayerSession(s.copyWith(units: [architect]), 'c');
-      EventResponseModule(session, AiMemory()).run();
+      EventResponseModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
       expect(session.real.buildings.any((b) => b.type == BuildingType.dam && b.position == site), isTrue);
       // Now they are dry: no second dam for them.
-      expect(EventResponse.damSite(session.real, 'c'), isNot(site));
+      expect(EventOutlook.damSite(session.real, 'c'), isNot(site));
       // Without a flood threat no dam.
-      expect(EventResponse.damSite(s.copyWith(events: GameEvents.none, turn: 71), 'c') == null ||
-          EventResponse.coming(s.copyWith(events: GameEvents.none, turn: 71), 'c', EventKind.flood) != null, isTrue);
+      expect(EventOutlook.damSite(s.copyWith(events: GameEvents.none, turn: 71), 'c') == null ||
+          EventOutlook.coming(s.copyWith(events: GameEvents.none, turn: 71), 'c', EventKind.flood) != null, isTrue);
     });
   });
 }

@@ -60,7 +60,7 @@ final hard = AiDifficulty.hardRules.profile;
 /// The status of 'a' and 'b' after the diplomacy of one turn of 'a'.
 DiplomaticStatus afterTurn(GameState state) {
   final session = PlayerSession(state, 'a');
-  DiplomacyModule(session, AiMemory(), hard).run();
+  DiplomacyModule(TurnContext(session, AiMemory(), hard)).run();
   return session.state.diplomacy.status('a', 'b');
 }
 
@@ -202,7 +202,7 @@ void main() {
       expect(IdleArmy.passageFrom(view, AiMemory(), hard), 'b');
       expect(IdleArmy.shutByPeace(view, AiMemory(), hard), ['c']);
       final session = PlayerSession(corridor(), 'a');
-      DiplomacyModule(session, AiMemory(), hard).run();
+      DiplomacyModule(TurnContext(session, AiMemory(), hard)).run();
       final sent = session.state.diplomacy.proposals.where((p) => p.from == 'a').toList();
       expect(sent.any((p) => p.to == 'b' && (p.terms?.passage ?? false)), isTrue);
       expect(sent.any((p) => p.to == 'c' && p.kind == ProposalKind.peace), isTrue);

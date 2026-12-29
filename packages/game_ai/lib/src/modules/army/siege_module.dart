@@ -1,8 +1,8 @@
+import '../ai_module.dart';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
@@ -18,12 +18,10 @@ import '../../perception/unit_places.dart';
 /// enemy towers, where enough of the army stands to take the enemy's shots
 /// (towers shoot at units first), and the tower is raised above the enemy
 /// towers it reaches.
-class SiegeModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class SiegeModule extends AiModule {
   final AiPlan plan;
 
-  SiegeModule(this.s, this.mem, this.plan);
+  SiegeModule(super.t) : plan = t.plan!;
 
   /// Siege towers this close to one target at most.
   static const maxTowers = 3;
@@ -134,7 +132,7 @@ class SiegeModule {
     if (_front(v, sheltered, from: sorted.first.position) == null) return;
     for (final a in sorted.take(count)) {
       mem.siegeArchitects.add(a.id);
-      mem.homeBusy.add(a.id);
+      t.homeBusy.add(a.id);
     }
   }
 

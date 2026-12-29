@@ -41,7 +41,7 @@ final medium = AiDifficulty.medium.profile;
 
 GameState play(GameState s, AiProfile profile, {String me = 'a', AiMemory? memory}) {
   final session = PlayerSession(s, me);
-  DiplomacyModule(session, memory ?? AiMemory(), profile).run();
+  DiplomacyModule(TurnContext(session, memory ?? AiMemory(), profile)).run();
   return session.state;
 }
 

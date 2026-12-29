@@ -53,7 +53,7 @@ List<UnitType> trained(GameState s, AiDifficulty level, {Set<String>? only}) {
   GameRng.seed(1);
   final session = _Recording(s, me);
   final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);
-  AirModule(session, plan, AiMemory()).train();
+  AirModule(TurnContext.forPlan(session, AiMemory(), plan)).train();
   return session.trained;
 }
 

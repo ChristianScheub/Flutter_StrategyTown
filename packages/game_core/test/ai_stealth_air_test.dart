@@ -13,7 +13,7 @@ void main() {
         mine: [Building.create(BuildingType.cityCenter, pos(1, 1), ownerID: me)]);
     for (final skill in ArsenalSkill.values) {
       final session = Recording(s, me);
-      CovertModule(session, planOf(session, skill), AiMemory()).run();
+      CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).run();
       expect(GameState.unitById(session.real.units, radar.id)!.position != radar.position, skill.wantsDetectors);
     }
   });
@@ -31,8 +31,8 @@ void main() {
       final session = Recording(s, me);
       final mem = AiMemory()..stealthSeen = s.turn;
       final plan = planOf(session, skill);
-      AirModule(session, plan, mem).train();
-      TrainingModule(session, plan, mem).run();
+      AirModule(TurnContext.forPlan(session, mem, plan)).train();
+      TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
       for (final t in [UnitType.awacs, UnitType.mobileRadar]) {
         expect(
           session.real.units.where((u) => u.type == t).length,
@@ -47,10 +47,10 @@ void main() {
         'counter_intelligence',
       ]) {
         expect(
-          CovertModule.researchWish(skill, true, id),
+          ResearchWishes.covert(skill, true, id),
           skill.wantsDetectors
-              ? CovertModule.wishSighted
-              : CovertModule.wishNone,
+              ? ResearchWishes.wishSighted
+              : ResearchWishes.wishNone,
         );
       }
     }
@@ -73,7 +73,7 @@ void main() {
         );
         for (final skill in ArsenalSkill.values) {
           final session = Recording(s, me);
-          CovertModule(session, planOf(session, skill), AiMemory()).run();
+          CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).run();
           final hp = session.real.buildings
                   .where((b) => b.id == target.id)
                   .firstOrNull
@@ -106,11 +106,7 @@ void main() {
     final s = world(units: [squad], mine: [tower], war: true);
     final session = Recording(s, me);
 
-    CovertModule(
-      session,
-      planOf(session, ArsenalSkill.advanced),
-      AiMemory(),
-    ).run();
+    CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced))).run();
 
     expect(session.issued.whereType<MoveUnit>(), hasLength(1));
     expect(session.issued.whereType<Attack>(), hasLength(1));

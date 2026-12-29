@@ -1,13 +1,45 @@
 import 'package:game_core/ai_support.dart';
 import 'air_intel.dart';
 import 'fort_memory.dart';
-import '../perception/land/land_set.dart';
+import 'hunt_memory.dart';
+import 'planner_memory.dart';
 import '../dials/strategy_knobs.dart';
 import '../perception/land/land_reach.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.
 class AiMemory {
+  /// How long a stealth unit that was seen keeps the wish for detectors, in rounds.
+  static const int stealthRounds = 60;
+
+  /// Whether a stealth unit was seen recently, at [turn].
+  bool sawStealthRecently(int turn) => stealthSeen > 0 && turn - stealthSeen < stealthRounds;
+
+  /// Remembers that a stealth unit of another player was seen: one that the perception holds (it is exposed or found), or a covert intrusion
+  /// that this player suffered (it has a detector at work, and the intruder was found).
+  void noteStealth(GameState state, String me) {
+    for (final u in StealthRules.stealthUnits(state.units)) {
+      if (u.spec.stealth?.medium == StealthMedium.submerged && DiplomacyRules.atWar(state, me, u.ownerID)) {
+        submarineSeen = (u.position, state.turn);
+        break;
+      }
+    }
+    for (final u in StealthRules.stealthUnits(state.units)) {
+      if (u.ownerID != me &&
+          !Vision.sideOf(state, me).contains(u.ownerID)) {
+        stealthSeen = state.turn;
+        return;
+      }
+    }
+    for (final i in state.diplomacy.incidents) {
+      if ((i.kind == IncidentKind.covertIntrusion || i.kind == IncidentKind.espionage) &&
+          i.victim == me &&
+          state.turn - i.turn < stealthRounds) {
+        stealthSeen = i.turn > stealthSeen ? i.turn : stealthSeen;
+      }
+    }
+  }
+
   /// The doctrine a Medium player plays now, and since when.
   Doctrine? doctrine;
   int doctrineTurn = -1000;
@@ -15,20 +47,15 @@ class AiMemory {
   /// The dials for this turn (the neutral ones unless a doctrine or a network sets them).
   StrategyKnobs knobs = StrategyKnobs.neutral;
 
-  /// Since when each signal of the plan has held without a break (see [held]).
-  final Map<String, int> _signalSince = {};
+  /// The planner's part.
+  final PlannerMemory planner = PlannerMemory();
 
-  /// Whether [cond] has held for at least [rounds] rounds in a row by [turn]
-  /// (at once for 0): how a level's reaction time delays its answers. Asked
-  /// every turn for each signal, so a break starts the count again.
-  bool held(String signal, bool cond, int turn, int rounds) {
-    if (!cond) {
-      _signalSince.remove(signal);
-      return false;
-    }
-    final since = _signalSince.putIfAbsent(signal, () => turn);
-    return turn - since >= rounds;
-  }
+  /// The part of the hunt over the water.
+  final HuntMemory hunt = HuntMemory();
+
+  /// The settlers held back from founding a city this round: the hunt ships them, or (in the settler autopilot)
+  /// somebody else moves them.
+  final Set<String> settleHeld = {};
 
   /// Where each settler is heading to found a city.
   final Map<String, Position> settleTargets = {};
@@ -38,10 +65,6 @@ class AiMemory {
 
   /// What each research architect is building (see ResearchModule).
   final Map<String, BuildingType> homeProject = {};
-
-  /// Architects busy with the research side this turn; the front builder
-  /// leaves them alone.
-  final Set<String> homeBusy = {};
 
   /// The walls a turtle is building (see FortifyModule).
   final FortMemory fort = FortMemory();
@@ -59,32 +82,6 @@ class AiMemory {
 
   /// Turn from which the AI tries to grow a city again after it found no way.
   int growRetryTurn = 0;
-
-  /// The number of cities on the map when it last changed, and since when it
-  /// has been that: a long stand-off makes the AI bolder (see [impatience]).
-  int citySignature = -1;
-  int citiesChangedTurn = 0;
-
-  /// 0 to 0.4: how much lower the bar for an attack is after a long time
-  /// without a city changing hands (a war that goes nowhere is not won by waiting).
-  double impatience(int turn) => ((turn - citiesChangedTurn - 40) / 300).clamp(0.0, 0.5);
-
-  /// The wall chosen to break through for a target ("x,y"): (turn, building id).
-  final Map<String, (int, String?)> breachCache = {};
-
-  /// The enemy cities (by tile key) the army can
-  /// reach by land (water only crossed on dams; buildings left out, a wall
-  /// can be broken), and the round that was worked out.
-  int landReachTurn = -1000;
-  Position? landReachFrom;
-  final Map<int, bool> landReach = {};
-
-  /// With no city in reach by land, the nearest
-  /// building of the rival that is (or null), the round and the place it was
-  /// worked out from.
-  Position? landOther;
-  int landOtherTurn = -1000;
-  Position? landOtherFrom;
 
   /// Tiles (by key) of remembered buildings an air strike found gone: not aimed at until something is seen there.
   final Set<int> airGhosts = {};
@@ -148,9 +145,6 @@ class AiMemory {
   String? ruinSeeker;
   int ruinLeg = 0;
 
-  /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
-  final Set<String> drafted = {};
-
   /// Cyber warfare (stage 4): the players that hacked this one and were seen doing it (the victim has `cryptography`,
   /// so the hack left the incident `cyberAttack`), with the round of the last hack. For `CyberModule.grudgeRounds` the
   /// author counts as an enemy, whether the two are at war or not.
@@ -166,69 +160,6 @@ class AiMemory {
   /// Where and in which round an enemy submarine was last seen: the sub hunters patrol there.
   (Position, int)? submarineSeen;
 
-  /// The hunt over the water (on trial, see HuntModule): what it goes for
-  /// (a rival's city, or land to look at) and the water by it; the land my
-  /// cities stand on, with when and for which cities it was worked out; the
-  /// port city's site, whether one was looked for and the sites no settler
-  /// could reach; the landing; the boats, the soldiers chosen to board them,
-  /// the architect, the settler and the walker of the hunt; the bridge of
-  /// dams being built (for which goal, since when); whether the boats are
-  /// under way and since when they load; the round a rival city was last
-  /// known; the land to look at next, when it was last looked for, the cells
-  /// of the map my units stood in, and the land looked at.
-  Position? huntGoal;
-  Set<int>? huntWater;
-  LandSet huntLand = LandSet.empty;
-  int huntLandTurn = -1000, huntLandStamp = -1;
-  Position? huntPortSite;
-  bool huntPortTried = false;
-  final Set<Position> huntPortBad = {};
-  (Position, Position, Position)? huntLanding;
-  final Set<String> huntBoats = {};
-  final Set<String> huntCrew = {};
-  String? huntBuilder, huntSettler, huntWalker;
-  List<(Position, Position)>? huntBridge;
-  Position? huntBridgeGoal;
-  int huntBridgeTurn = -1000;
-  bool huntSailing = false;
-  int huntLoadStart = 0, huntQuiet = 0;
-  Position? huntSearch;
-  int huntSearchTurn = -1000, huntSearchSince = 0;
-  final Set<int> huntSeen = {};
-
-  /// Settling over water (see SettleWater): the rounds a settler in a row
-  /// found no site on my land (since, last), the site over the water chosen
-  /// for it, when sites were last looked for, and the sites no way led to.
-  int noSiteSince = -1, noSiteLast = -1;
-  Position? settleSite;
-  int settleSiteTurn = -1000;
-  final List<Position> settleBad = [];
-
-  /// Whether the land my first city stands on is poor in resources (worked
-  /// out for the land of round [homePoorTurn]), and the settlers held back
-  /// from founding a city on it this round (they are shipped).
-  bool homePoor = false;
-  int homePoorTurn = -1;
-  final Set<String> settleHeld = {};
-
-  /// A settler found no site on my land in round [turn].
-  void settlerFoundNoSite(int turn) {
-    if (turn - noSiteLast > 1) noSiteSince = turn;
-    noSiteLast = turn;
-  }
-
-  /// For how many rounds in a row (up to [turn]) a settler found no site.
-  int noSiteRounds(int turn) => noSiteLast >= 0 && turn - noSiteLast <= 1 ? turn - noSiteSince : 0;
-
-  /// Where the walker of the search looks next, and when it was last chosen.
-  Position? huntPeek;
-  int huntPeekTurn = -1000;
-
-  /// Technologies another module needs now (the hunt: dams, the harbour);
-  /// the research side learns them before its usual order.
-  final Set<String> urgentTechs = {};
-  final List<Position> huntLooked = [];
-
   /// The architects that follow the army to build siege towers.
   final List<String> siegeArchitects = [];
 
@@ -241,25 +172,6 @@ class AiMemory {
   /// Whether another player can reach my cities by land, with the turn it was
   /// last checked.
   final Map<String, (int, bool)> reachCache = {};
-
-  /// Phase of the last turn and since when it has been that phase, so the AI
-  /// does not flip between phases every turn.
-  String lastPhase = '';
-  int phaseSince = 0;
-
-  /// Next logic: the largest defence (army, without towers) seen of each rival,
-  /// with the turn it was seen; it fades while out of sight (see AiPlan).
-  final Map<String, (int, double)> seenDefence = {};
-
-  /// Next logic: rounds in a row an attack under way was not ready any more.
-  int attackNotReady = 0;
-
-  /// The city the campaign went for last round (next logic: it is kept
-  /// unless another one is clearly better).
-  Position? lastCampaign;
-
-  /// The largest army (fighters) seen of each other player: (turn, count).
-  final Map<String, (int, double)> seenArmies = {};
 
   /// With fog of war: the greatest strength seen of each other player's army
   /// at once, (turn, strength), for diplomacy.
