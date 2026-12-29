@@ -94,11 +94,11 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 
 | Folder | Main classes |
 |---|---|
-| `dials/` | `AiProfile`, `AiLevels`, `AiDials`, `DealPolicy`, `StrategyKnobs` |
+| `dials/` | `AiProfile`, `AiLevels`, `AiDials`, `DoctrineDials`, `DealPolicy`, `StrategyKnobs` |
 | `perception/` (`grid/`, `land/`) | `AiView`, `UnitPlaces`, `CellIndex`, `LandField` |
 | `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `FarmWork` |
 | `memory/` | `AiMemory`, `AirIntel`, `FortMemory` |
-| `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser` |
+| `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
 | `actions/` | `BuildHelper`, `UpgradeBatch` |
 | `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |

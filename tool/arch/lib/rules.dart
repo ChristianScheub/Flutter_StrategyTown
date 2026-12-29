@@ -619,7 +619,7 @@ const aiStaticState = <String, Set<String>>{
   'session/ai_timing': {'AiTiming.measure'},
   'agents/network/neural_agent': {'neuralOverride'},
   'dials/ai_profile': {'AiExperiment.maxExtraRecruits'},
-  'agents/rule_based_agent': {'RuleBasedAgent.onTrainingReserved'},
+  'planning/purchase_guard': {'PurchaseGuard.onTrainingReserved'},
   'agents/central_players': {'CentralPlayers.verbose'},
 };
 
