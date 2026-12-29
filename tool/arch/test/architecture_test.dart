@@ -47,8 +47,8 @@ void main() {
 
   group('engine', () {
     rule('no upward imports between the layers', upwardImports,
-        'models/ and rules/ sit below commands/, agents/, providers/ and the scenario kit. Move the logic down, or '
-        'call it from the upper layer.');
+        'models/, rules/ and commands/ sit below agents/, services/, providers/ and the scenario kit. Move the logic '
+        'down, or call it from the upper layer.');
     rule('no Riverpod below services and agents', riverpodInEngineCore,
         'Read the providers in services/ or agents/ and hand the values to the engine.');
     rule('no DateTime.now or unordered collection, no timer below services', nondeterminism,

@@ -74,13 +74,14 @@ const publicLibraries = <String, Set<String>>{
   'game_scenarios': {'game_scenarios.dart'},
 };
 
-/// The folders of [engineFolders] and those each of them must never import. These are the directions that are
-/// clean today; `models -> services`, `rules -> services|agents|commands` and `commands -> services` still happen and
-/// are not listed yet.
+/// The folders of [engineFolders] and those each of them must never import. `models`, `rules` and `commands` are the
+/// game rules and import nothing from above; between themselves `models` stays clear of `commands`, the other
+/// directions happen today. The scenario kit starts games and does not use the services.
 const forbiddenImports = <String, Set<String>>{
-  'models': {'agents', 'commands', 'providers', 'scenario'},
-  'rules': {'providers', 'scenario'},
-  'commands': {'agents', 'providers', 'scenario'},
+  'models': {'agents', 'commands', 'providers', 'scenario', 'services'},
+  'rules': {'agents', 'providers', 'scenario', 'services'},
+  'commands': {'agents', 'providers', 'scenario', 'services'},
+  'scenario': {'providers', 'services'},
 };
 
 /// The folders under `game_core/lib/src` that stay free of state management.

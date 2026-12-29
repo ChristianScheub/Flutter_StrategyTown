@@ -154,6 +154,18 @@ void main() {
         hasLength(3));
   });
 
+  test('the game rules use neither the computer players nor the services, the scenario kit not the services', () {
+    expect(
+        run(upwardImports, {
+          '$_core/models/a.dart': "import '../services/s.dart';",
+          '$_core/rules/b.dart': "import '../agents/x.dart';",
+          '$_core/commands/c.dart': "import '../services/s.dart';",
+          '$_core/scenario/d.dart': "import '../services/s.dart';",
+          '$_core/rules/e.dart': "import '../commands/c.dart';",
+        }),
+        hasLength(4));
+  });
+
   test('Riverpod below services', () {
     expect(run(riverpodInEngineCore, {'$_core/models/a.dart': "import 'package:riverpod/riverpod.dart';"}),
         hasLength(1));
