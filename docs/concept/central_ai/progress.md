@@ -157,3 +157,6 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - **Sicily (`ike_05`):** the paratroopers who come down on the home airfield make for the headquarters and no longer for whatever stands nearest: who leaves the
   commander alone at home loses. The model solution is new: draw up on the beach between the two columns, then straight for the harbour.
 - **Out of the Forest** (`foch_09`): the spearhead now fights the allied corps instead of stopping before it; two more guards at the airfield.
+- **Launchers and stacked tiles (D-59, not changed):** the computer player no longer wastes its turn on this, but the rule itself holds for the player too: a
+  SAM launcher or mobile flak that has spent its shot at aircraft cannot attack a ship while an aircraft stands on the same tile. Whether that is meant is
+  the owner's choice.
