@@ -2206,6 +2206,45 @@ the three pilots are fog missions; units of the quiet start still struck what th
 calls the target search of `MilitaryModule` as it is, without permitted tiles, and holds ordered units back with a leash of its own; the model
 solutions are written against the script AI and break easily, so a lost one does not always mean an unfair mission; nobody has played it.
 
+#### The same with the finished code
+
+Run again on 2026-12-29 with the executor, the lock, the full view of a directed side and `fieldArmy` as built: a throw-away change (never
+committed) turns every `scripted(...)` side into `directed(...)`, `quietRounds: 8`, `near: 5`, `guard` → `otherwise: Free()`, `assault` →
+`otherwise: Assault()`, orders unchanged. The second column does the same with `guard` → `otherwise: Stand()`. Tool:
+`packages/game_scenarios/tool/mission_report.dart`. Results: [`trial2_free.csv`](analysis/trial2_free.csv),
+[`trial2_stand.csv`](analysis/trial2_stand.csv), by chapter [`trial2_chapters.csv`](analysis/trial2_chapters.csv); the script AI on the same code,
+[`trial2_today.csv`](analysis/trial2_today.csv), differs from `missions_before.csv` in four lines of `foundations_07` and `_10` only.
+
+| | Script AI | `guard` free | `guard` stands |
+|---|---|---|---|
+| Model solution wins / same or better / fewer stars / loses | 100 / 100 / 0 / 0 | 59 / 33 / 26 / 41 | 70 / 47 / 23 / 30 |
+| Blunt attacker wins | 27 | 18 | 20 |
+| Idle first hurt by round 8 / 9–15 / 16+ / never | 26 / 12 / 10 / 52 | 20 / 26 / 24 / 30 | 15 / 24 / 11 / 50 |
+| Turns beside an enemy without any attack | 182 of 4,788 | 91 of 4,852 | 180 of 4,707 |
+| Units of enemy sides never given a command | 2,623 of 10,355 | 1,069 of 10,254 | 2,673 of 10,309 |
+
+- No agent error in any game; two runs give the same files (but for the time column).
+- A game saved and loaded in the middle gives the same directives: 2,054 loads in all 300 games, no difference.
+- Time of one turn of one side, on one machine: 0.47 ms with the script AI, 0.69 ms directed (longest 77 and 67 ms).
+- Fog missions, the full view for the first time: model solution with the same stars in `hannibal_08`; fewer in `alexander_05` (2 of 3), `varga_03`,
+  `_05`, `_06`, `_08` as `_03`–`_06` (2); lost in `foch_05`, `ike_09`, `varga_01b`, `_04`. With `guard` standing: `alexander_05`, `foch_05` and
+  `varga_08` keep 3 stars.
+- The idle player wins only in `foundations_03` (round 17), as in the first trial: it needs an order.
+- A free side without a city on Medium does not attack of its own accord before round 25 (6.3). In 9 missions the model solution ends before that
+  round with an enemy side that never moved or struck (script AI: 7). In 60 rounds against the idle player, 54 missions have a side that never does
+  (script AI: 69).
+- Found by the trial and repaired before these figures: a ranged unit under an order left a building in breach to a melee unit that never came.
+- Not repaired, and the same in the free game: a unit of the central AI takes the best target it knows first and then a tile for it; when there is no
+  tile, it does not strike at all, although a weaker enemy stands beside it, and its stack copies that. At the end of a side's turn a free unit could
+  still have struck 607 times (script AI: 26, all in the rival of `foundations_10`); ordered units 2 times. It shows in the free game too; changing it
+  changes every free game.
+
+**Right without any adaptation** (model solution with the same or more stars, the idle player does not win, the blunt one only where it already did):
+
+- Both variants (27), where pull requests 6 and 7 start: `foundations_01`, `foundations_02`, `foundations_04`, `foundations_05`, `foundations_07`, `foundations_09`, `foundations_10`, `alexander_08`, `alexander_10`, `hannibal_02`, `hannibal_03`, `hannibal_07`, `hannibal_08`, `hannibal_09`, `caesar_19`, `genghis_02`, `genghis_10`, `frederick_05`, `frederick_07`, `frederick_10`, `foch_04`, `ike_07`, `ike_10`, `varga_02`, `varga_07`, `varga_08`, `varga_09`.
+- `guard` free only (5): `alexander_06`, `caesar_05`, `caesar_07`, `caesar_10`, `foch_10`.
+- `guard` standing only (19): `foundations_06`, `foundations_08`, `alexander_04`, `alexander_05`, `alexander_07`, `alexander_09`, `hannibal_01`, `hannibal_05`, `caesar_03`, `caesar_06`, `caesar_09`, `genghis_01`, `genghis_06`, `napoleon_07`, `napoleon_08`, `foch_05`, `foch_06`, `ike_05`, `varga_10`.
+
 ### 21.2 Checked and not checked
 
 - Checked by script: all counts in 2.1, layers and cuts (11.1), trial figures (21.1). Single figures of earlier runs are in
