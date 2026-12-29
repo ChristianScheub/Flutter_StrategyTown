@@ -30,7 +30,7 @@ bool seesChance({required int mine, required int theirs, required int turn, bool
     ],
   );
   final session = PlayerSession(state, 'a');
-  return DiplomacyModule(session, AiMemory(), AiDifficulty.hardRules.profile).targetWhenTheChanceComes() == 'b';
+  return DiplomacyModule(TurnContext(session, AiMemory(), AiDifficulty.hardRules.profile)).targetWhenTheChanceComes() == 'b';
 }
 
 void main() {

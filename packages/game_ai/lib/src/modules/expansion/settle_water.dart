@@ -1,5 +1,5 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import 'expansion_module.dart';
@@ -19,16 +19,13 @@ import '../../perception/land/land_set.dart';
 /// small island): the settlers do not found a second city there but go over
 /// the water to richer land. (The first settler has to found its city where
 /// it stands: a harbour and a boat need one.)
-class SettleWater {
-  final PlayerSession s;
-  final AiMemory mem;
-
+base class SettleWater extends AiModule {
   /// The key of a tile in the land set, and the free land round a tile
   /// (up to the size that has room for a realm), both of the hunt.
   final int Function(int x, int y) key;
   final int Function(Position p, LandSet land) room;
 
-  SettleWater(this.s, this.mem, {required this.key, required this.room});
+  SettleWater(super.t, {required this.key, required this.room});
 
   static const name = 'settleWater';
 
@@ -102,7 +99,7 @@ class SettleWater {
   /// was built) is only given to the settlers as their target.
   Position? goal(AiView v, LandSet land) {
     if (!_active(v, land)) return null;
-    final expansion = ExpansionModule(s, mem);
+    final expansion = ExpansionModule(t);
     bool ok(Position p) =>
         expansion.siteOk(p, v) &&
         !mem.settleBad.any((q) => q.manhattanDistance(p) <= 2) &&

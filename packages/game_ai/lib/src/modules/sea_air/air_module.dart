@@ -1,6 +1,6 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 import '../../session/ai_timing.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../perception/ai_view.dart';
 import '../arsenal/covert_module.dart';
@@ -11,12 +11,10 @@ import '../../perception/unit_places.dart';
 
 /// The AI's air force: trains aircraft at its airfields and gives each one order a round from its base: it guards,
 /// strikes, scouts, drops paratroopers or relocates toward the war, and rests to repair when damaged.
-class AirModule {
-  final PlayerSession s;
+base class AirModule extends AiModule {
   final AiPlan plan;
-  final AiMemory mem;
 
-  AirModule(this.s, this.plan, this.mem);
+  AirModule(super.t) : plan = t.plan!;
 
   static const _foodFloor = 120;
 
@@ -38,7 +36,7 @@ class AirModule {
     if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
     // The carriers first: their aircraft fly from where they end up.
-    CarrierModule(s, plan).run();
+    CarrierModule(t).run();
     // Before the strikes: what the patrol finds can be attacked in the same turn.
     huntSubmarines();
     AiTiming.timed('air.fly.units', () {
@@ -519,7 +517,7 @@ class AirModule {
       if (!result.ok || report!.shotDown.contains(p.id)) continue;
       if (!s.issue(AirPatrol(s.playerId, [p.id], at)).ok) continue;
       mem.submarineSeen = null;
-      CovertModule(s, plan, mem).note();
+      CovertModule(t).note();
       return;
     }
   }

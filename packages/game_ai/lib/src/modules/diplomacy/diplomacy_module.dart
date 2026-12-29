@@ -1,3 +1,5 @@
+import '../ai_module.dart';
+import '../../session/turn_context.dart';
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
@@ -17,12 +19,10 @@ import '../../perception/ai_view.dart';
 ///    anyone who has betrayed an alliance;
 ///  * smart: also picks partners by their strength, agrees its war target
 ///    with its allies, and betrays an ally when that wins the game.
-class DiplomacyModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class DiplomacyModule extends AiModule {
   final AiProfile profile;
 
-  DiplomacyModule(this.s, this.mem, this.profile);
+  DiplomacyModule(super.t) : profile = t.profile;
 
   String get me => s.playerId;
   bool get _full => profile.diplomacy != DiplomacyLevel.basic;
@@ -496,7 +496,7 @@ class DiplomacyModule {
     );
     // A question of the player leaves no trace in what the AI keeps.
     final made = mem.warPlanTurn, target = mem.warPlanTarget;
-    final answer = DiplomacyModule(PlayerSession(state, ai), mem, effective)._decide(from, kind, terms);
+    final answer = DiplomacyModule(TurnContext(PlayerSession(state, ai), mem, effective))._decide(from, kind, terms);
     mem.warPlanTurn = made;
     mem.warPlanTarget = target;
     return answer;

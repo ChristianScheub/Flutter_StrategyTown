@@ -1,3 +1,4 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 import '../../actions/upgrade_batch.dart';
 import '../../planning/ai_plan.dart';
@@ -10,11 +11,10 @@ import '../../perception/ai_view.dart';
 /// that is a good deal, far beyond level 3 (from level 7 on an upgrade pays
 /// itself back in 2 rounds, from level 10 in 5). Towers, barracks and fortresses
 /// are upgraded when the situation asks for it, and damaged walls are repaired.
-class UpgradeModule {
-  final PlayerSession s;
+base class UpgradeModule extends AiModule {
   final AiPlan plan;
 
-  UpgradeModule(this.s, this.plan);
+  UpgradeModule(super.t) : plan = t.plan!;
 
   /// What a unit of each resource is worth when weighing cost against gain.
   static const _worth = {

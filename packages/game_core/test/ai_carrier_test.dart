@@ -21,7 +21,7 @@ void main() {
           final session = Recording(state, me);
           final mem = AiMemory();
           final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
-          FleetModule(session, plan, mem).run();
+          FleetModule(TurnContext.forPlan(session, mem, plan)).run();
           final carriers = session.trained.where((s) => s == 'carrier@harbour');
           expect(carriers.length, skill == ArsenalSkill.advanced && planes >= 4 && !existing ? 1 : 0);
         });

@@ -228,11 +228,11 @@ Map<String, List<String>> choices(GameState state, AiDifficulty level) {
     final mem = AiMemory();
     switch (module) {
       case 'fleet':
-        FleetModule(session, plan, mem).run();
+        FleetModule(TurnContext.forPlan(session, mem, plan)).run();
       case 'air':
-        AirModule(session, plan, mem).train();
+        AirModule(TurnContext.forPlan(session, mem, plan)).train();
       case 'land':
-        TrainingModule(session, plan, mem).run();
+        TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
     }
     out[module] = session.trained;
   }
@@ -249,7 +249,7 @@ void main() {
     final session = Recording(s, me);
     final mem = AiMemory();
     final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.easy.profile);
-    TrainingModule(session, plan, mem).run();
+    TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
     expect(session.trained, isNotEmpty);
     expect(session.trained, isNot(contains('warElephant@barracks')));
     expect(session.trained, isNot(contains('legionary@barracks')));
@@ -265,7 +265,7 @@ void main() {
       final session = Recording(s, me);
       final mem = AiMemory();
       final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
-      TrainingModule(session, plan, mem).run();
+      TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
       expect(session.trained.contains('partisan@barracks'), skill.crossesCovertly, reason: '$skill: ${session.trained}');
     }
   });

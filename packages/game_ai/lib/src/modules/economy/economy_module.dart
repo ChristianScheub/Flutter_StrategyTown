@@ -1,5 +1,5 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
@@ -9,12 +9,10 @@ import '../../perception/unit_places.dart';
 
 /// Farmers, lumberjacks and miners: build the economy's buildings (which
 /// uses the worker up) and otherwise harvest resources from the map.
-class EconomyModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class EconomyModule extends AiModule {
   final AiPlan plan;
 
-  EconomyModule(this.s, this.mem, this.plan);
+  EconomyModule(super.t) : plan = t.plan!;
 
   static const _workerTypes = {UnitType.farmer, UnitType.lumberjack, UnitType.miner};
 

@@ -20,9 +20,9 @@ void main() {
         final mem = AiMemory();
         final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
         final allowed = war && skill == ArsenalSkill.advanced;
-        MilitaryModule(session, mem, plan).strike(gun.id, enemy.position);
+        MilitaryModule(TurnContext.forPlan(session, mem, plan)).strike(gun.id, enemy.position);
         expect(session.state.units.firstWhere((u) => u.id == enemy.id).currentHealth < enemy.currentHealth, allowed);
-        TrainingModule(session, plan, mem).run();
+        TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
         if (!allowed) expect(session.trained, isNot(contains('gasArtillery@barracks')));
       });
     }

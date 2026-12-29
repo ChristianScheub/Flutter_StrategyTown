@@ -1,5 +1,5 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
@@ -10,12 +10,10 @@ import '../../perception/unit_places.dart';
 /// The AI at sea: fishing boats feed it from the water, and a few warships
 /// from the harbour bombard what stands near the coast (the military module
 /// moves and fires them like the land army).
-class FleetModule {
-  final PlayerSession s;
+base class FleetModule extends AiModule {
   final AiPlan plan;
-  final AiMemory mem;
 
-  FleetModule(this.s, this.plan, this.mem);
+  FleetModule(super.t) : plan = t.plan!;
 
   static const _foodFloor = 120;
 

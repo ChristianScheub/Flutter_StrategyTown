@@ -153,7 +153,7 @@ void main() {
 
     GameState turnOf(GameState s, String id) {
       final session = PlayerSession(s.copyWith(currentPlayerId: id), id);
-      DiplomacyModule(session, AiMemory(), medium).run();
+      DiplomacyModule(TurnContext(session, AiMemory(), medium)).run();
       return session.state;
     }
 

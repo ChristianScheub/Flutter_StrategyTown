@@ -240,14 +240,14 @@ void main(List<String> args) {
     final session = PlayerSession(st(), me);
     final plan = AiPlan.decide(AiView(session.state, me), assistMemory, assistProfile);
     assistPlans[me] = plan;
-    ResearchModule(session, assistMemory, plan).run();
-    DefenceModule(session, assistMemory, plan).run();
-    TrainingModule(session, plan, assistMemory).run();
-    ExpansionModule(session, assistMemory).run();
-    EconomyModule(session, assistMemory, plan).run();
-    UpgradeModule(session, plan).run();
+    ResearchModule(TurnContext.forPlan(session, assistMemory, plan)).run();
+    DefenceModule(TurnContext.forPlan(session, assistMemory, plan)).run();
+    TrainingModule(TurnContext.forPlan(session, assistMemory, plan)).run();
+    ExpansionModule(TurnContext(session, assistMemory, AiProfile.balanced)).run();
+    EconomyModule(TurnContext.forPlan(session, assistMemory, plan)).run();
+    UpgradeModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
     // Commanders build barracks, architects towers at the front.
-    FrontBuilder(session, plan, skip: assistMemory.homeBusy).run();
+    FrontBuilder(TurnContext.forPlan(session, AiMemory(), plan), skip: assistMemory.homeBusy).run();
     // The army follows the standing order.
     final v = AiView(session.state, me);
     final scan = MapScan(session.state);

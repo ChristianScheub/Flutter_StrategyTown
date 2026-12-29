@@ -95,7 +95,7 @@ void main() {
       expect(EventRules.plagueActive(s, 'c'), isTrue);
       final session = PlayerSession(s, 'c');
       final mem = AiMemory();
-      EventResponseModule(session, mem).run();
+      EventResponseModule(TurnContext(session, mem, AiProfile.balanced)).run();
       Position at(Unit u) => GameState.unitById(session.real.units, u.id)!.position;
       final city = pos(-12, 9);
       expect(at(weak).manhattanDistance(city), lessThan(weak.position.manhattanDistance(city)));
@@ -106,7 +106,7 @@ void main() {
       // Announced: they go already. Without a plague nobody moves.
       final warned = world(units: [weak]);
       final early = PlayerSession(warned.copyWith(turn: roundBefore(warned, EventKind.plague)), 'c');
-      EventResponseModule(early, AiMemory()).run();
+      EventResponseModule(TurnContext(early, AiMemory(), AiProfile.balanced)).run();
       expect(GameState.unitById(early.real.units, weak.id)!.position, isNot(weak.position));
       final quiet = world(units: [weak]);
       var calmTurn = 71;
@@ -114,7 +114,7 @@ void main() {
         calmTurn++;
       }
       final calm = PlayerSession(quiet.copyWith(turn: calmTurn), 'c');
-      EventResponseModule(calm, AiMemory()).run();
+      EventResponseModule(TurnContext(calm, AiMemory(), AiProfile.balanced)).run();
       expect(GameState.unitById(calm.real.units, weak.id)!.position, weak.position);
     });
   });
@@ -218,13 +218,13 @@ void main() {
       // In sight of the fighter it counts as seen as well: put it out of sight for this one.
       if (EventRules.visibleSites(unseen, 'c').isEmpty) {
         final session = PlayerSession(unseen, 'c');
-        EventResponseModule(session, AiMemory()).run();
+        EventResponseModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
         expect(GameState.unitById(session.real.units, fighter.id)!.position, fighter.position);
       }
       final seen = world(units: [fighter]).copyWith(events: GameEvents.none.copyWith(sites: [ruin(true)]));
       final session = PlayerSession(seen, 'c');
       final mem = AiMemory();
-      EventResponseModule(session, mem).run();
+      EventResponseModule(TurnContext(session, mem, AiProfile.balanced)).run();
       final now = GameState.unitById(session.real.units, fighter.id)?.position;
       // It went (or took the ruin on the way, which ends the site).
       expect(now == null || now.manhattanDistance(ruinAt) < fighter.position.manhattanDistance(ruinAt), isTrue);
@@ -269,7 +269,7 @@ void main() {
         final approach = PlayerSession(s.copyWith(units: [builder], research: {
           'c': PlayerResearch(completed: {'hydraulics', if (stride == 2) 'exoskeletons'}),
         }), 'c');
-        EventResponseModule(approach, AiMemory()).run();
+        EventResponseModule(TurnContext(approach, AiMemory(), AiProfile.balanced)).run();
         // With the double step the last tiles are own land, which goes twice as far again.
         expect(approach.real.units.single.position, away(stride == 1 ? 3 : 1));
       }
@@ -283,7 +283,7 @@ void main() {
       expect(shore, isNotNull);
       final architect = unit(UnitType.architect, shore!.x, shore.y);
       final session = PlayerSession(s.copyWith(units: [architect]), 'c');
-      EventResponseModule(session, AiMemory()).run();
+      EventResponseModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
       expect(session.real.buildings.any((b) => b.type == BuildingType.dam && b.position == site), isTrue);
       // Now they are dry: no second dam for them.
       expect(EventResponse.damSite(session.real, 'c'), isNot(site));

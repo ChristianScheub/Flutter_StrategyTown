@@ -1,5 +1,5 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart' show Posture;
@@ -14,12 +14,10 @@ import '../../perception/ai_view.dart';
 ///
 /// Two small hooks are read by [ResearchModule]: [wantsDataCentre] (the data centre is one more project of the architect that builds the
 /// research buildings) and [researchBonus] (a priority bonus in the choice of the next technology). Nothing here draws a random number.
-class CyberModule {
-  final PlayerSession s;
+base class CyberModule extends AiModule {
   final AiPlan plan;
-  final AiMemory mem;
 
-  CyberModule(this.s, this.plan, this.mem);
+  CyberModule(super.t) : plan = t.plan!;
 
   /// How long a hack that the AI was told about keeps its author an enemy: the length of the incident (`IncidentKind.cyberAttack`).
   static final int grudgeRounds = IncidentKind.cyberAttack.rounds;

@@ -16,7 +16,7 @@ void main() {
         Barracks(id: 'base', position: pos(1, 0), ownerID: me)]);
     List<String> upgraded(AiDifficulty level, {int reserve = 0}) {
       final s = PlayerSession(start, me);
-      UnitUpgradeModule(s, planOf(start, level), reserveIron: reserve).run();
+      UnitUpgradeModule(TurnContext.forPlan(s, AiMemory(), planOf(start, level)), reserveIron: reserve).run();
       return [for (final u in s.state.units) if (u.type == UnitType.dragoon) u.id];
     }
     expect(upgraded(AiDifficulty.medium), isEmpty);
@@ -35,7 +35,7 @@ void main() {
     final s = base.copyWith(buildings: [...base.buildings, Harbour(id: 'port', position: pos(1, 0), ownerID: me)]);
     expect(UnitUpgradeRules.canUpgrade(s, me, galley.id), isTrue);
     final session = PlayerSession(s, me);
-    UnitUpgradeModule(session, planOf(s, AiDifficulty.hardRules)).run();
+    UnitUpgradeModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.hardRules))).run();
     expect(session.state.units.single.type, UnitType.galley);
   });
 
@@ -50,7 +50,7 @@ void main() {
     final plan = planOf(s, AiDifficulty.hardRules);
     expect(plan.phase, AiPhase.defend);
     final session = PlayerSession(s, me);
-    UnitUpgradeModule(session, plan).run();
+    UnitUpgradeModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
     expect(session.state.units.first.type, UnitType.rider);
   });
 }

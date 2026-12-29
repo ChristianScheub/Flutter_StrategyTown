@@ -239,6 +239,10 @@ void main() {
     expect(news(sources), ['army/a -> safety/event_response']);
     expect(news({...sources, '$ai/orders/o.dart': "import '../modules/army/b.dart';"}),
         ['army/a -> safety/event_response', 'orders/o -> modules/army/b']);
+    // The base right in modules/ is taken up by every topic and takes up none itself.
+    final base = {...sources, '$ai/modules/ai_module.dart': '', '$ai/modules/army/b.dart': "import '../ai_module.dart';"};
+    expect(news(base), ['army/a -> safety/event_response']);
+    expect(news({...base, '$ai/modules/ai_module.dart': "import 'army/b.dart';"}), contains('ai_module -> army/b'));
     expect(run(aiTopicViolations, {}),
         contains(contains('aiTopicImports names army/military_module -> safety/event_response')));
   });

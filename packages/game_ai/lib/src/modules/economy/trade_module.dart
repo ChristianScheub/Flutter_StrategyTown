@@ -1,3 +1,4 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 import '../../perception/ai_view.dart';
 
@@ -6,11 +7,9 @@ import '../../perception/ai_view.dart';
 /// more), while iron limits the soldiers it can train and stone and wood the
 /// towers, walls and upgrades. At the market every two units of a resource buy
 /// one of another, so what lies idle is turned into what is short.
-class TradeModule {
-  final PlayerSession s;
-
+base class TradeModule extends AiModule {
   final Map<ResourceType, int> reserve;
-  TradeModule(this.s, {this.reserve = const {}});
+  TradeModule(super.t, {this.reserve = const {}});
 
   static const _traded = [ResourceType.food, ResourceType.wood, ResourceType.stone, ResourceType.iron];
 

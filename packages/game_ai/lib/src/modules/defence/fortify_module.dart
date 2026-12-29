@@ -1,5 +1,5 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../perception/ai_view.dart';
 import '../../actions/build_helper.dart';
@@ -24,12 +24,10 @@ import '../../perception/unit_places.dart';
 /// [RingPlanner.maxTiles] walls) is left to the towers of the defence.
 /// Own walls do not block own units. What is built is held back by
 /// [reserve], so the economy is not starved.
-class FortifyModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class FortifyModule extends AiModule {
   final AiPlan plan;
 
-  FortifyModule(this.s, this.mem, this.plan);
+  FortifyModule(super.t) : plan = t.plan!;
 
   static const reserve = {
     ResourceType.wood: 100,

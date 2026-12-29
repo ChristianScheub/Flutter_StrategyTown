@@ -1,6 +1,6 @@
+import '../ai_module.dart';
 import 'dart:math' show max, min;
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart';
@@ -14,12 +14,10 @@ import '../../analysis/farm_work.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
 /// the safest, least built-up city; soldiers from a barracks.
-class TrainingModule {
-  final PlayerSession s;
+base class TrainingModule extends AiModule {
   final AiPlan plan;
-  final AiMemory mem;
 
-  TrainingModule(this.s, this.plan, this.mem);
+  TrainingModule(super.t) : plan = t.plan!;
 
   static const _maxPerTurn = 4;
 

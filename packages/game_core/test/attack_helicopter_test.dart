@@ -138,7 +138,7 @@ void main() {
         armyTarget: 0, barracksTarget: 0, foodReserve: 0, savingForBarracks: false, targetOwner: null, avoidTowers: false, wantsResearch: true,
         profile: AiDifficulty.medium.profile, wantsExpansion: false, breachId: null,
       );
-      AirModule(session, open, AiMemory()).train();
+      AirModule(TurnContext.forPlan(session, AiMemory(), open)).train();
       expect(session.state.units.where((u) => u.ownerID == me && u.type == UnitType.attackHelicopter), hasLength(1));
     });
   });

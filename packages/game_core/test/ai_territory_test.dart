@@ -24,7 +24,7 @@ void main() {
         units: [architect]).copyWith(research: {me: const PlayerResearch(completed: {'watchtowers'})});
     final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.hardRules.profile);
     final session = PlayerSession(s, me);
-    FrontBuilder(session, plan).run();
+    FrontBuilder(TurnContext.forPlan(session, AiMemory(), plan)).run();
     final tower = session.state.buildings.singleWhere((b) => b.type == BuildingType.defensiveTower);
     expect(BuildRules.zoneError(s, me, tower.type, tower.position), isNull);
     expect(Territory.of(s).ownerAt(tower.position), isNull);
@@ -41,7 +41,7 @@ void main() {
     expect(BuildRules.citySiteError(s, me, pos(10, 0)), isNull);
     final memory = AiMemory()..settleTargets[settler.id] = pos(10, 0);
     final session = PlayerSession(s, me);
-    ExpansionModule(session, memory).run();
+    ExpansionModule(TurnContext(session, memory, AiProfile.balanced)).run();
     expect(memory.settleTargets[settler.id], isNull);
   });
 }

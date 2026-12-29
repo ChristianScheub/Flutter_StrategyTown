@@ -1,18 +1,15 @@
+import '../ai_module.dart';
 import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../perception/ai_view.dart';
 
 /// With fog of war a computer player that knows no enemy city sends one fast
 /// fighter out to look: to points ever farther around its first city, one
 /// direction after the other, until a city of another player comes into
 /// sight. Without fog of war it does nothing.
-class ExploreModule {
-  final PlayerSession s;
-  final AiMemory mem;
-
-  ExploreModule(this.s, this.mem);
+base class ExploreModule extends AiModule {
+  ExploreModule(super.t);
 
   /// The eight directions the scout tries in turn.
   static const _directions = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];

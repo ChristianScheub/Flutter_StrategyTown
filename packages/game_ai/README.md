@@ -93,17 +93,18 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 | `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `FarmWork` |
 | `memory/` | `AiMemory`, `AirIntel`, `FortMemory` |
 | `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser` |
-| `session/` | `CombatSession`, `PlayerAgent`, `AiTiming` |
+| `session/` | `TurnContext`, `CombatSession`, `PlayerAgent`, `AiTiming` |
 | `actions/` | `BuildHelper`, `UpgradeBatch` |
-| `modules/` | `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
+| `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
 | `orders/` | `ScriptedAgent` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |
 | `learning/` | `GameEnv`, episodes and features of the training |
 
 ## Recipes
 
-- **A new module:** a file in the folder of its topic under `modules/`, called from `RuleBasedAgent`. What it shares with
-  another topic lies further down.
+- **A new module:** a file in the folder of its topic under `modules/`, a `base class` that extends `AiModule` and
+  takes the `TurnContext` in its constructor (`session`, `memory`, the dials of the turn, the `plan`), called from
+  `RuleBasedAgent`. What it shares with another topic lies further down.
 - **A new level or style:** the name in the engine (`models/ai/`), the dials in `dials/`; then
   [docs/ai](../../docs/ai/README.md), which says how strength is measured.
 - **A new question of a screen:** answer it in `AiInsight`, then ask `services/computer_players.dart` of the app.

@@ -179,7 +179,7 @@ Map<String, ({int? first, int? second})> referencePayments() {
     for (var elapsed = 0; elapsed <= 150; elapsed++) {
       final session = PlayerSession(state, id)..allowsPurchase = (order, _) => order is StartResearch;
       final plan = AiPlan.decide(AiView(state, id), memory, AiDifficulty.hardRules.profile);
-      ResearchModule(session, memory, plan).run();
+      ResearchModule(TurnContext.forPlan(session, memory, plan)).run();
       state = session.real;
       final active = state.researchOf(id).active.values.map((r) => r.techId);
       if (active.contains('agi_1')) first ??= elapsed;

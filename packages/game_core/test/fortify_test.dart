@@ -54,7 +54,7 @@ GameState round(GameState s, AiMemory mem) {
   mem.homeBusy.clear();
   final session = PlayerSession(s, me);
   final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
-  FortifyModule(session, mem, plan).run();
+  FortifyModule(TurnContext.forPlan(session, mem, plan)).run();
   return session.state;
 }
 

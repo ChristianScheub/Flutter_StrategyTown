@@ -307,7 +307,7 @@ void main() {
 
     GameState play(GameState s, {String me = 'a', AiMemory? mem}) {
       final session = PlayerSession(s, me);
-      DiplomacyModule(session, mem ?? AiMemory(), medium).run();
+      DiplomacyModule(TurnContext(session, mem ?? AiMemory(), medium)).run();
       return session.state;
     }
 

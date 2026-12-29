@@ -1,8 +1,8 @@
+import '../ai_module.dart';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
 import '../../dials/ai_levels.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart' show Posture;
@@ -20,12 +20,10 @@ import '../../perception/land/land_field.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
-class MilitaryModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class MilitaryModule extends AiModule {
   final AiPlan plan;
 
-  MilitaryModule(this.s, this.mem, this.plan);
+  MilitaryModule(super.t) : plan = t.plan!;
 
   /// Whether the army is worth sending against a tower, worked out once per
   /// tower and turn (the army moves and strikes while it is asked).
@@ -55,7 +53,7 @@ class MilitaryModule {
     _gathered.clear();
     _stack.clear();
     _lookoutsStrike();
-    FrontBuilder(s, plan, skip: mem.homeBusy).run();
+    FrontBuilder(t, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
     final ids = [

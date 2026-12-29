@@ -969,14 +969,14 @@ void main() {
       final c = unit(UnitType.soldierTroop, e.x, e.y, owner: 'c');
       s = s.copyWith(units: [c]);
       final session = PlayerSession(s, 'c');
-      HazardModule(session).run();
+      HazardModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
       final moved = GameState.unitById(session.real.units, c.id)!;
       expect(moved.position, isNot(pos(e.x, e.y)));
       expect(TerrainEvents.hazardAt(session.real, moved.position), isFalse);
       // A unit that is safe stays.
       final calm = unit(UnitType.soldierTroop, e.x + 5, e.y, owner: 'c');
       final s2 = PlayerSession(s.copyWith(units: [calm]), 'c');
-      HazardModule(s2).run();
+      HazardModule(TurnContext(s2, AiMemory(), AiProfile.balanced)).run();
       expect(GameState.unitById(s2.real.units, calm.id)!.position, calm.position);
     });
   });

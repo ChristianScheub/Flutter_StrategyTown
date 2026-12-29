@@ -1,5 +1,5 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart';
@@ -10,12 +10,10 @@ import '../../actions/build_helper.dart';
 /// the cities that are most exposed to a rival get more. An architect that the
 /// research side does not need builds them, on the side of the city that faces
 /// the enemy.
-class DefenceModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class DefenceModule extends AiModule {
   final AiPlan plan;
 
-  DefenceModule(this.s, this.mem, this.plan);
+  DefenceModule(super.t) : plan = t.plan!;
 
   static const _keep = {
     ResourceType.wood: 150,

@@ -55,8 +55,8 @@ GameState round(GameState s, AiMemory mem) {
   mem.drafted.clear();
   final session = PlayerSession(s, me);
   final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
-  HuntModule(session, plan, mem).run();
-  ExpansionModule(session, mem).run();
+  HuntModule(TurnContext.forPlan(session, mem, plan)).run();
+  ExpansionModule(TurnContext(session, mem, AiProfile.balanced)).run();
   return session.state;
 }
 

@@ -168,7 +168,7 @@ void main() {
     final s = world(units: [archer, fresh, hurt]);
     final session = PlayerSession(s, me);
     // (Without the garrison, which would post the archer on the city.)
-    without('garrison', () => MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run());
+    without('garrison', () => MilitaryModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced))).run());
     expect(session.state.units.any((u) => u.id == hurt.id), isFalse);
     expect(session.state.units.firstWhere((u) => u.id == fresh.id).currentHealth, fresh.currentHealth);
   });
@@ -181,7 +181,7 @@ void main() {
     final plan = planOf(s, AiDifficulty.mediumEnhanced);
     expect(plan.phase, AiPhase.attack);
     final session = PlayerSession(s, me);
-    MilitaryModule(session, AiMemory(), plan).run();
+    MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
     int homeward(GameState st) => st.units
         .where((u) => u.ownerID == me && army.any((a) => a.id == u.id))
         .where((u) =>
@@ -190,7 +190,7 @@ void main() {
         .length;
     // Without the split the army marches on and leaves the raiders be; with it a few go home.
     final old = PlayerSession(s, me);
-    without('allocate', () => MilitaryModule(old, AiMemory(), plan).run());
+    without('allocate', () => MilitaryModule(TurnContext.forPlan(old, AiMemory(), plan)).run());
     expect(homeward(session.state), greaterThan(homeward(old.state)));
     expect(homeward(session.state), greaterThan(0));
     expect(homeward(session.state), lessThan(army.length ~/ 2));
@@ -207,7 +207,7 @@ void main() {
       AiExperiment.off.add('guardNear');
       final session = PlayerSession(s, me);
       try {
-        MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
+        MilitaryModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced))).run();
       } finally {
         AiExperiment.off.remove('guardNear');
       }
@@ -217,7 +217,7 @@ void main() {
           .length;
       expect(nearLibrary(session.state), MilitaryModule.libraryGuards);
       final old = PlayerSession(s, me);
-      without('library', () => MilitaryModule(old, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run());
+      without('library', () => MilitaryModule(TurnContext.forPlan(old, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced))).run());
       expect(nearLibrary(old.state), lessThan(MilitaryModule.libraryGuards));
     });
 
@@ -232,7 +232,7 @@ void main() {
       int guardsWith(List<Unit> enemies) {
         final s = world(buildings: [library], units: [...army, ...enemies]);
         final session = PlayerSession(s, me);
-        MilitaryModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
+        MilitaryModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced))).run();
         return nearLibrary(session.state);
       }
 
@@ -249,10 +249,10 @@ void main() {
           .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(pos(-3, -3)) <= 2)
           .length;
       final session = PlayerSession(s, me);
-      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
+      DefenceModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced))).run();
       expect(towersAtLibrary(session.state), 1);
       final old = PlayerSession(s, me);
-      DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+      DefenceModule(TurnContext.forPlan(old, AiMemory(), planOf(s, AiDifficulty.medium))).run();
       expect(towersAtLibrary(old.state), 0);
     });
 
@@ -266,7 +266,7 @@ void main() {
         units: [unit(UnitType.architect, -3, -2)],
       );
       final session = PlayerSession(s, me);
-      DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
+      DefenceModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced))).run();
       expect(session.state.buildings.where((b) => b.type == BuildingType.wall && b.position == pos(-3, -2)), hasLength(1));
     });
 
@@ -286,11 +286,11 @@ void main() {
       int level(GameState st) => st.buildings.firstWhere((b) => b.id == tower.id).level;
       int wallLevel(GameState st) => st.buildings.firstWhere((b) => b.type == BuildingType.wall).level;
       final session = PlayerSession(s, me);
-      UpgradeModule(session, planOf(s, AiDifficulty.mediumEnhanced)).run();
+      UpgradeModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced))).run();
       expect(level(session.state), greaterThan(9));
       expect(wallLevel(session.state), greaterThan(1));
       final old = PlayerSession(s, me);
-      UpgradeModule(old, planOf(s, AiDifficulty.medium)).run();
+      UpgradeModule(TurnContext.forPlan(old, AiMemory(), planOf(s, AiDifficulty.medium))).run();
       expect(level(old.state), 9);
       expect(wallLevel(old.state), 1);
     });
@@ -332,7 +332,7 @@ void main() {
     bool declares(GameState s, AiDifficulty level) {
       final mem = AiMemory()..lastWarTurn = 195;
       final session = PlayerSession(s, me);
-      DiplomacyModule(session, mem, level.profile).run();
+      DiplomacyModule(TurnContext(session, mem, level.profile)).run();
       return DiplomacyRules.atWar(session.state, me, foe);
     }
 
@@ -351,7 +351,7 @@ void main() {
         diplomacy: base.diplomacy.withRelation(me, foe, const Relation(DiplomaticStatus.war, since: 100)));
     bool offersPeace(AiDifficulty level) {
       final session = PlayerSession(s, me);
-      DiplomacyModule(session, AiMemory(), level.profile).run();
+      DiplomacyModule(TurnContext(session, AiMemory(), level.profile)).run();
       return session.state.diplomacy.proposals.any((p) => p.from == me && p.kind == ProposalKind.peace);
     }
 
@@ -374,9 +374,9 @@ void main() {
         diplomacy: atWar.diplomacy.copyWith(proposals: [const Proposal(foe, me, ProposalKind.peace, 199)]));
     (bool, bool) peace(AiDifficulty level) {
       final offer = PlayerSession(atWar, me);
-      DiplomacyModule(offer, AiMemory(), level.profile).run();
+      DiplomacyModule(TurnContext(offer, AiMemory(), level.profile)).run();
       final answer = PlayerSession(asked, me);
-      DiplomacyModule(answer, AiMemory(), level.profile).run();
+      DiplomacyModule(TurnContext(answer, AiMemory(), level.profile)).run();
       return (
         offer.state.diplomacy.proposals.any((p) => p.from == me && p.kind == ProposalKind.peace),
         answer.state.diplomacy.status(me, foe) == DiplomaticStatus.peace,
@@ -401,7 +401,7 @@ void main() {
             .copyWith(proposals: [const Proposal(foe, me, ProposalKind.peace, 199)]));
     bool accepts(AiDifficulty level) {
       final answer = PlayerSession(asked, me);
-      DiplomacyModule(answer, AiMemory(), level.profile).run();
+      DiplomacyModule(TurnContext(answer, AiMemory(), level.profile)).run();
       return answer.state.diplomacy.status(me, foe) == DiplomaticStatus.peace;
     }
 
@@ -458,7 +458,7 @@ void main() {
       bool declares(AiDifficulty level) {
         final session = PlayerSession(s, me);
         // A war ended recently: no war out of boredom.
-        DiplomacyModule(session, AiMemory()..lastWarTurn = 110, level.profile).run();
+        DiplomacyModule(TurnContext(session, AiMemory()..lastWarTurn = 110, level.profile)).run();
         return DiplomacyRules.atWar(session.state, me, foe);
       }
 
@@ -472,7 +472,7 @@ void main() {
           diplomacy: s.diplomacy.copyWith(proposals: [const Proposal(foe, me, ProposalKind.pact, 119)]));
       bool accepts(AiDifficulty level) {
         final session = PlayerSession(offered, me);
-        DiplomacyModule(session, AiMemory(), level.profile).run();
+        DiplomacyModule(TurnContext(session, AiMemory(), level.profile)).run();
         return session.state.diplomacy.status(me, foe) == DiplomaticStatus.pact;
       }
 
@@ -515,7 +515,7 @@ void main() {
           level.profile);
       expect(plan.phase, AiPhase.defend);
       final session = PlayerSession(s, me);
-      MilitaryModule(session, AiMemory(), plan).run();
+      MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       return session.state.units
           .where((u) => army.any((a) => a.id == u.id))
           .where((u) => u.position.manhattanDistance(pos(-14, 3)) <
@@ -552,7 +552,7 @@ void main() {
           level.profile);
       expect(plan.phase, AiPhase.defend);
       final session = PlayerSession(s, me);
-      MilitaryModule(session, AiMemory(), plan).run();
+      MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       return session.state.units.firstWhere((u) => u.id == defender.id).position;
     }
 
@@ -609,7 +609,7 @@ void main() {
       final plan = planOf(s, level);
       expect(plan.phase, AiPhase.defend);
       final session = PlayerSession(s, me);
-      TrainingModule(session, plan, AiMemory()).run();
+      TrainingModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       return session.state.units.where((u) => u.ownerID == me && u.type == UnitType.settler).length;
     }
 
@@ -666,7 +666,7 @@ void main() {
       final s = world(buildings: [t], units: [soldier]);
       final session = PlayerSession(s, me);
       final plan = planOf(s, level);
-      MilitaryModule(session, AiMemory(), plan).run();
+      MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       return session.state.buildings.firstWhere((b) => b.id == t.id);
     }
 
@@ -699,7 +699,7 @@ void main() {
     final s = world(buildings: [tower], units: units);
     final session = PlayerSession(s, me);
     final plan = planOf(s, AiDifficulty.mediumEnhanced);
-    MilitaryModule(session, AiMemory(), plan).run();
+    MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
     final after = session.state.buildings.where((b) => b.id == tower.id).firstOrNull;
     // The cannons wore it down (gone, or the soldier took it, or at least hurt it).
     expect(after == null || after.ownerID == me || after.currentHealth < tower.currentHealth, isTrue);
@@ -742,7 +742,7 @@ void main() {
     for (var round = 1; round <= 25; round++) {
       final session = PlayerSession(s, me);
       final plan = planOf(s, AiDifficulty.mediumEnhanced);
-      MilitaryModule(session, AiMemory(), plan).run();
+      MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       s = session.state;
       // The foe's turn: its towers fire, it repairs a tenth, my units get their actions back.
       for (final t in s.buildings.where((b) => b.ownerID == foe && b.type == BuildingType.defensiveTower).toList()) {
@@ -780,7 +780,7 @@ void main() {
     for (var round = 1; round <= 25 && taken < 0; round++) {
       final session = PlayerSession(s, me);
       final plan = planOf(s, AiDifficulty.mediumEnhanced);
-      MilitaryModule(session, AiMemory(), plan).run();
+      MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       s = session.state;
       // The foe repairs a tenth a round; my units get their actions back.
       s = s.copyWith(buildings: [
@@ -806,7 +806,7 @@ void main() {
     int onTower(bool on) {
       final session = PlayerSession(s, me);
       final plan = planOf(s, AiDifficulty.mediumEnhanced);
-      void run() => MilitaryModule(session, AiMemory(), plan).run();
+      void run() => MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       on ? run() : without('towerGarrison', run);
       return session.state.units.where((u) => u.ownerID == me && u.position == mine.position).length;
     }
@@ -830,7 +830,7 @@ void main() {
       final plan = planOf(s, level);
       expect(plan.phase, AiPhase.attack);
       final session = PlayerSession(s, me);
-      MilitaryModule(session, AiMemory(), plan).run();
+      MilitaryModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
       return session.state.units
           .where((u) => front.any((f) => f.id == u.id) && u.position.manhattanDistance(tower.position) <= 5)
           .length;
@@ -846,7 +846,7 @@ void main() {
     final s = world(units: [raider, mine]);
     (Position?, String) after(AiDifficulty level) {
       final session = PlayerSession(s, me);
-      MilitaryModule(session, AiMemory(), planOf(s, level)).run();
+      MilitaryModule(TurnContext.forPlan(session, AiMemory(), planOf(s, level))).run();
       final onCity = session.state.units.where((u) => u.position == pos(0, 0)).firstOrNull;
       // The raider walks up and strikes the city.
       final enemy = PlayerSession(session.state.copyWith(currentPlayerId: foe), foe);
@@ -912,7 +912,7 @@ void main() {
       final plan = AiPlan.decide(AiView(s, me), mem, level.profile);
       expect(plan.phase, AiPhase.attack);
       final session = PlayerSession(s, me);
-      final siege = SiegeModule(session, mem, plan)..claim();
+      final siege = SiegeModule(TurnContext.forPlan(session, mem, plan))..claim();
       siege.run();
       walkedTo = GameState.unitById(session.state.units, architect.id)?.position;
       return session.state.buildings
@@ -946,7 +946,7 @@ void main() {
     int crew(AiDifficulty level) {
       final mem = AiMemory()..lastPhase = AiPhase.attack.name;
       final plan = AiPlan.decide(AiView(s, me), mem, level.profile);
-      SiegeModule(PlayerSession(s, me), mem, plan).claim();
+      SiegeModule(TurnContext.forPlan(PlayerSession(s, me), mem, plan)).claim();
       return mem.siegeArchitects.length;
     }
 
@@ -971,10 +971,10 @@ void main() {
         .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(farm.position) <= 3)
         .length;
     final session = PlayerSession(s, me);
-    DefenceModule(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced)).run();
+    DefenceModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.mediumEnhanced))).run();
     expect(towersByFarm(session.state), 1);
     final old = PlayerSession(s, me);
-    DefenceModule(old, AiMemory(), planOf(s, AiDifficulty.medium)).run();
+    DefenceModule(TurnContext.forPlan(old, AiMemory(), planOf(s, AiDifficulty.medium))).run();
     expect(towersByFarm(old.state), 0);
   });
 
@@ -1001,7 +1001,7 @@ void main() {
       final market = Building.create(BuildingType.market, pos(2, -3), ownerID: me);
       final s = rich(food: 100000, iron: 10, extra: [market]);
       final session = PlayerSession(s, me);
-      TradeModule(session).run();
+      TradeModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
       final res = session.state.getPlayerResources(me);
       expect(res.getAmount(ResourceType.iron), greaterThan(10000));
       // Enough food stays for a good while of upkeep and training.
@@ -1012,7 +1012,7 @@ void main() {
       final market = Building.create(BuildingType.market, pos(2, -3), ownerID: me);
       final s = rich(food: 1500, iron: 10, extra: [market]);
       final session = PlayerSession(s, me);
-      TradeModule(session).run();
+      TradeModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
       final res = session.state.getPlayerResources(me);
       expect(res.getAmount(ResourceType.food), greaterThan(1500));
       expect(res.getAmount(ResourceType.iron), greaterThan(10));
@@ -1028,7 +1028,7 @@ void main() {
         final session = PlayerSession(s, me);
         final mem = AiMemory();
         for (var round = 0; round < 6; round++) {
-          ResearchModule(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile)).run();
+          ResearchModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile))).run();
           mem.homeBusy.clear();
           session.state = session.state.copyWith(units: session.state.units.map((u) => u.resetActions()).toList());
         }
@@ -1058,7 +1058,7 @@ void main() {
     final s = rich(world(buildings: [...old, fresh]));
     int level(AiDifficulty d) {
       final session = PlayerSession(s, me);
-      UpgradeModule(session, planOf(s, d)).run();
+      UpgradeModule(TurnContext.forPlan(session, AiMemory(), planOf(s, d))).run();
       return session.state.buildings.firstWhere((b) => b.id == fresh.id).level;
     }
 
@@ -1077,7 +1077,7 @@ void main() {
     ));
     int towersNow(AiDifficulty d) {
       final session = PlayerSession(s, me);
-      DefenceModule(session, AiMemory(), planOf(s, d)).run();
+      DefenceModule(TurnContext.forPlan(session, AiMemory(), planOf(s, d))).run();
       return session.state.buildings
           .where((b) => b.ownerID == me && b.type == BuildingType.defensiveTower && b.position.manhattanDistance(pos(0, 0)) <= 4)
           .length;
@@ -1095,7 +1095,7 @@ void main() {
     final s = world(buildings: [field, tower], units: [bomber, soldier]);
     (int, int) hit(AiDifficulty d) {
       final session = PlayerSession(s, me);
-      AirModule(session, planOf(s, d), AiMemory()).flyUnit(bomber.id);
+      AirModule(TurnContext.forPlan(session, AiMemory(), planOf(s, d))).flyUnit(bomber.id);
       final t = session.state.buildings.firstWhere((b) => b.id == tower.id);
       final u = session.state.units.firstWhere((x) => x.id == soldier.id);
       return (tower.currentHealth - t.currentHealth, soldier.currentHealth - u.currentHealth);
@@ -1128,9 +1128,9 @@ void main() {
         diplomacy: atWar.diplomacy.copyWith(proposals: [const Proposal(foe, me, ProposalKind.peace, 199)]));
     (bool, bool) peace(AiDifficulty level) {
       final offer = PlayerSession(atWar, me);
-      DiplomacyModule(offer, AiMemory(), level.profile).run();
+      DiplomacyModule(TurnContext(offer, AiMemory(), level.profile)).run();
       final answer = PlayerSession(asked, me);
-      DiplomacyModule(answer, AiMemory(), level.profile).run();
+      DiplomacyModule(TurnContext(answer, AiMemory(), level.profile)).run();
       return (
         offer.state.diplomacy.proposals.any((p) => p.from == me && p.kind == ProposalKind.peace),
         answer.state.diplomacy.status(me, foe) == DiplomaticStatus.peace,

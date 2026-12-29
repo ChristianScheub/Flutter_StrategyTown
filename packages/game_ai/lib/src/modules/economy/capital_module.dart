@@ -1,13 +1,14 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 
 /// What a computer player does about its captured capital (see
 /// [CapitalRules]): it names another city its capital as soon as it can pay
 /// (until then it keeps [CapitalRules.reserve] back). Taking the old one back
 /// is the business of the plan and the diplomacy.
-class CapitalModule {
+base class CapitalModule extends AiModule {
   final PlayerSession session;
 
-  CapitalModule(this.session);
+  CapitalModule(super.t) : session = t.session;
 
   /// Names a new capital, if one is wanted and can be paid for.
   void run() {

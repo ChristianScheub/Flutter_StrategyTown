@@ -1,5 +1,5 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart';
@@ -13,12 +13,10 @@ import '../../actions/build_helper.dart';
 /// The research side of the AI: an architect builds the library, universities
 /// and the bonus buildings in a safe city, and idle universities get a
 /// technology from a fixed priority list. Only runs for levels that research.
-class ResearchModule {
-  final PlayerSession s;
-  final AiMemory mem;
+base class ResearchModule extends AiModule {
   final AiPlan plan;
 
-  ResearchModule(this.s, this.mem, this.plan);
+  ResearchModule(super.t) : plan = t.plan!;
 
   /// What the AI wants to learn, roughly in this order: the economy first,
   /// then arms and defence, then the later ages. From the sea it takes fishing

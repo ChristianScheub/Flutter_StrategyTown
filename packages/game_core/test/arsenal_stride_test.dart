@@ -152,8 +152,7 @@ void main() {
             me);
         final session = PlayerSession(state, me);
         final memory = AiMemory();
-        MilitaryModule(session, memory,
-                home.planOf(state, AiDifficulty.hardRules, memory))
+        MilitaryModule(TurnContext.forPlan(session, memory, home.planOf(state, AiDifficulty.hardRules, memory)))
             .run();
         // Over own land the guard gets farther: all the way to the city.
         expect(GameState.unitById(session.real.units, guard.id)!.position,
@@ -181,8 +180,7 @@ void main() {
           me);
       final session = PlayerSession(state, me);
       final memory = AiMemory();
-      ResearchModule(session, memory,
-              home.planOf(state, AiDifficulty.hardRules, memory))
+      ResearchModule(TurnContext.forPlan(session, memory, home.planOf(state, AiDifficulty.hardRules, memory)))
           .run();
       expect(memory.homeProject[worker.id], BuildingType.library);
       expect(
@@ -205,7 +203,7 @@ void main() {
           EventRules.forceStart(start.copyWith(map: clear), EventKind.plague),
           'c');
       final session = PlayerSession(state, 'c');
-      EventResponseModule(session, AiMemory()).run();
+      EventResponseModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
       expect(session.real.units.single.position, pos(-7 - 2 * stride, 9));
 
       final target = events.unit(UnitType.soldierTroop, -11, 9, owner: 'h');
@@ -243,9 +241,9 @@ void main() {
       for (final event in [true, false]) {
         final session = PlayerSession(state, 'c');
         if (event) {
-          EventResponseModule(session, AiMemory()).run();
+          EventResponseModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
         } else {
-          RuinModule(session, AiMemory()).run();
+          RuinModule(TurnContext(session, AiMemory(), AiProfile.balanced)).run();
         }
         expect(session.real.units.single.position,
             // The first tiles are own land.

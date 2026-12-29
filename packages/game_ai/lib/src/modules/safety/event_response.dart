@@ -1,5 +1,5 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
@@ -218,11 +218,8 @@ class EventResponse {
 /// The moves of [EventResponse] that need units: in a plague the wounded go
 /// home to heal, and a fighter walks to a ruin that has been seen. Runs
 /// before the army, which then leaves them alone.
-class EventResponseModule {
-  final PlayerSession s;
-  final AiMemory mem;
-
-  EventResponseModule(this.s, this.mem);
+base class EventResponseModule extends AiModule {
+  EventResponseModule(super.t);
 
   String get me => s.playerId;
 

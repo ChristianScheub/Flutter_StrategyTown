@@ -49,7 +49,7 @@ AiPlan planOf(GameState s) => AiPlan.decide(AiView(s, me), AiMemory(), AiDifficu
 /// One run of the hunt; the state after it.
 GameState hunt(GameState s, AiMemory mem) {
   final session = PlayerSession(s, me);
-  HuntModule(session, planOf(s), mem).run();
+  HuntModule(TurnContext.forPlan(session, mem, planOf(s))).run();
   return session.state;
 }
 
@@ -123,7 +123,7 @@ void main() {
     Set<String> asked(AiDifficulty level) {
       final mem = AiMemory();
       final session = PlayerSession(s, me);
-      HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), level.profile), mem).run();
+      HuntModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(s, me), AiMemory(), level.profile))).run();
       return mem.urgentTechs;
     }
 
@@ -154,7 +154,7 @@ void main() {
       if (!together) AiExperiment.offFor['seaScout'] = {me};
       final mem = AiMemory();
       final session = PlayerSession(s, me);
-      HuntModule(session, planOf(s), mem).run();
+      HuntModule(TurnContext.forPlan(session, mem, planOf(s))).run();
       AiExperiment.offFor.clear();
       return mem;
     }
@@ -168,7 +168,7 @@ void main() {
     AiMemory medium() {
       final mem = AiMemory();
       final session = PlayerSession(s, me);
-      HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.medium.profile), mem).run();
+      HuntModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.medium.profile))).run();
       return mem;
     }
 
@@ -197,7 +197,7 @@ void main() {
         Building.create(BuildingType.cityCenter, pos(40, 0), ownerID: rival),
       ]);
       final mem = AiMemory();
-      HuntModule(PlayerSession(s, me), planOf(s), mem).run();
+      HuntModule(TurnContext.forPlan(PlayerSession(s, me), mem, planOf(s))).run();
       return mem;
     }
 

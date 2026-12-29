@@ -53,7 +53,7 @@ AiPlan attack(PlayerSession session) {
 PlayerSession moved(GameState state) {
   GameRng.seed(1);
   final session = PlayerSession(state, me);
-  CarrierModule(session, attack(session)).run();
+  CarrierModule(TurnContext.forPlan(session, AiMemory(), attack(session))).run();
   return session;
 }
 
@@ -98,7 +98,7 @@ void main() {
     final carrier = unit(UnitType.carrier, 20, 0);
     final state = world([bomber, carrier], buildings: [Building.create(BuildingType.airfield, pos(2, -1), ownerID: me)]);
     final session = PlayerSession(state, me);
-    AirModule(session, attack(session), AiMemory()).flyUnit(bomber.id);
+    AirModule(TurnContext.forPlan(session, AiMemory(), attack(session))).flyUnit(bomber.id);
     expect(GameState.unitById(session.real.units, bomber.id)!.position, pos(20, 0));
   });
 

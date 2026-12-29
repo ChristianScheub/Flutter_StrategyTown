@@ -1,13 +1,12 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 
 /// Random events: units that stand in the ring of a meteorite (announced two
 /// rounds ahead) or on land the flood stands on or reaches next round go to
 /// the nearest place that is safe. Nothing more: the army planning keeps out
 /// of such places through [AiView.inDanger].
-class HazardModule {
-  final PlayerSession s;
-
-  HazardModule(this.s);
+base class HazardModule extends AiModule {
+  HazardModule(super.t);
 
   String get me => s.playerId;
 

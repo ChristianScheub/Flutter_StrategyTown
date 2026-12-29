@@ -1,8 +1,8 @@
+import '../ai_module.dart';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
-import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
@@ -31,12 +31,10 @@ import '../../perception/unit_places.dart';
 ///  * when my own land is full and settlers wait, takes them (with a small
 ///    escort) to free land behind water the same way: over a bridge of dams,
 ///    or in a boat from a harbour (see SettleWater).
-class HuntModule {
-  final PlayerSession s;
+base class HuntModule extends AiModule {
   final AiPlan plan;
-  final AiMemory mem;
 
-  HuntModule(this.s, this.plan, this.mem);
+  HuntModule(super.t) : plan = t.plan!;
 
   static const name = 'overseas';
 
@@ -88,7 +86,7 @@ class HuntModule {
 
   String get me => s.playerId;
 
-  late final SettleWater _settlers = SettleWater(s, mem, key: _key, room: _room);
+  late final SettleWater _settlers = SettleWater(t, key: _key, room: _room);
 
   void run() {
     if (!AiExperiment.on(name)) return;
@@ -1269,7 +1267,7 @@ class HuntModule {
   /// Soldiers on the rival's land (off mine) fight their way to [goal].
   void _strike(AiView v, Position goal) {
     final land = mem.huntLand;
-    final military = MilitaryModule(s, mem, plan);
+    final military = MilitaryModule(t);
     for (final u in v.army) {
       if (u.isNaval || u.isAir || s.state.isEmbarked(u.id)) continue;
       if (land.contains(_key(u.position.x, u.position.y))) continue;

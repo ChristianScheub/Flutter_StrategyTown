@@ -1,3 +1,4 @@
+import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
 import '../../memory/ai_memory.dart';
 import '../../planning/ai_plan.dart';
@@ -15,12 +16,10 @@ import '../../perception/unit_places.dart';
 /// a stealth unit as any ordinary unit, so Very easy, Easy and Medium never create an incident by themselves.
 ///
 /// [note] keeps `AiMemory.stealthSeen`, which the fleet (a destroyer) and the research (`sonar`) read from `basic`. Nothing here draws a random number.
-class CovertModule {
-  final PlayerSession s;
+base class CovertModule extends AiModule {
   final AiPlan plan;
-  final AiMemory mem;
 
-  CovertModule(this.s, this.plan, this.mem);
+  CovertModule(super.t) : plan = t.plan!;
 
   /// How long a stealth unit that was seen keeps the wish for detectors, in rounds.
   static const int memoryRounds = 60;

@@ -35,7 +35,7 @@ void main() {
     s = s.updatePlayerResources(me, stock);
     final session = PlayerSession(s, me);
     final plan = AiPlan.decide(AiView(s, me), AiMemory(), difficulty.profile);
-    EconomyModule(session, AiMemory(), plan).run();
+    EconomyModule(TurnContext.forPlan(session, AiMemory(), plan)).run();
     return session.real.getPlayerResources(me).getAmount(resource) - s.getPlayerResources(me).getAmount(resource);
   }
 
@@ -88,7 +88,7 @@ void main() {
     final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.hardRules.profile);
     expect(plan.farmsTarget * 2, greaterThan(4), reason: 'another farm is allowed');
     final mem = AiMemory();
-    EconomyModule(session, mem, plan).run();
+    EconomyModule(TurnContext.forPlan(session, mem, plan)).run();
     final built = session.real.buildings.where((b) => b.type == BuildingType.farm).length > 4;
     expect(built || mem.buildSites.isNotEmpty, isTrue, reason: 'it builds or walks to a site');
     expect(session.accepted['harvest'], isNull);
