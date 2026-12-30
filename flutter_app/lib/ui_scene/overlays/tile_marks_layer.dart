@@ -6,11 +6,11 @@ import 'package:flutter_scene/scene.dart';
 import '../../ui3d/camera/iso_camera.dart' show TileRect;
 import '../../ui3d/theme/ui3d_theme.dart';
 import '../scene_layer.dart';
-import '../terrain/terrain_height.dart';
+import 'overlay_mesh.dart';
 import 'tile_marks_plan.dart';
 
-/// Flat coloured marks on the ground of single tiles: where the selected unit
-/// can move (green), what can be attacked (red), the selected tile (yellow ring)
+/// Flat coloured marks on the ground (over water: on its surface) of single tiles: where the selected unit
+/// can move (green, with a rim), what can be attacked (red), the selected tile (yellow ring)
 /// and the outline of the plan frame (pale). One mesh and one translucent
 /// material per kind; a mesh is rebuilt only when the marks in view change (see
 /// [TileMarkSnapshot]). The meshes follow [TerrainHeight].
@@ -36,7 +36,7 @@ class TileMarksLayer implements SceneLayer, AnimatedLayer {
         ..alphaMode = AlphaMode.blend
         ..doubleSided = true
         ..depthLayer = 1
-        ..renderOrder = -1
+        ..renderOrder = style.renderOrder
         ..setBaseColor(Rgba.fromArgb32(style.color.withValues(alpha: style.alpha).toARGB32()));
       final node = Node(name: 'tile marks ${kind.name}')..visible = false
         ..shadowCastingMode = ShadowCastingMode.off;
@@ -63,7 +63,7 @@ class TileMarksLayer implements SceneLayer, AnimatedLayer {
     );
     if (snapshot != _shown) {
       _shown = snapshot;
-      _rebuild(snapshot, (x, z) => TerrainHeight.at(tiles, x, z));
+      _rebuild(snapshot, groundHeightFn(tiles));
     }
     _pulse(frame.motionTime);
   }
@@ -125,6 +125,8 @@ class TileMarksLayer implements SceneLayer, AnimatedLayer {
     switch (kind) {
       case TileMarkKind.move:
         return const _Style(Ui3dTheme.moveTarget, alpha: 0.34, pulse: 0.25);
+      case TileMarkKind.moveEdge:
+        return const _Style(Ui3dTheme.moveTarget, alpha: 0.85, pulse: 0, renderOrder: 0.81);
       case TileMarkKind.attack:
         return const _Style(Ui3dTheme.attack, alpha: 0.4, pulse: 0.25);
       case TileMarkKind.selection:
@@ -142,7 +144,10 @@ class _Style {
   /// How far the pulse takes the alpha down (0 for none).
   final double pulse;
 
-  const _Style(this.color, {required this.alpha, required this.pulse});
+  /// Where it is drawn: over the water plane (0), under the other overlays; the rim over its fill.
+  final double renderOrder;
+
+  const _Style(this.color, {required this.alpha, required this.pulse, this.renderOrder = 0.8});
 }
 
 class _Overlay {

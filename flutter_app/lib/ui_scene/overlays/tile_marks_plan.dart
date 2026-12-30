@@ -11,6 +11,9 @@ enum TileMarkKind {
   /// Tiles a selected unit can move to (green).
   move,
 
+  /// The rim of the tiles a selected unit can move to, as on the classic map.
+  moveEdge,
+
   /// Tiles that can be attacked (red).
   attack,
 
@@ -160,6 +163,7 @@ class TileMarksPlan {
 
   /// Width of the selection ring and of the frame outline (world units).
   static const double ringWidth = 0.08;
+  static const double moveEdgeWidth = 0.04;
   static const double frameWidth = 0.1;
 
   /// Longest piece of a quad edge: the ground is sampled at least this often.
@@ -170,6 +174,9 @@ class TileMarksPlan {
     switch (kind) {
       case TileMarkKind.move:
         return fillTiles(snapshot.moves, ground);
+      case TileMarkKind.moveEdge:
+        // (a tile that can also be attacked shows the attack alone: a green rim would flash out under it)
+        return rings(snapshot.moves.difference(snapshot.attacks), moveEdgeWidth, ground);
       case TileMarkKind.attack:
         return fillTiles(snapshot.attacks, ground);
       case TileMarkKind.selection:
@@ -187,6 +194,16 @@ class TileMarksPlan {
     final h = 0.5 - markInset;
     for (final p in tiles) {
       b.fillRect(p.x - h, p.y - h, p.x + h, p.y + h);
+    }
+    return b.build();
+  }
+
+  /// A band of width [width] just inside the edges of the mark on each tile of [tiles].
+  static TileMarkMesh rings(Iterable<Position> tiles, double width, GroundHeight ground) {
+    final b = _MeshBuilder(ground);
+    final h = 0.5 - markInset;
+    for (final p in tiles) {
+      b.ring(p.x - h, p.y - h, p.x + h, p.y + h, width);
     }
     return b.build();
   }

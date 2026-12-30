@@ -709,7 +709,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final ground = y;
       if (v.afloat && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
       if (v.isAir) y = _airHeight(v, x, z, y);
-      _placeTeamRing(e.key, v, slot, p.x, p.y, x, v.isAir || v.isSwimming ? y : ground, z, tiles);
+      _placeTeamRing(e.key, v, slot, p.x, p.y, x, ringBase(air: v.isAir, afloat: v.afloat, unitY: y, ground: ground), z, tiles);
       if (v.isSwimming) y -= swimSink;
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
@@ -720,19 +720,19 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     }
   }
 
-  /// The owner's ring of a unit (see [teamRing]); [y] is the ground, for an aircraft its own place.
+  /// The owner's ring of a unit (see [teamRing]); [y] is what it lies on (see [ringBase]).
   void _placeTeamRing(String id, UnitView v, (int, int) slot, double cx, double cz, double x, double y, double z, TileMap tiles) {
     final ring = _teamRings[id];
     if (ring == null) return;
     _waves[id]?.visible = v.isSwimming;
-    final at = teamRing(air: v.isAir, modelled: _uModelled.contains(id), slot: slot);
+    final at = teamRing(air: v.isAir, modelled: _uModelled.contains(id), slot: slot, naval: v.isNaval);
     ring.visible = at.visible;
     if (!at.visible) return;
     // (the formation on a building's tile is drawn together, and so is the ring around a crowd)
     ring.scale = vm.Vector3.all(!v.isAir && slot.$2 > 4 && _stepOf(v) > 0 ? at.scale * 0.65 : at.scale);
     // A crowd's one ring lies around the middle of the tile.
     ring.position = !v.isAir && slot.$2 > 4
-        ? vm.Vector3(cx, (v.isSwimming ? TerrainHeight.waterLevel : _stand(tiles, cx, cz)) + at.lift, cz)
+        ? vm.Vector3(cx, crowdRingBase(afloat: v.afloat, ground: _stand(tiles, cx, cz)) + at.lift, cz)
         : vm.Vector3(x, y + at.lift, z);
   }
 
@@ -742,7 +742,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     final un = unitId == null ? null : _uNodes[unitId];
     if (un != null) {
       final p = un.position;
-      unit.position = vm.Vector3(p.x, p.y + 0.03, p.z);
+      unit.position = vm.Vector3(p.x, p.y + selectionLift(naval: _uViews[unitId]?.isNaval ?? false), p.z);
       unit.visible = true;
     } else {
       unit.visible = false;
