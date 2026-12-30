@@ -104,8 +104,9 @@ class PanelAction {
 /// What a selected unit or building can do in the 3D game: a header with
 /// portrait, health and actions left, and a row of large buttons (easy to
 /// hit with a finger), each with its cost and, when it cannot be done, the
-/// reason. Buildings are built from here only; everything the classic panel
-/// shows besides (markets, research, details) is one tap away under "Details".
+/// reason. Buildings are built from here only; what the classic panel shows of a
+/// building besides (markets, research) is one tap away under "Details", what
+/// there is to know of a unit behind its question mark.
 class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, PlacesStrip {
   final GameState gameState;
 
@@ -1623,6 +1624,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                         args: {'own': unit.moveHalves * MovementRules.strideOf(widget.gameState, unit)})),
                 ],
               ]),
+              if (mine && unit != null)
+                if (_aboardLine(unit) case final line?) Text(line, key: const ValueKey('aboard')),
+              if (mine && unit != null && AirBases.isBased(unit)) Text(airBaseLine(context, widget.gameState, unit)),
               if (mine && unit != null && unit.spec.runway)
                 Text(NavalRules.runwayMissing(widget.gameState, unit)
                     ? context.t('actionPanel:needsAirfield')
@@ -1640,7 +1644,6 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   Text(context.t('actionPanel:areaAttack', args: {'range': unit.spec.splash})),
                 if (unit.spec.amphibious)
                   Text(context.t('actionPanel:amphibious')),
-                if (mine && AirBases.isBased(unit)) Text(airBaseLine(context, widget.gameState, unit)),
                 // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
                 StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],
@@ -1675,6 +1678,16 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ),
       ],
     );
+  }
+
+  /// How [unit] steps off the ship or aircraft it is on board of; null: it is on none.
+  String? _aboardLine(Unit unit) {
+    final state = widget.gameState;
+    if (!state.isEmbarked(unit.id)) return null;
+    final carrier = state.units.firstWhere((u) => state.cargo[u.id]?.contains(unit.id) ?? false);
+    if (!NavalRules.runwayMissing(state, carrier)) return context.t('actionPanel:aboard');
+    // (paratroopers jump: that is an order of the plane)
+    return unit.spec.dropRange > 1 ? null : context.t('actionPanel:aboardNoRunway');
   }
 
   /// The question mark in the corner beside the name. It lies over the lines ([lines]) instead of standing in the first

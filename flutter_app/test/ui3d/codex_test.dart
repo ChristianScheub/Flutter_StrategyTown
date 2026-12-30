@@ -74,8 +74,25 @@ void main() {
     expect(row(settler), findsOneWidget);
   });
 
-  testWidgets('the back button of the phone leaves the page first, then the window', (tester) async {
+  testWidgets('from the page it opened at, the back button of the phone leaves the window', (tester) async {
     await open(tester, _phone, target: settler);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(CodexWindow), findsNothing);
+    // Once the list was seen, it leads there first, also from the same page.
+    await open(tester, _phone, target: settler);
+    await tapKey(tester, 'codexBack');
+    await tester.tap(row(settler));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(row(settler), findsOneWidget);
+  });
+
+  testWidgets('the back button of the phone leaves the page first, then the window', (tester) async {
+    await open(tester, _phone);
+    await tester.tap(row(settler));
+    await tester.pumpAndSettle();
     expect(page(settler), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

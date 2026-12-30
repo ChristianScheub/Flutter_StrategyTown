@@ -72,6 +72,43 @@ void main() {
     }
   });
 
+  testWidgets('aircraft without combat values say where they start from, a unit on board how it steps off', (tester) async {
+    const pos = Position(x: 1, y: 1);
+    final field = Building.create(BuildingType.airfield, pos, ownerID: 'player');
+    Unit own(UnitType type) => UnitFactory.createUnit(type, pos, ownerID: 'player');
+    Future<void> show(Unit unit, {Unit? carrier, bool atBase = false}) async {
+      final state = stateWith([unit, ?carrier], map: grass(), buildings: [if (atBase) field])
+          .copyWith(cargo: {if (carrier != null) carrier.id: [unit.id]});
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
+        body: Align(alignment: Alignment.bottomCenter, child: panel(state, Selection(unitId: unit.id))))));
+      await tester.tap(find.byKey(const ValueKey('info')));
+      await tester.pumpAndSettle();
+    }
+
+    await show(own(UnitType.scoutPlane), atBase: true);
+    expect(find.textContaining('Base: Airfield'), findsOneWidget);
+    await show(own(UnitType.scoutPlane));
+    expect(find.textContaining('No base'), findsOneWidget);
+
+    final aboard = find.byKey(const ValueKey('aboard'));
+    Finder says(String text) => find.descendant(of: find.byKey(const ValueKey('infoPanel')), matching: find.text(text));
+    final soldier = own(UnitType.soldierTroop);
+    await show(soldier);
+    expect(aboard, findsNothing);
+    const stepOff = 'On board. Tap the land beside it to step off.';
+    await show(soldier, carrier: own(UnitType.galley));
+    expect(says(stepOff), findsOneWidget);
+    await show(soldier, carrier: own(UnitType.transportHelicopter));
+    expect(says(stepOff), findsOneWidget);
+    await show(soldier, carrier: own(UnitType.transportPlane), atBase: true);
+    expect(says(stepOff), findsOneWidget);
+    await show(soldier, carrier: own(UnitType.transportPlane));
+    expect(says('On board. You can only step off at your airfield.'), findsOneWidget);
+    await show(own(UnitType.paratrooper), carrier: own(UnitType.transportPlane));
+    expect(aboard, findsNothing);
+  });
+
   testWidgets('space centre and SAM selections show their roles', (tester) async {
     const pos = Position(x: 1, y: 1);
     final centre = Building.create(BuildingType.spaceCentre, pos, ownerID: 'player');
@@ -395,6 +432,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('details')));
     await tester.pump();
     expect(find.text('CLASSIC'), findsOneWidget);
+  });
+
+  testWidgets("someone else's unit has no question mark", (tester) async {
+    final theirs = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 1, y: 1), ownerID: 'ai_player');
+    final s = stateWith([theirs], map: grass());
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(unitId: theirs.id)))),
+    ));
+    expect(find.byKey(const ValueKey('infoPanel')), findsOneWidget);
+    expect(find.byKey(const ValueKey('unitGuide')), findsNothing);
   });
 
   test('the units that can harvest a tile are asked, not guessed', () {

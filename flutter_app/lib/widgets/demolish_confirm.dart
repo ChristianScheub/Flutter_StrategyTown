@@ -4,7 +4,7 @@ import 'package:game_core/game_core.dart';
 import '../l10n/app_texts.dart';
 import '../l10n/engine_texts.dart';
 
-/// Tearing down a building with an architect: the panels show the button,
+/// Tearing down a building with an architect: the panel shows the button,
 /// this asks first whether the building should really go.
 class DemolishConfirm {
   DemolishConfirm._();

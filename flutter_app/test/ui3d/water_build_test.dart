@@ -48,10 +48,10 @@ void main() {
         ),
       ).where((a) => a.id.startsWith('water:')).toList();
 
-  ActionPanel classic(GameState s, ResolvedSelection selection, {required bool embedded}) => ActionPanel(
+  ActionPanel classic(GameState s, ResolvedSelection selection) => ActionPanel(
         gameState: s,
         selection: selection,
-        embedded: embedded,
+        embedded: true,
         onBuild: (_) {},
         onTrain: (_) {},
         onClearSelection: () {},
@@ -102,7 +102,7 @@ void main() {
       final selection = Selection(buildingId: building.id);
       await tester.pumpWidget(MaterialApp(
           home: Scaffold(
-              body: SingleChildScrollView(child: classic(s, ResolvedSelection(selection, s), embedded: true)))));
+              body: SingleChildScrollView(child: classic(s, ResolvedSelection(selection, s))))));
       expect(find.byWidgetPredicate((w) => w is ButtonStyleButton), findsNothing, reason: building.type.name);
     }
   });
