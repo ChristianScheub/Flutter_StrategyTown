@@ -3,6 +3,7 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/services/developer_mode.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui_scene/quality/device_hints.dart';
@@ -30,7 +31,10 @@ void main() {
   tearDown(() => DeveloperMode.instance = DeveloperMode());
 
   Future<void> open(WidgetTester tester,
-      {bool canLeave = true, Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false, VoidCallback? onSwitchPlayer}) async {
+      {bool canLeave = true, Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false, VoidCallback? onSwitchPlayer,
+      Locale? locale,
+      double textScale = 1,
+      int reportCount = 2}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -38,8 +42,11 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [if (realistic) mapStyleProvider.overrideWith((ref) => MapStyleNotifier(initial: MapStyle.realistic))],
       child: MediaQuery(
-        data: MediaQueryData(size: size),
+        data: MediaQueryData(size: size, textScaler: TextScaler.linear(textScale)),
         child: MaterialApp(
+          locale: locale,
+          localizationsDelegates: locale == null ? null : AppTexts.delegates,
+          supportedLocales: locale == null ? const [Locale('en')] : AppTexts.locales,
           theme: HudStyle.theme(ThemeData()),
           home: Scaffold(
             body: GameHud3D(
@@ -65,7 +72,7 @@ void main() {
                 onJumpToSettler: () => calls.add('settler'),
                 onJumpToEnemyHQ: rival ? () => calls.add('rival') : null,
                 onReport: () => calls.add('report'),
-                reportCount: 2,
+                reportCount: reportCount,
                 onNeeds: () => calls.add('needs'),
                 needs: 1,
               ),
@@ -123,6 +130,90 @@ void main() {
     expect(find.text('Manual'), findsOneWidget);
     // The world map opens from the globe button under the minimap, not from here.
     expect(find.byKey(const ValueKey('more-world')), findsNothing);
+  });
+
+  /// The tiles of More, row by row from the top.
+  List<List<Rect>> tileRows(WidgetTester tester) {
+    final tiles = find.byWidgetPredicate((w) => w is InkWell && w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('more-'),
+        // On a low screen the tiles begin under the fold.
+        skipOffstage: false);
+    final rows = <double, List<Rect>>{};
+    for (var i = 0; i < tiles.evaluate().length; i++) {
+      final r = tester.getRect(tiles.at(i));
+      (rows[r.top] ??= []).add(r);
+    }
+    return [for (final top in rows.keys.toList()..sort()) rows[top]!..sort((a, b) => a.left.compareTo(b.left))];
+  }
+
+  /// At the large font the HUD behind More has an overflow of its own (the chip of the idle units): not this test's.
+  void ignoreHudOverflow() {
+    final report = FlutterError.onError!;
+    FlutterError.onError = (d) {
+      if (!d.toString().contains('game_hud_3d.dart')) report(d);
+    };
+    addTearDown(() => FlutterError.onError = report);
+  }
+
+  for (final (size, cols, textScale) in const [
+    (Size(390, 844), 2, 1.0),
+    (Size(390, 844), 2, 2.0),
+    (Size(360, 640), 2, 2.0),
+    (Size(844, 390), 3, 1.0),
+    (Size(844, 390), 3, 2.0),
+  ]) {
+    testWidgets('the tiles of a row are as high as the highest one (German, ${size.width.toInt()}, text $textScale)', (tester) async {
+      DeveloperMode.instance.value = false;
+      ignoreHudOverflow();
+      await open(tester, size: size, locale: const Locale('de'), textScale: textScale);
+      await openMore(tester);
+      final rows = tileRows(tester);
+      // Seven tiles: the last row holds one.
+      expect([for (final r in rows) r.length], [...List.filled(6 ~/ cols, cols), 1]);
+      final width = rows.first.first.width;
+      for (final row in rows) {
+        for (final tile in row) {
+          expect(tile.height, moreOrLessEquals(row.first.height));
+          expect(tile.width, moreOrLessEquals(width));
+        }
+      }
+      expect(rows.last.single.left, rows.first.first.left);
+      // Rows are only as high as their own content needs.
+      expect({for (final r in rows) r.first.height.roundToDouble()}.length, greaterThan(1));
+    });
+  }
+
+  testWidgets('a number badge stays above the title, and the search keeps the rows', (tester) async {
+    DeveloperMode.instance.value = false;
+    ignoreHudOverflow();
+    await open(tester, size: const Size(360, 640), locale: const Locale('de'), textScale: 2);
+    await openMore(tester);
+    for (final (key, title) in [('army', 'Armee'), ('report', 'Bericht')]) {
+      final tile = find.byKey(ValueKey('more-$key'));
+      final badge = find.descendant(of: tile, matching: find.text(key == 'army' ? '1' : '2'));
+      expect(tester.getRect(badge).bottom, lessThanOrEqualTo(tester.getRect(find.descendant(of: tile, matching: find.text(title))).top), reason: key);
+    }
+    await tester.enterText(find.byKey(const ValueKey('moreSearch')), 'e');
+    await tester.pumpAndSettle();
+    for (final row in tileRows(tester)) {
+      for (final tile in row) {
+        expect(tile.height, moreOrLessEquals(row.first.height));
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the report counts one entry and several entries', (tester) async {
+    for (final (locale, count, text) in const [
+      (Locale('en'), 1, '1 entry'),
+      (Locale('en'), 2, '2 entries'),
+      (Locale('de'), 1, '1 Eintrag'),
+      (Locale('de'), 2, '2 Einträge'),
+    ]) {
+      await open(tester, locale: locale, reportCount: count);
+      await openMore(tester);
+      expect(find.descendant(of: find.byKey(const ValueKey('more-report')), matching: find.text(text)), findsOneWidget, reason: text);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('the tiles run their action: autopilot, army, report', (tester) async {

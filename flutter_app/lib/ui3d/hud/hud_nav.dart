@@ -722,7 +722,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
       _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, context.t('hudNav:erasMastery'), context.t('hudNav:compareEras'), widget.onEras),
       if (d.onReport != null)
         _Entry(const ValueKey('more-report'), Icons.receipt_long_outlined, context.t('hudNav:roundReport'),
-            (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', args: {'count': d.reportCount!}) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
+            (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', count: d.reportCount!) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
       _Entry(const ValueKey('more-saveload'), Icons.save_outlined, context.t('hudNav:saveLoad'),
           context.t(d.onGiveUp == null ? 'hudNav:saveLoadStatus' : 'hudNav:saveLoadStatusGiveUp'), () {}, page: _Page.saveLoad),
       if (DeveloperMode.instance.value) _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),
@@ -785,7 +785,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
                 const SizedBox(height: 6),
                 Text(e.title, style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 14.5)),
                 if (e.status.isNotEmpty)
-                  Text(e.status, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFC9CFD6), fontSize: 12.5)),
+                  Text(e.status, style: const TextStyle(color: Color(0xFFC9CFD6), fontSize: 12.5)),
               ]),
               if (e.badge != null)
                 Positioned(
@@ -838,8 +838,15 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
           if (tiles.isNotEmpty)
             LayoutBuilder(builder: (context, c) {
               final cols = c.maxWidth > 460 ? 3 : 2;
-              final w = (c.maxWidth - (cols - 1) * 8) / cols;
-              return Wrap(spacing: 8, runSpacing: 8, children: [for (final t in tiles) SizedBox(width: w, child: tile(t))]);
+              // Rows, each as high as its highest tile; a half full last row keeps the width of the others.
+              return Column(spacing: 8, children: [
+                for (var i = 0; i < tiles.length; i += cols)
+                  IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                      for (var j = i; j < i + cols; j++) Expanded(child: j < tiles.length ? tile(tiles[j]) : const SizedBox()),
+                    ]),
+                  ),
+              ]);
             }),
           if (deep.isNotEmpty) ...[
             const SizedBox(height: 12),
