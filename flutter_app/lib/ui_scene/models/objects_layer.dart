@@ -344,6 +344,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       enemyBuildings: (map.enemyBuildings ?? const <Building>[]).where((b) => b.type != BuildingType.wall),
       units: map.units,
       concealed: frame.input.concealed,
+      passengers: frame.input.passengers,
       enemyUnits: map.enemyUnits ?? const [],
       center: frame.center,
       radius: frame.viewRadius,
@@ -352,7 +353,6 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       eraOf: map.eras.styleOf,
       swimming: (u) =>
           u.spec.amphibious &&
-          !frame.input.passengers.contains(u.id) &&
           map.map.getTileAt(u.position.x, u.position.y).type == TileType.water &&
           ![...map.buildings, ...?map.enemyBuildings].any((b) => b.type == BuildingType.dam && b.position == u.position),
     );

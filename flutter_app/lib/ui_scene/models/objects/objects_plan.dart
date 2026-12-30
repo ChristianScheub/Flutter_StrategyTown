@@ -74,7 +74,8 @@ int tierForLevel(int level) => level >= 8 ? 3 : (level >= 4 ? 2 : 1);
 
 /// The objects the map shows now. Same rules as the classic map: own things and
 /// every known opponent thing are shown; an opponent thing outside the player's
-/// sight is drawn dimmed (remembered). Only what lies within [radius] tiles of
+/// sight is drawn dimmed (remembered). Units on board a ship or a transport
+/// plane ([select]'s `passengers`) are not shown. Only what lies within [radius] tiles of
 /// [center] is kept.
 class ObjectsSelection {
   final List<BuildingView> buildings;
@@ -86,6 +87,7 @@ class ObjectsSelection {
     required Iterable<Building> enemyBuildings,
     required Iterable<Unit> units,
     Set<String> concealed = const {},
+    Set<String> passengers = const {},
     required Iterable<Unit> enemyUnits,
     required Position center,
     required double radius,
@@ -119,11 +121,11 @@ class ObjectsSelection {
     }
     final us = <UnitView>[];
     for (final u in units) {
-      if (!near(u.position)) continue;
+      if (passengers.contains(u.id) || !near(u.position)) continue;
       us.add(_unit(u, own: true, dimmed: concealed.contains(u.id), swimming: swimming?.call(u) ?? false));
     }
     for (final u in enemyUnits) {
-      if (!near(u.position)) continue;
+      if (passengers.contains(u.id) || !near(u.position)) continue;
       us.add(_unit(u, own: false, dimmed: unseen(u.position), swimming: swimming?.call(u) ?? false));
     }
     return ObjectsSelection(bs, us);

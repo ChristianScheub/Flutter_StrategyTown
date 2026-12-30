@@ -119,6 +119,45 @@ void main() {
         expect(await revealed([unitAt(UnitType.fighter, at.x, at.y, id: 'p')]), without);
       });
 
+      testWidgets('a plane with units on board is revealed as without them', (tester) async {
+        final field = Building.create(BuildingType.airfield, at, ownerID: 'me');
+        final plane = unitAt(UnitType.transportPlane, at.x, at.y, id: 'p');
+        Future<Offset> revealed(List<Unit> units, Set<String> passengers) async {
+          final view = SceneMapCamera(start: at)
+            ..setView(size, EdgeInsets.zero)
+            ..setControllerZoom(1);
+          // (the plane stands just under the top bar, so the view has to move)
+          final foot = view.screenOf(const Offset(20, 20), 0, at: view.center)!;
+          view.center = view.movedBy(view.center, foot, Offset(0, top + 30 - foot.dy));
+          final r = SceneReveal(
+              camera: view,
+              input: () => MapRenderInput(
+                  map: MapDescription(
+                      map: testMap(size: 40),
+                      units: units,
+                      buildings: [field],
+                      cameraPosition: at,
+                      selectedUnitId: 'p',
+                      onTileTap: (_) {},
+                      onUnitTap: (_) {},
+                      onBuildingTap: (_) {}),
+                  passengers: passengers,
+                  blocked: BlockedAreas()..measure = blocked),
+              wake: () {});
+          r.selectionChanged();
+          await tester.pump(const Duration(milliseconds: 250));
+          for (var i = 0; i < 60; i++) {
+            view.tick(1 / 60);
+          }
+          r.dispose();
+          return view.center;
+        }
+
+        final alone = await revealed([plane], const {});
+        expect(await revealed([plane, unitAt(UnitType.tank, at.x, at.y, id: 't')], const {'t'}), alone);
+        reveal.dispose();
+      });
+
       for (final (where, height) in const [('flat ground', 0.0), ('a mountain', 2.5)]) {
         testWidgets('a covered unit on $where comes into free view, once', (tester) async {
           cam.heightAt = (_, _) => height;

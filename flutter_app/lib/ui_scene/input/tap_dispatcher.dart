@@ -111,6 +111,7 @@ class TapDispatcher {
       enemyUnits: m.enemyUnits ?? const [],
       enemyBuildings: m.enemyBuildings ?? const [],
       inSight: m.inSight,
+      passengers: input.passengers,
     );
     // A tap on a drawn figure means that unit and its tile, also where a building (see-through then) is in front of
     // it or its feet reach over the tile in front.
