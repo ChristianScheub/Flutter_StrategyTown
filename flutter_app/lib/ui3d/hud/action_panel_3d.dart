@@ -1590,14 +1590,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Column(
+          child: _withGuide(guide, unit?.type, Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(children: [
                 Flexible(
-                  // (the question mark stands at the end of the line)
-                  fit: guide == null ? FlexFit.loose : FlexFit.tight,
                   child: Text(
                     name,
                     maxLines: 1,
@@ -1609,14 +1607,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   const SizedBox(width: 6),
                   Text(context.t('actionPanel:enemy'), style: const TextStyle(color: HudStyle.bad, fontSize: 12)),
                 ],
-                if (guide != null)
-                  IconButton(
-                    key: const ValueKey('unitGuide'),
-                    tooltip: context.t('actionPanel:guide', args: {'name': unit!.type.nameIn(context)}),
-                    style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-                    icon: const Icon(Icons.help_outline_rounded, color: HudStyle.gold),
-                    onPressed: () => guide(unit.type),
-                  ),
+                // (room for the question mark, see [_withGuide])
+                if (guide != null) const SizedBox(width: 32),
               ]),
               const SizedBox(height: 4),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
@@ -1679,11 +1671,32 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                     style: TextStyle(color: CombatRules.inBreach(building!) ? HudStyle.bad : HudStyle.muted, fontSize: 12, height: 1.3)),
               ],
             ],
-          ),
+          )),
         ),
       ],
     );
   }
+
+  /// The question mark in the corner beside the name. It lies over the lines ([lines]) instead of standing in the first
+  /// one: its touch area is higher than the name and would push the lines apart.
+  Widget _withGuide(void Function(UnitType type)? guide, UnitType? type, Widget lines) => guide == null || type == null
+      ? lines
+      : Stack(children: [
+          ConstrainedBox(constraints: const BoxConstraints(minWidth: double.infinity, minHeight: HudStyle.touch), child: lines),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              key: const ValueKey('unitGuide'),
+              tooltip: context.t('actionPanel:guide', args: {'name': type.nameIn(context)}),
+              padding: EdgeInsets.zero,
+              alignment: Alignment.topRight,
+              style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+              icon: const Icon(Icons.help_outline_rounded, color: HudStyle.gold),
+              onPressed: () => guide(type),
+            ),
+          ),
+        ]);
 }
 
 /// Filled dots for the actions left this round.
