@@ -106,12 +106,12 @@ class SceneReveal {
     if (at == null) return;
     // (a selected city is revealed around its tile, also with units on it)
     final ofUnit = jump != null || focus != null || unit != null;
-    final tile = ofUnit ? _drawnAt(map, at) : Offset(at.x.toDouble(), at.y.toDouble());
+    final tile = ofUnit ? _drawnAt(map, at, i.passengers) : Offset(at.x.toDouble(), at.y.toDouble());
     if (!camera.hasView) {
       if (jump != null) _go(tile);
       return;
     }
-    final ground = (camera.heightAt?.call(tile.dx, tile.dy) ?? 0) + (ofUnit ? _raisedAt(map, at) : 0);
+    final ground = (camera.heightAt?.call(tile.dx, tile.dy) ?? 0) + (ofUnit ? _raisedAt(map, at, i.passengers) : 0);
     final view = Offset.zero & camera.viewSize;
     var centre = jump != null ? tile : camera.destination;
     var stands = camera.screenOf(tile, ground, at: centre);
@@ -152,8 +152,8 @@ class SceneReveal {
       Offset? from;
       var ground = 0.0;
       for (final p in [unit, target]) {
-        final tile = _drawnAt(input().map, p);
-        final height = (camera.heightAt?.call(tile.dx, tile.dy) ?? 0) + _raisedAt(input().map, p);
+        final tile = _drawnAt(input().map, p, input().passengers);
+        final height = (camera.heightAt?.call(tile.dx, tile.dy) ?? 0) + _raisedAt(input().map, p, input().passengers);
         final stands = camera.screenOf(tile, height, at: centre);
         if (stands == null) return;
         if (from == null) {
@@ -174,23 +174,28 @@ class SceneReveal {
 
   /// Whether the badge on [at] stands over an aircraft: the selected unit's if it is there, else any there is.
   bool _isAir(Position at) {
-    final map = input().map;
-    final there = [...map.units, ...?map.enemyUnits].where((u) => u.position == at);
+    final i = input();
+    final map = i.map;
+    final there = _onMap(map, i.passengers).where((u) => u.position == at);
     final lead = there.where((u) => u.id == map.selectedUnitId).firstOrNull;
     return lead != null ? lead.isAir : there.any((u) => u.isAir);
   }
 
+  /// The units the map draws: who is on board is not among them.
+  static Iterable<Unit> _onMap(MapDescription map, Set<String> passengers) =>
+      [...map.units, ...?map.enemyUnits].where((u) => !passengers.contains(u.id));
+
   /// Where the unit on [p] is drawn: in front of a building on its tile.
-  static Offset _drawnAt(MapDescription map, Position p) {
-    final hasUnit = [...map.units, ...?map.enemyUnits].any((u) => u.position == p && !u.isAir && !u.isNaval);
+  static Offset _drawnAt(MapDescription map, Position p, Set<String> passengers) {
+    final hasUnit = _onMap(map, passengers).any((u) => u.position == p && !u.isAir && !u.isNaval);
     final step = hasUnit ? unitSteps([...map.buildings, ...?map.enemyBuildings])[p] ?? 0 : 0;
     return Offset(p.x + step.toDouble(), p.y + step.toDouble());
   }
 
   /// How far above the ground the unit on [p] is drawn: on a parapet, or an aircraft over the roof of a building
   /// (its height estimated: the models are only known to the layer).
-  static double _raisedAt(MapDescription map, Position p) {
-    final units = [...map.units, ...?map.enemyUnits].where((u) => u.position == p);
+  static double _raisedAt(MapDescription map, Position p, Set<String> passengers) {
+    final units = _onMap(map, passengers).where((u) => u.position == p);
     if (units.isEmpty) return 0;
     final building = [...map.buildings, ...?map.enemyBuildings].where((b) => b.position == p).firstOrNull;
     if (building == null) return 0;

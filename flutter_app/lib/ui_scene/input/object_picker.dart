@@ -97,6 +97,7 @@ List<PickCandidate> pickCandidates({
   List<Unit> enemyUnits = const [],
   List<Building> enemyBuildings = const [],
   bool Function(Position p)? inSight,
+  Set<String> passengers = const {},
 }) {
   bool seen(Position p) => inSight == null || inSight(p);
   // Units on a building's tile stand in front of it (not aircraft and ships).
@@ -111,10 +112,12 @@ List<PickCandidate> pickCandidates({
         PickCandidate(PickedKind.enemyBuilding, b.id, b.position,
             height: PickSizes.buildingHeight, radius: PickSizes.buildingRadius),
     for (final u in units)
+      // (a unit on board is not drawn: the tap reaches its carrier)
+      if (!passengers.contains(u.id))
       PickCandidate(PickedKind.ownUnit, u.id, u.position,
           height: PickSizes.unitHeight, radius: PickSizes.unitRadius, lift: u.isAir ? PickSizes.airLift : 0, step: stepOf(u)),
     for (final u in enemyUnits)
-      if (seen(u.position))
+      if (seen(u.position) && !passengers.contains(u.id))
         PickCandidate(PickedKind.enemyUnit, u.id, u.position,
             height: PickSizes.unitHeight, radius: PickSizes.unitRadius, lift: u.isAir ? PickSizes.airLift : 0, step: stepOf(u)),
   ];
