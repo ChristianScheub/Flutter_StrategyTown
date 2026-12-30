@@ -32,6 +32,7 @@ import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../ui3d/codex/codex_section.dart' show CodexRef;
 import '../ui3d/codex/codex_window.dart';
 import '../ui3d/widgets/map_still.dart';
 import '../providers/scenario_providers.dart';
@@ -2075,6 +2076,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               known: _known(gameState),
               selection: selection,
               details: _actionPanel(_known(gameState), selection),
+              onGuide: _unitGuide,
               hangar: _hangar(gameState, selection),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
@@ -2370,6 +2372,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The encyclopedia on its start pages.
   void _howToPlay() => CodexWindow.open(_dialogContext, state: ref.read(gameStateProvider));
+
+  /// The encyclopedia on the page of a unit.
+  void _unitGuide(UnitType type) =>
+      CodexWindow.open(_dialogContext, state: ref.read(gameStateProvider), target: CodexRef.unit(type));
 
   /// Where the settler autopilot takes the current player's settlers, for the map.
   List<SettlerSite> _settlerSites(GameState state) {

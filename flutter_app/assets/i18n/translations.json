@@ -2697,6 +2697,7 @@
     "actionPanel": {
       "towerReach": "In reach of an enemy tower: up to −{{hit}} hp at the end of the round (striped tiles)",
       "info": "Info",
+      "guide": "{{name}} in How to play",
       "fold": "Fold",
       "unfold": "Actions",
       "showActions": "Show actions",
@@ -12232,6 +12233,7 @@
     "actionPanel": {
       "towerReach": "In Reichweite eines Feindturms: bis zu −{{hit}} LP am Rundenende (gestreifte Felder)",
       "info": "Info",
+      "guide": "{{name}} in der Spielanleitung",
       "fold": "Weniger",
       "unfold": "Aktionen",
       "showActions": "Aktionen zeigen",
