@@ -71,8 +71,6 @@ void main() {
     expect(kept.when.holds(ObjectiveView(bot.state, progress, verdict!.round)), isTrue);
   }, timeout: const Timeout(Duration(minutes: 10)));
 
-  // Nobody appears out of nowhere: who comes later is announced and enters over the edge, or was shown waiting. Only
-  // paratroopers come down in the middle of the map, with the same notice.
   // What its hint says.
   test('ike_10: bombers reach the bunkers of one beach from each airfield and can move to the others', () {
     final bot = Bot.of(ww2Missions.singleWhere((m) => m.id == 'ike_10'));
@@ -95,6 +93,8 @@ void main() {
     }
   });
 
+  // Nobody appears out of nowhere: who comes later is announced and enters over the edge, or was shown waiting. Only
+  // paratroopers come down in the middle of the map, with the same notice.
   test('every unit that arrives later comes over the edge with notice, or waits on the map', () {
     for (final m in ww2Missions) {
       final rows = (m.start as PlacedStart).rows;
