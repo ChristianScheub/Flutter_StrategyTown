@@ -6,7 +6,7 @@ import 'package:flutter_scene/scene.dart';
 import '../../ui3d/camera/iso_camera.dart' show TileRect;
 import '../../ui3d/theme/ui3d_theme.dart';
 import '../scene_layer.dart';
-import '../terrain/terrain_height.dart';
+import 'overlay_mesh.dart';
 import 'tile_marks_plan.dart';
 
 /// Flat coloured marks on the ground of single tiles: where the selected unit
@@ -36,7 +36,7 @@ class TileMarksLayer implements SceneLayer, AnimatedLayer {
         ..alphaMode = AlphaMode.blend
         ..doubleSided = true
         ..depthLayer = 1
-        ..renderOrder = -1
+        ..renderOrder = 0.8
         ..setBaseColor(Rgba.fromArgb32(style.color.withValues(alpha: style.alpha).toARGB32()));
       final node = Node(name: 'tile marks ${kind.name}')..visible = false
         ..shadowCastingMode = ShadowCastingMode.off;
@@ -63,7 +63,7 @@ class TileMarksLayer implements SceneLayer, AnimatedLayer {
     );
     if (snapshot != _shown) {
       _shown = snapshot;
-      _rebuild(snapshot, (x, z) => TerrainHeight.at(tiles, x, z));
+      _rebuild(snapshot, groundHeightFn(tiles));
     }
     _pulse(frame.motionTime);
   }
