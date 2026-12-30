@@ -9,20 +9,6 @@ import '../l10n/engine_texts.dart';
 class DemolishConfirm {
   DemolishConfirm._();
 
-  /// The label of the button for [b] ("Tear down Mill").
-  static String label(Building b) => tr('buildingDemolish:tearDown', args: {'name': b.type.nameIn(null)});
-
-  /// Why the button cannot be used now (null: it can).
-  static String? blocked(ActionError? e) => switch (e) {
-        null => null,
-        ActionError.cannotDemolish => tr('buildingDemolish:cityCentreStays'),
-        ActionError.aircraftAboard => tr('buildingDemolish:aircraftAboard'),
-        ActionError.capitalStands => tr('buildingDemolish:capitalStays'),
-        ActionError.capitalClaim => tr('buildingDemolish:countdownRunning'),
-        ActionError.cannotAct => tr('buildingDemolish:noActionsLeft'),
-        _ => tr('buildingDemolish:notPossibleHere'),
-      };
-
   /// What goes with the building besides itself, as a warning in the dialog.
   static String? warning(GameState state, Building b) {
     if (b.type == BuildingType.cityCenter) {

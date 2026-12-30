@@ -1682,7 +1682,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   Widget _withGuide(void Function(UnitType type)? guide, UnitType? type, Widget lines) => guide == null || type == null
       ? lines
       : Stack(children: [
-          ConstrainedBox(constraints: const BoxConstraints(minWidth: double.infinity, minHeight: HudStyle.touch), child: lines),
+          ConstrainedBox(constraints: const BoxConstraints(minWidth: double.infinity, minHeight: kMinInteractiveDimension), child: lines),
           Positioned(
             top: 0,
             right: 0,

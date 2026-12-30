@@ -3909,58 +3909,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       gameState: gameState,
       selection: selection,
       embedded: true,
-      unitExtra: (unit) => _autoHarvestToggle(gameState, unit),
-      onFoundCity: () {
-        ref.read(gameControllerProvider).foundCity();
-      },
-      onBuildingSelect: (buildingType) {
-        ref.read(gameControllerProvider)
-          .selectBuildingToBuild(buildingType);
-      },
-      onUnitSelect: (unitType) {
-        ref.read(gameControllerProvider)
-          .selectUnitToTrain(unitType);
-      },
       onBuild: (position) {
         ref.read(gameControllerProvider).buildBuildingAtPosition(position);
       },
       onTrain: (unitType) {
         ref.read(gameControllerProvider).trainUnitGeneric(unitType);
       },
-      onHarvest: () {
-        ref.read(gameControllerProvider).harvestResource();
-      },
       onClearSelection: () {
         ref.read(gameControllerProvider).clearSelection();
-      },
-      onBuildFarm: () {
-        ref.read(gameControllerProvider).buildFarm();
-      },
-      onBuildLumberCamp: () {
-        ref.read(gameControllerProvider).buildLumberCamp();
-      },
-      onBuildMine: () {
-        ref.read(gameControllerProvider).buildMine();
-      },
-      onBuildBarracks: () {
-        ref.read(gameControllerProvider).buildBarracks();
-      },
-      onBuildDefensiveTower: () {
-        ref.read(gameControllerProvider).buildDefensiveTower();
-      },
-      onBuildWall: () {
-        ref.read(gameControllerProvider).buildWall();
       },
       onUpgradeBuilding: () {
         ref.read(gameControllerProvider).upgradeBuilding();
       },
-      onBuildSpecial: (type) {
-        ref.read(gameControllerProvider).buildSelected(type);
-      },
-      onLayMine: () => ref.read(gameControllerProvider).layMine(),
-      onDemolish: () => _demolish(gameState, selection),
-      onBuildOnWater: (type, target) =>
-          ref.read(gameControllerProvider).buildOnWater(type, target),
       onExchange: (marketId, from, to, amount) {
         ref.read(gameControllerProvider).exchange(marketId, from, to, amount);
       },

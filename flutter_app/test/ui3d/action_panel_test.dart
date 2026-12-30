@@ -34,6 +34,7 @@ void main() {
         onRepairWall: () => calls.add('repair'),
         onLayMine: () => calls.add('mine'),
         onClose: () => calls.add('close'),
+        onGuide: (type) => calls.add('guide:${type.name}'),
         preview: preview,
       );
   setUp(calls.clear);
@@ -67,13 +68,6 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.textContaining(text), findsOneWidget);
-      if (text == 'Needs an airfield to load') {
-        await tester.tap(find.byKey(const ValueKey('info')));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text('Details'));
-      await tester.pumpAndSettle();
-      expect(find.text('CLASSIC'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     }
   });
@@ -333,7 +327,7 @@ void main() {
         isEmpty);
   });
 
-  testWidgets('large buttons call the game, details open the classic panel', (tester) async {
+  testWidgets('large buttons call the game, the question mark opens the page of the unit', (tester) async {
     final farmer = UnitFactory.createUnit(UnitType.farmer, const Position(x: 1, y: 1), ownerID: 'player');
     final map = grass().withTile(const Tile(
         position: Position(x: 1, y: 1), type: TileType.grass, resourceType: ResourceType.food, resourceAmount: 20));
@@ -352,15 +346,55 @@ void main() {
     await tester.tap(harvest);
     expect(calls, ['harvest']);
     expect(find.text('CLASSIC'), findsNothing);
-    // Details stand under "Info", so the bar keeps its room.
-    expect(find.text('Details'), findsNothing);
+    // It stands under "Info", so the bar keeps its room, and in place of the classic panel.
+    final guide = find.byKey(const ValueKey('unitGuide'));
+    expect(guide, findsNothing);
     await tester.tap(find.byKey(const ValueKey('info')));
     await tester.pump();
+    expect(find.byKey(const ValueKey('details')), findsNothing);
+    expect(find.byTooltip('Farmer in How to play'), findsOneWidget);
+    expect(tester.getSize(guide).shortestSide, greaterThanOrEqualTo(HudStyle.touch));
+    await tester.tap(guide);
+    expect(calls.last, 'guide:farmer');
+    await tester.tap(find.byTooltip(RegExp(r'^Close')));
+    expect(calls.last, 'close');
+  });
+
+  testWidgets('the question mark takes no height from the name', (tester) async {
+    final soldier = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith([soldier], map: grass());
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(unitId: soldier.id)))),
+    ));
+    await tester.tap(find.byKey(const ValueKey('info')));
+    await tester.pump();
+    final info = find.byKey(const ValueKey('infoPanel'));
+    final name = find.descendant(of: info, matching: find.text('Soldier Troop'));
+    expect(tester.getTopLeft(name).dy, tester.getTopLeft(info).dy);
+  });
+
+  testWidgets('a building has details, which open the classic panel, and no question mark', (tester) async {
+    final market = Building.create(BuildingType.market, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith(const [], buildings: [market], map: grass());
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(buildingId: market.id)))),
+    ));
+    await tester.tap(find.byKey(const ValueKey('info')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('unitGuide')), findsNothing);
+    expect(find.text('CLASSIC'), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('details')));
     await tester.tap(find.byKey(const ValueKey('details')));
     await tester.pump();
     expect(find.text('CLASSIC'), findsOneWidget);
-    await tester.tap(find.byTooltip(RegExp(r'^Close')));
-    expect(calls.last, 'close');
   });
 
   test('the units that can harvest a tile are asked, not guessed', () {

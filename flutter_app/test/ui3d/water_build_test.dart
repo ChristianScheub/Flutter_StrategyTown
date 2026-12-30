@@ -52,24 +52,10 @@ void main() {
         gameState: s,
         selection: selection,
         embedded: embedded,
-        onFoundCity: () {},
-        onBuildingSelect: (_) {},
-        onUnitSelect: (_) {},
         onBuild: (_) {},
         onTrain: (_) {},
-        onHarvest: () {},
         onClearSelection: () {},
-        onBuildFarm: () {},
-        onBuildLumberCamp: () {},
-        onBuildMine: () {},
-        onBuildBarracks: () {},
-        onBuildDefensiveTower: () {},
-        onBuildWall: () {},
         onUpgradeBuilding: () {},
-        onBuildSpecial: (_) {},
-        onLayMine: () {},
-        onDemolish: () {},
-        onBuildOnWater: (_, _) {},
         onExchange: (_, _, _, _) {},
         onStartResearch: (_) {},
         onRepairWall: () {},
@@ -102,42 +88,22 @@ void main() {
     expect(waterCards(stateWith(architect, water: const [Position(x: 2, y: 1)], research: const {}), architect), isEmpty);
   });
 
-  testWidgets('under the cards the classic panel has no build buttons', (tester) async {
-    final architect = UnitFactory.createUnit(UnitType.architect, at, ownerID: 'player');
-    final s = stateWith(architect, water: const [Position(x: 2, y: 1)]);
-    Future<void> show({required bool embedded}) => tester.pumpWidget(MaterialApp(
-            home: Scaffold(
-                body: SingleChildScrollView(
-          child: classic(s, ResolvedSelection(Selection(unitId: architect.id), s), embedded: embedded),
-        ))));
-
-    await show(embedded: true);
-    expect(find.textContaining('Build '), findsNothing);
-    expect(find.textContaining('Dam'), findsNothing);
-    // Without the cards the panel keeps its buttons.
-    await show(embedded: false);
-    expect(find.textContaining('Build '), findsWidgets);
-    expect(find.textContaining('Dam'), findsOneWidget);
-  });
-
   testWidgets('under the cards the classic panel has no action button that a card has', (tester) async {
     final architect = UnitFactory.createUnit(UnitType.architect, at, ownerID: 'player');
-    final minelayer = UnitFactory.createUnit(UnitType.minelayer, at, ownerID: 'player');
     Building own(BuildingType t) => Building.create(t, at, ownerID: 'player');
     final wall = own(BuildingType.wall);
-    final selections = <(Unit, List<Building>, Selection)>[
-      (architect, [own(BuildingType.market)], Selection(unitId: architect.id)),
-      (minelayer, const [], Selection(unitId: minelayer.id)),
-      for (final b in [own(BuildingType.cityCenter), own(BuildingType.barracks), own(BuildingType.farm)])
-        (architect, [b], Selection(buildingId: b.id)),
-      (architect, [wall.copyWith(currentHealth: 1)], Selection(buildingId: wall.id)),
-    ];
-    for (final (unit, buildings, selection) in selections) {
-      final s = stateWith(unit).copyWith(buildings: buildings);
+    for (final building in [
+      own(BuildingType.cityCenter),
+      own(BuildingType.barracks),
+      own(BuildingType.farm),
+      wall.copyWith(currentHealth: 1),
+    ]) {
+      final s = stateWith(architect).copyWith(buildings: [building]);
+      final selection = Selection(buildingId: building.id);
       await tester.pumpWidget(MaterialApp(
           home: Scaffold(
               body: SingleChildScrollView(child: classic(s, ResolvedSelection(selection, s), embedded: true)))));
-      expect(find.byWidgetPredicate((w) => w is ButtonStyleButton), findsNothing, reason: '$selection $buildings');
+      expect(find.byWidgetPredicate((w) => w is ButtonStyleButton), findsNothing, reason: building.type.name);
     }
   });
 }

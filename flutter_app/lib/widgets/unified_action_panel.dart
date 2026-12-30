@@ -1,81 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
-import '../ui3d/hud/hangar_section.dart';
 import 'building_level_text.dart';
 import 'upgrade_payback_view.dart';
-import 'demolish_confirm.dart';
 import 'market_panel.dart';
 import '../utils/amounts.dart';
-import '../utils/unit_names.dart';
 import '../l10n/app_texts.dart';
 import '../l10n/engine_texts.dart';
 import '../l10n/player_names.dart';
 
+/// The classic panel of a building, a tile or a chosen building plan. (A unit has none: what it does stands on the cards of
+/// the 3D panel, its values in "How to play".)
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
   final ResolvedSelection selection;
-  final VoidCallback onFoundCity;
-  final Function(BuildingType) onBuildingSelect;
-  final Function(UnitType) onUnitSelect;
   final Function(Position) onBuild;
   final Function(UnitType) onTrain;
-  final VoidCallback onHarvest;
   final VoidCallback onClearSelection;
-  final VoidCallback onBuildFarm;
-  final VoidCallback onBuildLumberCamp;
-  final VoidCallback onBuildMine;
-  final VoidCallback onBuildBarracks;
-  final VoidCallback onBuildDefensiveTower;  // New callback
-  final VoidCallback onBuildWall;            // New callback
   final VoidCallback onUpgradeBuilding;
   final VoidCallback onRepairWall;
-  final void Function(BuildingType type) onBuildSpecial;
   final void Function(String techId) onStartResearch;
-  final VoidCallback onLayMine;
-
-  /// An architect tears down the own building it stands on (the screen asks
-  /// first); null: no such button.
-  final VoidCallback? onDemolish;
-  final void Function(BuildingType type, Position target) onBuildOnWater;
   final void Function(String marketId, ResourceType from, ResourceType to, int amount) onExchange;
 
-  /// More for a selected unit, shown after its actions (the auto-harvest
-  /// switch); null: nothing more.
-  final Widget? Function(Unit unit)? unitExtra;
   final VoidCallback onJumpToFirstSettler;   // New callback for settler navigation
 
   /// Shown inside the 3D map's panel (its "Details"): that panel has its own
-  /// close button, "Found city", "Send to…" and auto-harvest, so they are not
-  /// repeated here.
+  /// close button and cards, so they are not repeated here.
   final bool embedded;
 
   const ActionPanel({
     super.key,
     required this.gameState,
     required this.selection,
-    required this.onFoundCity,
-    required this.onBuildingSelect,
-    required this.onUnitSelect,
     required this.onBuild,
     required this.onTrain,
-    required this.onHarvest,
     required this.onClearSelection,
-    required this.onBuildFarm,
-    required this.onBuildLumberCamp,
-    required this.onBuildMine,
-    required this.onBuildBarracks,
-    required this.onBuildDefensiveTower,  // New callback
-    required this.onBuildWall,            // New callback  
     required this.onUpgradeBuilding,
     required this.onRepairWall,
-    required this.onBuildSpecial,
     required this.onStartResearch,
-    required this.onLayMine,
-    required this.onBuildOnWater,
     required this.onExchange,
     required this.onJumpToFirstSettler,   // New callback for settler navigation
-    this.unitExtra,
-    this.onDemolish,
     this.embedded = false,
   });
 
@@ -122,10 +85,7 @@ class ActionPanel extends StatelessWidget {
   }
 
   String _getActionPanelTitle(BuildContext context) {
-    if (selection.selectedUnitId != null) {
-      final unit = selection.selectedUnit!;
-      return context.t('unifiedActionPanel:selectedUnit', args: {'name': unitNameIn(context, gameState, unit), 'left': unit.actionsLeft, 'max': unit.maxActions});
-    } else if (selection.selectedBuildingId != null) {
+    if (selection.selectedBuildingId != null) {
       final building = selection.selectedBuilding!;
       return context.t('unifiedActionPanel:selectedBuilding', args: {'name': building.type.nameIn(context), 'level': building.level});
     } else if (selection.selectedTilePosition != null) {
@@ -139,9 +99,7 @@ class ActionPanel extends StatelessWidget {
   }
 
   Widget _buildActionContent(BuildContext context) {
-    if (selection.selectedUnitId != null) {
-      return _buildUnitActions(context);
-    } else if (selection.selectedBuildingId != null) {
+    if (selection.selectedBuildingId != null) {
       return _buildBuildingActions(context);
     } else if (selection.selectedTilePosition != null) {
       return _buildTileActions(context);
@@ -150,381 +108,6 @@ class ActionPanel extends StatelessWidget {
     } else {
       return _buildGeneralActions(context);
     }
-  }
-
-  Widget _buildUnitActions(BuildContext context) {
-    final unit = selection.selectedUnit!;
-    final actions = <Widget>[];
-
-    // What the unit eats every round
-    final upkeep = (unit.spec.upkeep *
-            ResearchRules.upkeepFactor(gameState, unit.ownerID))
-        .toStringAsFixed(unit.spec.upkeep == 0 ? 0 : 1);
-    actions.add(Text(context.t('unifiedActionPanel:upkeep', args: {'upkeep': upkeep}),
-        style: TextStyle(fontSize: 12, color: Colors.grey.shade700)));
-
-    // Display combat stats if the unit is a combat unit
-    if (unit.isCombatUnit) {
-      actions.add(
-        Card(
-          elevation: 2,
-          child: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.t('unifiedActionPanel:combatStats'), style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold
-                )),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.favorite, color: Colors.red, size: 16),
-                    const SizedBox(width: 4),
-                    Text(context.t('unifiedActionPanel:hpValue', args: {'current': unit.currentHealth, 'max': unit.maxHealth})),
-                    const SizedBox(width: 12),
-                    Icon(Icons.local_fire_department, color: Colors.orange, size: 16),
-                    const SizedBox(width: 4),
-                    Text(context.t('unifiedActionPanel:atkValue', args: {'value': unit.attackValue})),
-                    const SizedBox(width: 12),
-                    Icon(Icons.shield, color: Colors.blue, size: 16),
-                    const SizedBox(width: 4),
-                    Text(context.t('unifiedActionPanel:defValue', args: {'value': unit.defenseValue})),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Aircraft: where they start from and how far they reach
-    if (AirBases.isBased(unit)) {
-      actions.add(Card(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Text(airBaseLine(context, gameState, unit), style: const TextStyle(fontSize: 12)),
-        ),
-      ));
-    }
-
-    // A boat or plane that carries land units
-    final capacity = NavalRules.capacity(unit.type);
-    if (capacity > 0) {
-      final onBoard = NavalRules.cargoOf(gameState, unit.id);
-      if (unit.spec.runway) {
-        actions.add(Text(NavalRules.runwayMissing(gameState, unit)
-            ? context.t('unifiedActionPanel:needsAirfield')
-            : context.t('unifiedActionPanel:runwayNeeded')));
-      }
-      actions.add(Card(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(context.t('unifiedActionPanel:cargo', args: {'have': onBoard.length, 'max': capacity}),
-                  style: Theme.of(context).textTheme.titleSmall),
-              Text(
-                onBoard.isEmpty
-                    ? context.t('unifiedActionPanel:boardHint')
-                    : context.t('unifiedActionPanel:unloadHint', args: {'units': onBoard.map((u) => unitNameIn(context, gameState, u)).join(', ')}),
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ));
-    }
-    // Architect on an own building: tear it down.
-    final demolish = onDemolish;
-    final target = demolish == null
-        ? null
-        : BuildRules.buildingToDemolish(gameState, gameState.currentPlayerId, unit.id);
-    if (!embedded && demolish != null && target != null) {
-      final why = DemolishConfirm.blocked(BuildRules.demolish(gameState, gameState.currentPlayerId, unit.id).error);
-      actions.add(Tooltip(
-        message: why ?? context.t('unifiedActionPanel:demolishTip'),
-        child: ElevatedButton.icon(
-          key: const ValueKey('demolish'),
-          onPressed: why == null ? demolish : null,
-          style: ElevatedButton.styleFrom(foregroundColor: Colors.red.shade800),
-          icon: const Icon(Icons.delete_forever),
-          label: Text(why == null ? DemolishConfirm.label(target) : '${DemolishConfirm.label(target)}\n($why)',
-              textAlign: TextAlign.center),
-        ),
-      ));
-    }
-    // Minelayer: mines and sea barriers. Architect: dams.
-    if (!embedded && unit.type == UnitType.minelayer) {
-      actions.add(ElevatedButton.icon(
-        onPressed: unit.canAct ? onLayMine : null,
-        icon: const Text('💥'),
-        label: Text(
-            context.t('unifiedActionPanel:layMine', args: {'cost': EngineeringRules.mineCost.entries.map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}').join(' ')}),
-            textAlign: TextAlign.center),
-      ));
-    }
-    final waterBuild = switch (unit.type) {
-      UnitType.minelayer => BuildingType.wall,
-      UnitType.architect => BuildingType.dam,
-      _ => null,
-    };
-    // Under the 3D cards ([embedded]) buildings are built from the cards only.
-    if (!embedded &&
-        waterBuild != null &&
-        gameState.researchOf(unit.ownerID).completed.contains(
-            waterBuild == BuildingType.wall ? 'harbour_defences' : 'hydraulics')) {
-      const dirs = {'⬆': (0, -1), '⬇': (0, 1), '⬅': (-1, 0), '➡': (1, 0)};
-      final cost = ResearchRules.buildCost(gameState, unit.ownerID, waterBuild)
-          .entries
-          .map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}')
-          .join(' ');
-      for (final d in dirs.entries) {
-        final target = Position(x: unit.position.x + d.value.$1, y: unit.position.y + d.value.$2);
-        final free = gameState.map.getTile(target).type == TileType.water &&
-            !gameState.buildings.any((b) => b.position == target) &&
-            !gameState.units.any((u) => u.position == target);
-        if (!free) continue;
-        actions.add(ElevatedButton(
-          onPressed: unit.actionsLeft >= EngineeringRules.waterActionCost(waterBuild)
-              ? () => onBuildOnWater(waterBuild, target)
-              : null,
-          child: Text(
-              waterBuild == BuildingType.dam
-              ? context.t('unifiedActionPanel:damBuild', args: {'dir': d.key, 'cost': cost})
-              : context.t('unifiedActionPanel:seaBarrierBuild', args: {'dir': d.key, 'cost': cost}),
-              textAlign: TextAlign.center),
-        ));
-      }
-    }
-    if (gameState.isEmbarked(unit.id)) {
-      actions.add(Text(context.t('unifiedActionPanel:onBoardBoat')));
-    }
-
-    // Settler action - found city
-    if (unit is SettlerCapable && !embedded) {
-      final settlerUnit = unit as SettlerCapable;
-      if (settlerUnit.canFoundCity()) {
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: onFoundCity,
-            icon: const Text('🏛️'),
-            label: Text(context.t('unifiedActionPanel:foundCity')),
-          ),
-        );
-      }
-    }
-    
-    // Farmer action - build farm on a wheat field
-    if (!embedded && unit is BuilderUnit && unit.type == UnitType.farmer) {
-      final builderUnit = unit as BuilderUnit;
-      // Check if the tile under the unit is suitable for a farm
-      final farmTile = gameState.map.getTile(unit.position);
-      if (builderUnit.canBuild(BuildingType.farm, farmTile)) {
-        final farmCost = baseBuildingCosts[BuildingType.farm] ?? {};
-        final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(farmCost);
-        
-        // Build cost display in a consistent format
-        final costText = farmCost.entries.map((e) => 
-          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
-        ).join(' ');
-        
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: hasEnoughResources ? onBuildFarm : null,
-            icon: const Text('🌾'),
-            label: Text(context.t('unifiedActionPanel:buildFarm', args: {'cost': costText}), textAlign: TextAlign.center),
-          ),
-        );
-      }
-    }
-    
-    // Lumberjack action - build lumber camp in forests
-    if (!embedded && unit is BuilderUnit && unit.type == UnitType.lumberjack) {
-      final builderUnit = unit as BuilderUnit;
-      // Check if the tile under the unit is suitable for a lumber camp
-      final lumberTile = gameState.map.getTile(unit.position);
-      if (builderUnit.canBuild(BuildingType.lumberCamp, lumberTile)) {
-        final lumberCampCost = baseBuildingCosts[BuildingType.lumberCamp] ?? {};
-        final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(lumberCampCost);
-        
-        // Build cost display in a consistent format
-        final costText = lumberCampCost.entries.map((e) => 
-          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
-        ).join(' ');
-        
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: hasEnoughResources ? onBuildLumberCamp : null,
-            icon: const Text('🪓'),
-            label: Text(context.t('unifiedActionPanel:buildLumberCamp', args: {'cost': costText}), textAlign: TextAlign.center),
-          ),
-        );
-      }
-    }
-    
-    // Miner action - build mine on stone/iron resources
-    if (!embedded && unit is BuilderUnit && unit.type == UnitType.miner) {
-      final builderUnit = unit as BuilderUnit;
-      // Check if the tile under the unit is suitable for a mine
-      final mineTile = gameState.map.getTile(unit.position);
-      if (builderUnit.canBuild(BuildingType.mine, mineTile)) {
-        final mineCost = baseBuildingCosts[BuildingType.mine] ?? {};
-        final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(mineCost);
-        
-        // Build cost display in a consistent format
-        final costText = mineCost.entries.map((e) => 
-          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
-        ).join(' ');
-        
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: hasEnoughResources ? onBuildMine : null,
-            icon: const Text('⛏️'),
-            label: Text(context.t('unifiedActionPanel:buildMine', args: {'cost': costText}), textAlign: TextAlign.center),
-          ),
-        );
-      }
-    }
-    
-    // Commander action - build barracks
-    if (!embedded && unit is BuilderUnit && unit.type == UnitType.commander) {
-      final builderUnit = unit as BuilderUnit;
-      // Check if the tile under the unit is suitable for barracks
-      final tile = gameState.map.getTile(unit.position);
-      if (builderUnit.canBuild(BuildingType.barracks, tile)) {
-        final barracksCost = baseBuildingCosts[BuildingType.barracks] ?? {};
-        final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(barracksCost);
-        
-        // Build cost display in a consistent format
-        final costText = barracksCost.entries.map((e) => 
-          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
-        ).join(' ');
-        
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: hasEnoughResources ? onBuildBarracks : null,
-            icon: const Text('🏰'),
-            label: Text(context.t('unifiedActionPanel:buildBarracks', args: {'cost': costText}), textAlign: TextAlign.center),
-          ),
-        );
-      }
-    }
-
-    // Architect action - build defensive structures
-    if (!embedded && unit is BuilderUnit && unit.type == UnitType.architect) {
-      final builderUnit = unit as BuilderUnit;
-      final tile = gameState.map.getTile(unit.position);
-
-      // Defensive Tower
-      if (builderUnit.canBuild(BuildingType.defensiveTower, tile)) {
-        final towerCost = baseBuildingCosts[BuildingType.defensiveTower] ?? {};
-        final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(towerCost);
-        
-        final costText = towerCost.entries.map((e) => 
-          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
-        ).join(' ');
-        
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: hasEnoughResources ? onBuildDefensiveTower : null,
-            icon: const Text('🗼'),
-            label: Text(context.t('unifiedActionPanel:buildTower', args: {'cost': costText}), textAlign: TextAlign.center),
-          ),
-        );
-      }
-
-      // Wall
-      if (builderUnit.canBuild(BuildingType.wall, tile)) {
-        final wallCost = ResearchRules.buildCost(gameState, gameState.currentPlayerId, BuildingType.wall);
-        final hasEnoughResources = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(wallCost);
-        
-        final costText = wallCost.entries.map((e) => 
-          '${shortCost(e.value)} ${_getResourceEmoji(e.key)}'
-        ).join(' ');
-        
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: hasEnoughResources ? onBuildWall : null,
-            icon: const Text('🧱'),
-            label: Text(context.t('unifiedActionPanel:buildWall', args: {'cost': costText}), textAlign: TextAlign.center),
-          ),
-        );
-      }
-
-      // Library (one per player) and university
-      final hasLibrary = ResearchRules.hasLibrary(gameState, gameState.currentPlayerId);
-      for (final type in const [
-        BuildingType.library,
-        BuildingType.university,
-        BuildingType.sawmill,
-        BuildingType.mill,
-        BuildingType.masonsLodge,
-        BuildingType.market,
-        BuildingType.fortress,
-        BuildingType.harbour,
-        BuildingType.airfield,
-        BuildingType.flakTower,
-      ]) {
-        if (!builderUnit.canBuild(type, tile)) continue;
-        if (type == BuildingType.harbour && !BuildRules.touchesWater(gameState, unit.position)) continue;
-        if (type == BuildingType.library && hasLibrary) continue;
-        if (!ResearchRules.canBuild(gameState, gameState.currentPlayerId, type)) continue;
-        final cost = baseBuildingCosts[type] ?? {};
-        final enough = gameState.getPlayerResources(gameState.currentPlayerId).hasEnoughMultiple(cost);
-        final costText = cost.entries.map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}').join(' ');
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: enough ? () => onBuildSpecial(type) : null,
-            icon: Text(_getBuildingEmoji(type)),
-            label: Text(context.t('unifiedActionPanel:buildNamed', args: {'name': type.nameIn(context), 'cost': costText}), textAlign: TextAlign.center),
-          ),
-        );
-      }
-    }
-
-    // Resource harvesting (only available for HarvesterUnit)
-    final tile = gameState.map.getTile(unit.position);
-    if (!embedded &&
-        tile.resourceType != null &&
-        tile.resourceAmount > 0 && 
-        unit.canAct &&
-        unit is HarvesterUnit) {
-      final harvesterUnit = unit as HarvesterUnit;
-      final resourceType = tile.resourceType!;
-      
-      // Check if the unit can harvest this resource type
-      if (harvesterUnit.canHarvest(resourceType, tile)) {
-        final resourceEmoji = _getResourceEmoji(resourceType);
-        final harvestAmount = harvesterUnit.getHarvestAmount(resourceType);
-        
-        actions.add(
-          ElevatedButton.icon(
-            onPressed: onHarvest,
-            icon: const Text('🧰'),
-            label: Text(context.t('unifiedActionPanel:harvest', args: {'resource': resourceType.nameIn(context), 'emoji': resourceEmoji, 'amount': harvestAmount})),
-          ),
-        );
-      }
-    }
-
-    final extra = embedded ? null : unitExtra?.call(unit);
-    if (extra != null) actions.add(extra);
-
-    if (actions.isEmpty) {
-      actions.add(
-        Text(context.t('unifiedActionPanel:noUnitActions')),
-      );
-    }
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: actions,
-    );
   }
 
   Widget _buildBuildingActions(BuildContext context) {

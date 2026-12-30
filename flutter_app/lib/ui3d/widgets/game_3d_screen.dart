@@ -24,6 +24,8 @@ import '../hud/tech_tree_3d.dart';
 import '../render/scene_painter.dart' show OwnerColors, PlacementGhost;
 import '../../services/blueprint/blueprint_runner.dart';
 import '../blueprint/blueprint_ui.dart';
+import '../codex/codex_section.dart' show CodexRef;
+import '../codex/codex_window.dart';
 import 'game_map_3d.dart';
 import '../../widgets/demolish_confirm.dart';
 import '../../widgets/ai_level_label.dart';
@@ -240,24 +242,10 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   details: ActionPanel(
                     gameState: gameState,
                     selection: selection,
-                    onFoundCity: controller.foundCity,
-                    onBuildingSelect: controller.selectBuildingToBuild,
-                    onUnitSelect: controller.selectUnitToTrain,
                     onBuild: controller.buildBuildingAtPosition,
                     onTrain: controller.trainUnitGeneric,
-                    onHarvest: controller.harvestResource,
                     onClearSelection: controller.clearSelection,
-                    onBuildFarm: controller.buildFarm,
-                    onBuildLumberCamp: controller.buildLumberCamp,
-                    onBuildMine: controller.buildMine,
-                    onBuildBarracks: controller.buildBarracks,
-                    onBuildDefensiveTower: controller.buildDefensiveTower,
-                    onBuildWall: controller.buildWall,
                     onUpgradeBuilding: controller.upgradeBuilding,
-                    onBuildSpecial: controller.buildSelected,
-                    onLayMine: controller.layMine,
-                    onDemolish: demolish,
-                    onBuildOnWater: controller.buildOnWater,
                     onExchange: controller.exchange,
                     onStartResearch: controller.startResearch,
                     onRepairWall: controller.repairWall,
@@ -273,6 +261,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   onLayMine: () => controller.layMine(),
                   onDemolish: demolish,
                   aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
+                  onGuide: (type) => CodexWindow.open(context, state: gameState, target: CodexRef.unit(type)),
                   onClose: controller.clearSelection,
                   preview: _ghost,
                   extra: _blueprint.cardFor(gameState, selection.selectedUnit, stopped: false, onResumeAll: () {}),
