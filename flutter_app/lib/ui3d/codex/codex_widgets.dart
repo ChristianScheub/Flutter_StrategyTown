@@ -84,16 +84,20 @@ class CodexHeading extends StatelessWidget {
   const CodexHeading(this.text, {super.key, this.trailing});
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(
-          child: Text(text.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-        ),
-        if (trailing != null) Text(trailing!, style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
-      ]);
+  Widget build(BuildContext context) {
+    final title = Text(text.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1));
+    if (trailing == null) return title;
+    // (what stands at the end goes to a line of its own where the two do not fit)
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 10,
+      children: [title, Text(trailing!, style: const TextStyle(color: HudStyle.muted, fontSize: 12))],
+    );
+  }
 }
 
 /// A titled part of a page.

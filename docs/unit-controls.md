@@ -9,8 +9,9 @@ What the player sees for a selected unit, troop or building (design drafts and t
   map, opens the card with the only "Attack" button: a tap on the map never attacks by itself (a nuclear launch asks in
   its own dialog). Its close button, Esc or another selection closes it, and so do a new round and a target out of
   reach. After the attack a line says what it did.
-- **Info** unfolds everything else above the bar (figures, counter table, ranks, "Details"). For someone else's unit it
-  is open from the start.
+- **Info** unfolds everything else above the bar (figures, counter table, ranks). A unit has a question mark there that
+  opens its page in "How to play", a building "Details" (market, research). For someone else's unit it is open from the
+  start.
 - **Building and training** tiles stand over the bar (a phone held sideways: in the bar's own line); "Fold" hides them.
 - **A very flat screen** (up to 360 dp high) with more than one thing on the tile: the tiles start folded, so the chips
   and "Actions" are there. "Actions" puts the tiles in the chips' place, "Fold" brings the chips back; neither changes what

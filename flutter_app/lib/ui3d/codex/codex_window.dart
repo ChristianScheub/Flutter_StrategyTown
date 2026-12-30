@@ -62,6 +62,10 @@ typedef _Item = ({String? header, int count, CodexEntry? entry});
 class _CodexWindowState extends State<CodexWindow> {
   late CodexTab _tab = widget.initial?.tab ?? widget.tab;
   late CodexRef? _open = widget.initial;
+
+  /// The page it opened at was never left for a list: the back button leads out of the window then, the player has not seen
+  /// a list.
+  late bool _direct = widget.initial != null;
   String? _filter;
 
   /// The entry a link led to: its row is brought into view.
@@ -207,9 +211,10 @@ class _CodexWindowState extends State<CodexWindow> {
             find: _find);
         final items = _items();
         final shown = _find(_open) ?? (wide ? items.where((i) => i.entry != null).firstOrNull?.entry : null);
+        if (wide || shown == null) _direct = false; // (the list is seen)
         return PopScope(
           // The back button of a phone leads from a page to its list first.
-          canPop: wide || shown == null,
+          canPop: wide || shown == null || _direct && shown.ref == widget.initial,
           onPopInvokedWithResult: (popped, _) {
             if (!popped) _back();
           },

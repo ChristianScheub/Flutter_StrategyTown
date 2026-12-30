@@ -437,7 +437,7 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         ferry(bot, troops.where((id) => bot.unit(id)!.type != UnitType.commander).toList(), load: 8, land: 11);
         final landed = ashore(bot, troops, 11);
         final stage = stageOf(bot);
-        sortie(bot, foes(bot, stage == 'pocket' ? {'columns'} : {'beach', 'seventh'}), at(3, 18));
+        sortie(bot, foes(bot, stage == 'pocket' ? {'columns'} : {'beach', 'seventh'}), at(7, 18));
         const bunkers = [(14, 4), (14, 7), (14, 14), (14, 17), (14, 24), (14, 27)];
         if (stage == 'beaches') {
           hunt(bot, landed, [...buildingsAt(bot, bunkers), ...foes(bot, {'beach'})]);
