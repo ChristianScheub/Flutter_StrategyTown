@@ -8,6 +8,10 @@ import 'kit.dart';
 /// The six bunkers of the three beaches.
 const _bunkers = [(14, 4), (14, 7), (14, 14), (14, 17), (14, 24), (14, 27)];
 const _port = (26, 4);
+
+/// The player's airfields: on the coast, each opposite one of the beaches, else the aircraft reach next to nothing. They
+/// start in the middle and can be moved to the other two.
+const _airfield = (7, 18), _spareAirfields = [(7, 5), (7, 26)];
 const _gap = Area(37, 20, 40, 26);
 
 /// The strip of beach where the British and Canadians stand from the first round.
@@ -30,15 +34,16 @@ final normandy = mission(
       .rows,
   sides: [
     player([
-      city(4, 16, level: 4), library(3, 16), barracks(4, 14), Piece.building(BuildingType.airfield, 3, 18, level: 4),
+      city(4, 16, level: 4), library(3, 16), barracks(4, 14), Piece.building(BuildingType.airfield, _airfield.$1, _airfield.$2, level: 4),
+      for (final (x, y) in _spareAirfields) Piece.building(BuildingType.airfield, x, y),
       Piece.building(BuildingType.harbour, 7, 16), farm(2, 13), farm(2, 15), farm(2, 18), farm(3, 20),
       unit(UnitType.commander, 5, 16, 'army'),
-      ...army(UnitType.marines, 6, 2, 20, wide: 2),
+      ...army(UnitType.marines, 6, 2, 6, wide: 2), ...army(UnitType.marines, 6, 6, 14, wide: 2),
       ...army(UnitType.motorizedInfantry, 5, 22, 10, wide: 2),
       ...army(UnitType.tank, 3, 22, 8, wide: 2),
       ...army(UnitType.howitzer, 3, 2, 4, wide: 2),
-      Piece.unit(UnitType.fighter, 3, 18), Piece.unit(UnitType.fighter, 3, 17), Piece.unit(UnitType.fighter, 3, 19), Piece.unit(UnitType.fighter, 4, 18),
-      Piece.unit(UnitType.bomber, 3, 18), Piece.unit(UnitType.bomber, 3, 18), Piece.unit(UnitType.bomber, 3, 18),
+      for (var i = 0; i < 4; i++) Piece.unit(UnitType.fighter, _airfield.$1, _airfield.$2),
+      for (var i = 0; i < 3; i++) Piece.unit(UnitType.bomber, _airfield.$1, _airfield.$2),
       for (final y in const [6, 16, 25]) Piece.unit(UnitType.warship, 10, y),
       for (final y in const [3, 8, 13, 18]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
       for (final y in const [23, 28]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
