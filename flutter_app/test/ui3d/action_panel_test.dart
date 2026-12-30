@@ -109,6 +109,20 @@ void main() {
     expect(aboard, findsNothing);
   });
 
+  testWidgets("where someone else's aircraft starts from and what is on board stays unsaid", (tester) async {
+    Unit theirs(UnitType type) => UnitFactory.createUnit(type, const Position(x: 1, y: 1), ownerID: 'ai_player');
+    final plane = theirs(UnitType.scoutPlane), soldier = theirs(UnitType.soldierTroop), galley = theirs(UnitType.galley);
+    final state = stateWith([plane, soldier, galley], map: grass()).copyWith(cargo: {galley.id: [soldier.id]});
+    for (final unit in [plane, soldier]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
+        body: Align(alignment: Alignment.bottomCenter, child: panel(state, Selection(unitId: unit.id))))));
+      expect(find.byKey(const ValueKey('infoPanel')), findsOneWidget);
+      expect(find.byKey(const ValueKey('aboard')), findsNothing);
+      expect(find.textContaining('No base'), findsNothing);
+    }
+  });
+
   testWidgets('space centre and SAM selections show their roles', (tester) async {
     const pos = Position(x: 1, y: 1);
     final centre = Building.create(BuildingType.spaceCentre, pos, ownerID: 'player');

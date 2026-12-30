@@ -150,10 +150,7 @@ class _CodexWindowState extends State<CodexWindow> {
   }
 
   void _back() {
-    setState(() {
-      _open = null;
-      _direct = false;
-    });
+    setState(() => _open = null);
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
   }
 
@@ -162,7 +159,6 @@ class _CodexWindowState extends State<CodexWindow> {
         _filter = null;
         _tab = tab;
         _open = null;
-        _direct = false;
         if (_scroll.hasClients) _scroll.jumpTo(0);
       });
 
@@ -215,6 +211,7 @@ class _CodexWindowState extends State<CodexWindow> {
             find: _find);
         final items = _items();
         final shown = _find(_open) ?? (wide ? items.where((i) => i.entry != null).firstOrNull?.entry : null);
+        if (wide || shown == null) _direct = false; // (the list is seen)
         return PopScope(
           // The back button of a phone leads from a page to its list first.
           canPop: wide || shown == null || _direct && shown.ref == widget.initial,

@@ -1684,7 +1684,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   String? _aboardLine(Unit unit) {
     final state = widget.gameState;
     if (!state.isEmbarked(unit.id)) return null;
-    final carrier = state.units.firstWhere((u) => state.cargo[u.id]?.contains(unit.id) ?? false);
+    final carrier = state.units.where((u) => state.cargo[u.id]?.contains(unit.id) ?? false).firstOrNull;
+    if (carrier == null) return null;
     if (!NavalRules.runwayMissing(state, carrier)) return context.t('actionPanel:aboard');
     // (paratroopers jump: that is an order of the plane)
     return unit.spec.dropRange > 1 ? null : context.t('actionPanel:aboardNoRunway');
