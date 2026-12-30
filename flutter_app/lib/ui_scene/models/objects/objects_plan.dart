@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:game_core/game_core.dart';
 
+import '../../terrain/terrain_height.dart';
+
 /// Pure logic of the objects layer (no engine): which buildings and units are
 /// shown, which are created or removed, how units glide and spread. Everything
 /// here is plain Dart so it can be tested without the GPU.
@@ -333,14 +335,33 @@ Map<String, (int, int)> stackSlots(Iterable<UnitView> units) {
 /// An aircraft has its own thinner, wider ring, which flies with it just under its body: it is not taken for the ring of
 /// a ground unit on the same tile. A ground unit's ring lies on the ground; of a crowd (more than four) only the first
 /// unit has one, around the whole formation ([air] rings stay one each, smaller).
-({bool visible, double lift, double scale}) teamRing({required bool air, required bool modelled, required (int, int) slot}) {
+///
+/// A ship's ([naval]) lies on the water, over the highest wave ([shipRingLift]).
+({bool visible, double lift, double scale}) teamRing(
+    {required bool air, required bool modelled, required (int, int) slot, bool naval = false}) {
   final crowd = slot.$2 > 4;
   if (air) {
     // The aircraft models fly from about 0.3 above their place; the placeholder's place is already up in the air.
     return (visible: true, lift: modelled ? 0.28 : 0.05, scale: crowd ? 0.6 : 1);
   }
-  return (visible: !crowd || slot.$1 == 0, lift: 0.02, scale: crowd ? crowdRadius(slot.$2) / teamRingMid : 1);
+  return (visible: !crowd || slot.$1 == 0, lift: naval ? shipRingLift : 0.02, scale: crowd ? crowdRadius(slot.$2) / teamRingMid : 1);
 }
+
+/// How high above the water the ring of a ship lies: the waves of the water reach 0.05 above the water level, and a
+/// ring under a crest looks grey there.
+const double shipRingLift = 0.06;
+
+/// How high above its unit's place the selection ring lies; a ship's over its owner's ring.
+double selectionLift({required bool naval}) => naval ? shipRingLift + 0.01 : 0.03;
+
+/// The height the owner's ring of a unit is measured from: what floats or flies has it where it is drawn ([unitY]),
+/// the others on the [ground] under them.
+double ringBase({required bool air, required bool afloat, required double unitY, required double ground}) =>
+    air || afloat ? unitY : ground;
+
+/// The same for the one ring of a crowd, in the middle of its tile: on the water where the crowd floats.
+double crowdRingBase({required bool afloat, required double ground}) =>
+    afloat ? math.max(ground, TerrainHeight.waterLevel) : ground;
 
 /// What a crowd's radius is divided by to size its one ring (tiles): chosen so that the ring with its rim (outer radius
 /// 0.305) ends where the thin ring ended before, inside the selection ring for the usual crowds.

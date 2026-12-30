@@ -114,8 +114,8 @@ List<PickCandidate> pickCandidates({
     for (final u in units)
       // (a unit on board is not drawn: the tap reaches its carrier)
       if (!passengers.contains(u.id))
-      PickCandidate(PickedKind.ownUnit, u.id, u.position,
-          height: PickSizes.unitHeight, radius: PickSizes.unitRadius, lift: u.isAir ? PickSizes.airLift : 0, step: stepOf(u)),
+        PickCandidate(PickedKind.ownUnit, u.id, u.position,
+            height: PickSizes.unitHeight, radius: PickSizes.unitRadius, lift: u.isAir ? PickSizes.airLift : 0, step: stepOf(u)),
     for (final u in enemyUnits)
       if (seen(u.position) && !passengers.contains(u.id))
         PickCandidate(PickedKind.enemyUnit, u.id, u.position,
