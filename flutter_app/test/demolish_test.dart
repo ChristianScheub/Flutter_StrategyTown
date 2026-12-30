@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
 import 'package:flutter_city_frontend/widgets/demolish_confirm.dart';
-import 'package:flutter_city_frontend/widgets/unified_action_panel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
@@ -133,52 +132,5 @@ void main() {
       final s = mission.copyWith(buildings: [own]);
       expect(DemolishConfirm.warning(s, own), isNull);
     });
-  });
-
-  testWidgets('2D panel: the button opens nothing by itself, it calls back', (tester) async {
-    final a = architect();
-    final s = stateWith([a], [building(BuildingType.mill)]);
-    void none() {}
-    tester.view.physicalSize = const Size(800, 1200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: ActionPanel(
-            gameState: s,
-            selection: ResolvedSelection(Selection(unitId: a.id), s),
-            onFoundCity: none,
-            onBuildingSelect: (_) {},
-            onUnitSelect: (_) {},
-            onBuild: (_) {},
-            onTrain: (_) {},
-            onHarvest: none,
-            onClearSelection: none,
-            onBuildFarm: none,
-            onBuildLumberCamp: none,
-            onBuildMine: none,
-            onBuildBarracks: none,
-            onBuildDefensiveTower: none,
-            onBuildWall: none,
-            onUpgradeBuilding: none,
-            onRepairWall: none,
-            onBuildSpecial: (_) {},
-            onStartResearch: (_) {},
-            onLayMine: none,
-            onBuildOnWater: (_, _) {},
-            onExchange: (_, _, _, _) {},
-            onJumpToFirstSettler: none,
-            onDemolish: () => calls.add('demolish'),
-          ),
-        ),
-      ),
-    ));
-    final button = find.byKey(const ValueKey('demolish'));
-    expect(button, findsOneWidget);
-    expect(find.textContaining('Tear down Mill'), findsOneWidget);
-    await tester.ensureVisible(button);
-    await tester.tap(button);
-    expect(calls, ['demolish']);
   });
 }

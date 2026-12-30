@@ -104,8 +104,9 @@ class PanelAction {
 /// What a selected unit or building can do in the 3D game: a header with
 /// portrait, health and actions left, and a row of large buttons (easy to
 /// hit with a finger), each with its cost and, when it cannot be done, the
-/// reason. Buildings are built from here only; everything the classic panel
-/// shows besides (markets, research, details) is one tap away under "Details".
+/// reason. Buildings are built from here only; what the classic panel shows of a
+/// building besides (markets, research) is one tap away under "Details", what
+/// there is to know of a unit behind its question mark.
 class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, PlacesStrip {
   final GameState gameState;
 
@@ -114,9 +115,11 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   final GameState? known;
   final ResolvedSelection selection;
 
-  /// The classic action panel, shown under "Details" and for selections this
-  /// panel does not cover (tiles, placing a building).
+  /// The classic panel of an own building, shown under "Details".
   final Widget details;
+
+  /// Opens "How to play" at a kind of unit: the question mark beside the name under "Info" (null: none).
+  final void Function(UnitType type)? onGuide;
 
   final VoidCallback onFoundCity;
   final VoidCallback onHarvest;
@@ -227,6 +230,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     this.known,
     required this.selection,
     required this.details,
+    this.onGuide,
     required this.onFoundCity,
     required this.onHarvest,
     required this.onBuild,
@@ -1394,7 +1398,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               ),
             ]),
           ],
-          if (mine) ...[
+          // (a unit has its question mark instead, see [_header])
+          if (mine && building != null) ...[
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
@@ -1565,6 +1570,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final ring = mine ? HudStyle.own : HudStyle.bad;
     final fire = building == null ? null : TowerFire.of(widget.gameState, building);
     final portrait = big ? 52.0 : 46.0;
+    final guide = mine && unit != null ? widget.onGuide : null;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -1585,7 +1591,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Column(
+          child: _withGuide(guide, unit?.type, Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1602,6 +1608,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   const SizedBox(width: 6),
                   Text(context.t('actionPanel:enemy'), style: const TextStyle(color: HudStyle.bad, fontSize: 12)),
                 ],
+                // (room for the question mark, see [_withGuide])
+                if (guide != null) const SizedBox(width: 32),
               ]),
               const SizedBox(height: 4),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
@@ -1616,6 +1624,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                         args: {'own': unit.moveHalves * MovementRules.strideOf(widget.gameState, unit)})),
                 ],
               ]),
+              if (mine && unit != null)
+                if (_aboardLine(unit) case final line?) Text(line, key: const ValueKey('aboard')),
+              if (mine && unit != null && AirBases.isBased(unit)) Text(airBaseLine(context, widget.gameState, unit)),
               if (mine && unit != null && unit.spec.runway)
                 Text(NavalRules.runwayMissing(widget.gameState, unit)
                     ? context.t('actionPanel:needsAirfield')
@@ -1633,7 +1644,6 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   Text(context.t('actionPanel:areaAttack', args: {'range': unit.spec.splash})),
                 if (unit.spec.amphibious)
                   Text(context.t('actionPanel:amphibious')),
-                if (mine && AirBases.isBased(unit)) Text(airBaseLine(context, widget.gameState, unit)),
                 // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
                 StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],
@@ -1664,11 +1674,43 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                     style: TextStyle(color: CombatRules.inBreach(building!) ? HudStyle.bad : HudStyle.muted, fontSize: 12, height: 1.3)),
               ],
             ],
-          ),
+          )),
         ),
       ],
     );
   }
+
+  /// How [unit] steps off the ship or aircraft it is on board of; null: it is on none.
+  String? _aboardLine(Unit unit) {
+    final state = widget.gameState;
+    if (!state.isEmbarked(unit.id)) return null;
+    final carrier = state.units.where((u) => state.cargo[u.id]?.contains(unit.id) ?? false).firstOrNull;
+    if (carrier == null) return null;
+    if (!NavalRules.runwayMissing(state, carrier)) return context.t('actionPanel:aboard');
+    // (paratroopers jump: that is an order of the plane)
+    return unit.spec.dropRange > 1 ? null : context.t('actionPanel:aboardNoRunway');
+  }
+
+  /// The question mark in the corner beside the name. It lies over the lines ([lines]) instead of standing in the first
+  /// one: its touch area is higher than the name and would push the lines apart.
+  Widget _withGuide(void Function(UnitType type)? guide, UnitType? type, Widget lines) => guide == null || type == null
+      ? lines
+      : Stack(children: [
+          ConstrainedBox(constraints: const BoxConstraints(minWidth: double.infinity, minHeight: kMinInteractiveDimension), child: lines),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              key: const ValueKey('unitGuide'),
+              tooltip: context.t('actionPanel:guide', args: {'name': type.nameIn(context)}),
+              padding: EdgeInsets.zero,
+              alignment: Alignment.topRight,
+              style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+              icon: const Icon(Icons.help_outline_rounded, color: HudStyle.gold),
+              onPressed: () => guide(type),
+            ),
+          ),
+        ]);
 }
 
 /// Filled dots for the actions left this round.

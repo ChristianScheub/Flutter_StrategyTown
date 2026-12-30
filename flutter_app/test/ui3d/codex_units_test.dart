@@ -70,4 +70,25 @@ void main() {
     expect(inPage(UnitType.settler, find.text('Matchups')), findsNothing);
     expect(inPage(UnitType.settler, find.text('Founds cities')), findsOneWidget);
   });
+
+  testWidgets('beside the base values stands what its upkeep comes down to for the player, where it differs', (tester) async {
+    Future<void> show(GameState? state, UnitType type) async {
+      await tester.pumpWidget(MaterialApp(
+          theme: HudStyle.theme(ThemeData()),
+          home: CodexWindow(key: UniqueKey(), state: state, initial: CodexRef.unit(type))));
+      await tester.pumpAndSettle();
+    }
+
+    final line = find.textContaining('For you: ');
+    await show(null, UnitType.cannon);
+    expect(line, findsNothing);
+    await show(eraWorld(research: const {'h': {}}), UnitType.cannon);
+    expect(line, findsNothing);
+    expect(UnitSpecs.of(UnitType.cannon).upkeep, 4);
+    await show(eraWorld(research: const {'h': {'granaries'}}), UnitType.cannon);
+    expect(find.text('For you: 3.6 food per round'), findsOneWidget);
+    // What a rival knows is not the player's.
+    await show(eraWorld(research: const {'h': {}, 'a': {'granaries'}}), UnitType.cannon);
+    expect(line, findsNothing);
+  });
 }

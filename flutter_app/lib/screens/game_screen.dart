@@ -32,6 +32,7 @@ import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../ui3d/codex/codex_section.dart' show CodexRef;
 import '../ui3d/codex/codex_window.dart';
 import '../ui3d/widgets/map_still.dart';
 import '../providers/scenario_providers.dart';
@@ -2075,6 +2076,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               known: _known(gameState),
               selection: selection,
               details: _actionPanel(_known(gameState), selection),
+              onGuide: _unitGuide,
               hangar: _hangar(gameState, selection),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
@@ -2370,6 +2372,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The encyclopedia on its start pages.
   void _howToPlay() => CodexWindow.open(_dialogContext, state: ref.read(gameStateProvider));
+
+  /// The encyclopedia on the page of a unit.
+  void _unitGuide(UnitType type) =>
+      CodexWindow.open(_dialogContext, state: ref.read(gameStateProvider), target: CodexRef.unit(type));
 
   /// Where the settler autopilot takes the current player's settlers, for the map.
   List<SettlerSite> _settlerSites(GameState state) {
@@ -3903,58 +3909,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       gameState: gameState,
       selection: selection,
       embedded: true,
-      unitExtra: (unit) => _autoHarvestToggle(gameState, unit),
-      onFoundCity: () {
-        ref.read(gameControllerProvider).foundCity();
-      },
-      onBuildingSelect: (buildingType) {
-        ref.read(gameControllerProvider)
-          .selectBuildingToBuild(buildingType);
-      },
-      onUnitSelect: (unitType) {
-        ref.read(gameControllerProvider)
-          .selectUnitToTrain(unitType);
-      },
       onBuild: (position) {
         ref.read(gameControllerProvider).buildBuildingAtPosition(position);
       },
       onTrain: (unitType) {
         ref.read(gameControllerProvider).trainUnitGeneric(unitType);
       },
-      onHarvest: () {
-        ref.read(gameControllerProvider).harvestResource();
-      },
       onClearSelection: () {
         ref.read(gameControllerProvider).clearSelection();
-      },
-      onBuildFarm: () {
-        ref.read(gameControllerProvider).buildFarm();
-      },
-      onBuildLumberCamp: () {
-        ref.read(gameControllerProvider).buildLumberCamp();
-      },
-      onBuildMine: () {
-        ref.read(gameControllerProvider).buildMine();
-      },
-      onBuildBarracks: () {
-        ref.read(gameControllerProvider).buildBarracks();
-      },
-      onBuildDefensiveTower: () {
-        ref.read(gameControllerProvider).buildDefensiveTower();
-      },
-      onBuildWall: () {
-        ref.read(gameControllerProvider).buildWall();
       },
       onUpgradeBuilding: () {
         ref.read(gameControllerProvider).upgradeBuilding();
       },
-      onBuildSpecial: (type) {
-        ref.read(gameControllerProvider).buildSelected(type);
-      },
-      onLayMine: () => ref.read(gameControllerProvider).layMine(),
-      onDemolish: () => _demolish(gameState, selection),
-      onBuildOnWater: (type, target) =>
-          ref.read(gameControllerProvider).buildOnWater(type, target),
       onExchange: (marketId, from, to, amount) {
         ref.read(gameControllerProvider).exchange(marketId, from, to, amount);
       },

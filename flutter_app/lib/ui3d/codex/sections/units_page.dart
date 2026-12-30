@@ -50,6 +50,7 @@ class UnitPage extends StatelessWidget {
       ),
       CodexBlock(
         context.t('codexUnits:baseValues'),
+        trailing: _upkeepNow(context, p),
         child: CodexStatGrid(columns: codex.wide ? 6 : 3, stats: _stats(context, p)),
       ),
       if (pills.isNotEmpty)
@@ -72,6 +73,18 @@ class UnitPage extends StatelessWidget {
         ]);
       }),
     ]);
+  }
+
+  /// What the player of the running game pays for it each round, where that is not the base value.
+  String? _upkeepNow(BuildContext context, UnitProfile p) {
+    final state = codex.state;
+    if (state == null || p.upkeep == 0) return null;
+    final share = ResearchRules.upkeepFactor(state, state.currentPlayerId);
+    if (share == 1) return null;
+    // (two digits at most, without zeros at the end)
+    final value = (p.upkeep * share).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+    final comma = Localizations.localeOf(context).languageCode == 'de';
+    return context.t('codexUnits:upkeepNow', args: {'value': comma ? value.replaceAll('.', ',') : value});
   }
 
   List<(IconData, String, String)> _stats(BuildContext context, UnitProfile p) => [

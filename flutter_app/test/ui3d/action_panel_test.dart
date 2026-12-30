@@ -34,6 +34,7 @@ void main() {
         onRepairWall: () => calls.add('repair'),
         onLayMine: () => calls.add('mine'),
         onClose: () => calls.add('close'),
+        onGuide: (type) => calls.add('guide:${type.name}'),
         preview: preview,
       );
   setUp(calls.clear);
@@ -67,14 +68,58 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.textContaining(text), findsOneWidget);
-      if (text == 'Needs an airfield to load') {
-        await tester.tap(find.byKey(const ValueKey('info')));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text('Details'));
-      await tester.pumpAndSettle();
-      expect(find.text('CLASSIC'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('aircraft without combat values say where they start from, a unit on board how it steps off', (tester) async {
+    const pos = Position(x: 1, y: 1);
+    final field = Building.create(BuildingType.airfield, pos, ownerID: 'player');
+    Unit own(UnitType type) => UnitFactory.createUnit(type, pos, ownerID: 'player');
+    Future<void> show(Unit unit, {Unit? carrier, bool atBase = false}) async {
+      final state = stateWith([unit, ?carrier], map: grass(), buildings: [if (atBase) field])
+          .copyWith(cargo: {if (carrier != null) carrier.id: [unit.id]});
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
+        body: Align(alignment: Alignment.bottomCenter, child: panel(state, Selection(unitId: unit.id))))));
+      await tester.tap(find.byKey(const ValueKey('info')));
+      await tester.pumpAndSettle();
+    }
+
+    await show(own(UnitType.scoutPlane), atBase: true);
+    expect(find.textContaining('Base: Airfield'), findsOneWidget);
+    await show(own(UnitType.scoutPlane));
+    expect(find.textContaining('No base'), findsOneWidget);
+
+    final aboard = find.byKey(const ValueKey('aboard'));
+    Finder says(String text) => find.descendant(of: find.byKey(const ValueKey('infoPanel')), matching: find.text(text));
+    final soldier = own(UnitType.soldierTroop);
+    await show(soldier);
+    expect(aboard, findsNothing);
+    const stepOff = 'On board. Tap the land beside it to step off.';
+    await show(soldier, carrier: own(UnitType.galley));
+    expect(says(stepOff), findsOneWidget);
+    await show(soldier, carrier: own(UnitType.transportHelicopter));
+    expect(says(stepOff), findsOneWidget);
+    await show(soldier, carrier: own(UnitType.transportPlane), atBase: true);
+    expect(says(stepOff), findsOneWidget);
+    await show(soldier, carrier: own(UnitType.transportPlane));
+    expect(says('On board. You can only step off at your airfield.'), findsOneWidget);
+    await show(own(UnitType.paratrooper), carrier: own(UnitType.transportPlane));
+    expect(aboard, findsNothing);
+  });
+
+  testWidgets("where someone else's aircraft starts from and what is on board stays unsaid", (tester) async {
+    Unit theirs(UnitType type) => UnitFactory.createUnit(type, const Position(x: 1, y: 1), ownerID: 'ai_player');
+    final plane = theirs(UnitType.scoutPlane), soldier = theirs(UnitType.soldierTroop), galley = theirs(UnitType.galley);
+    final state = stateWith([plane, soldier, galley], map: grass()).copyWith(cargo: {galley.id: [soldier.id]});
+    for (final unit in [plane, soldier]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
+        body: Align(alignment: Alignment.bottomCenter, child: panel(state, Selection(unitId: unit.id))))));
+      expect(find.byKey(const ValueKey('infoPanel')), findsOneWidget);
+      expect(find.byKey(const ValueKey('aboard')), findsNothing);
+      expect(find.textContaining('No base'), findsNothing);
     }
   });
 
@@ -333,7 +378,7 @@ void main() {
         isEmpty);
   });
 
-  testWidgets('large buttons call the game, details open the classic panel', (tester) async {
+  testWidgets('large buttons call the game, the question mark opens the page of the unit', (tester) async {
     final farmer = UnitFactory.createUnit(UnitType.farmer, const Position(x: 1, y: 1), ownerID: 'player');
     final map = grass().withTile(const Tile(
         position: Position(x: 1, y: 1), type: TileType.grass, resourceType: ResourceType.food, resourceAmount: 20));
@@ -352,15 +397,66 @@ void main() {
     await tester.tap(harvest);
     expect(calls, ['harvest']);
     expect(find.text('CLASSIC'), findsNothing);
-    // Details stand under "Info", so the bar keeps its room.
-    expect(find.text('Details'), findsNothing);
+    // It stands under "Info", so the bar keeps its room, and in place of the classic panel.
+    final guide = find.byKey(const ValueKey('unitGuide'));
+    expect(guide, findsNothing);
     await tester.tap(find.byKey(const ValueKey('info')));
     await tester.pump();
+    expect(find.byKey(const ValueKey('details')), findsNothing);
+    expect(find.byTooltip('Farmer in How to play'), findsOneWidget);
+    expect(tester.getSize(guide).shortestSide, greaterThanOrEqualTo(HudStyle.touch));
+    await tester.tap(guide);
+    expect(calls.last, 'guide:farmer');
+    await tester.tap(find.byTooltip(RegExp(r'^Close')));
+    expect(calls.last, 'close');
+  });
+
+  testWidgets('the question mark takes no height from the name', (tester) async {
+    final soldier = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith([soldier], map: grass());
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(unitId: soldier.id)))),
+    ));
+    await tester.tap(find.byKey(const ValueKey('info')));
+    await tester.pump();
+    final info = find.byKey(const ValueKey('infoPanel'));
+    final name = find.descendant(of: info, matching: find.text('Soldier Troop'));
+    expect(tester.getTopLeft(name).dy, tester.getTopLeft(info).dy);
+  });
+
+  testWidgets('a building has details, which open the classic panel, and no question mark', (tester) async {
+    final market = Building.create(BuildingType.market, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith(const [], buildings: [market], map: grass());
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(buildingId: market.id)))),
+    ));
+    await tester.tap(find.byKey(const ValueKey('info')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('unitGuide')), findsNothing);
+    expect(find.text('CLASSIC'), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('details')));
     await tester.tap(find.byKey(const ValueKey('details')));
     await tester.pump();
     expect(find.text('CLASSIC'), findsOneWidget);
-    await tester.tap(find.byTooltip(RegExp(r'^Close')));
-    expect(calls.last, 'close');
+  });
+
+  testWidgets("someone else's unit has no question mark", (tester) async {
+    final theirs = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 1, y: 1), ownerID: 'ai_player');
+    final s = stateWith([theirs], map: grass());
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(unitId: theirs.id)))),
+    ));
+    expect(find.byKey(const ValueKey('infoPanel')), findsOneWidget);
+    expect(find.byKey(const ValueKey('unitGuide')), findsNothing);
   });
 
   test('the units that can harvest a tile are asked, not guessed', () {

@@ -114,8 +114,7 @@ With no order set and no harvesting unit selected the screens are as before.
   clears the orders.
 - **Backend.** The app has no client for `backend_service` (`utils/http_utils.dart`
   is not used anywhere); all commands are local. Nothing to do there.
-- **3D.** The 3D action panel shows the same switch under its header (and the
-  classic panel under "Details" has it too). The 3D map does not draw the
+- **3D.** The 3D action panel shows the same switch under its header. The 3D map does not draw the
   small unit mark; the panel shows whether the order is on.
 - **Milestone commits.** The 3D panel hook landed in the UI commit (milestone 3)
   because both panels use the same widget; milestone 6 adds its test.
