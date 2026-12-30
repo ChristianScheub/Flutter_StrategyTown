@@ -3,6 +3,7 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'support/solutions.dart' show at;
 import 'support/solutions_ww2.dart';
 import 'package:game_ai/internals.dart';
 
@@ -72,6 +73,28 @@ void main() {
 
   // Nobody appears out of nowhere: who comes later is announced and enters over the edge, or was shown waiting. Only
   // paratroopers come down in the middle of the map, with the same notice.
+  // What its hint says.
+  test('ike_10: bombers reach the bunkers of one beach from each airfield and can move to the others', () {
+    final bot = Bot.of(ww2Missions.singleWhere((m) => m.id == 'ike_10'));
+    final state = bot.state;
+    final bombers = [for (final u in state.units) if (u.ownerID == bot.me && u.type == UnitType.bomber) u];
+    final radius = AirFlight.radiusOf(state, bombers.first);
+    final bunkers = [for (final b in state.buildings) if (b.ownerID != bot.me && b.position.x == 14) b.position];
+    final reached = {
+      for (final base in AirBases.positionsOf(state, bot.me))
+        base: {for (final b in bunkers) if (base.manhattanDistance(b) <= radius) b},
+    };
+    expect(reached, {
+      at(7, 5): {at(14, 4), at(14, 7)},
+      at(7, 18): {at(14, 14), at(14, 17)},
+      at(7, 26): {at(14, 24), at(14, 27)},
+    });
+    expect(bombers.map((u) => u.position).toSet(), {at(7, 18)});
+    for (final base in [at(7, 5), at(7, 26)]) {
+      expect(AirOrders.relocate(state, bot.me, [for (final u in bombers) u.id], base).error, isNull, reason: '$base');
+    }
+  });
+
   test('every unit that arrives later comes over the edge with notice, or waits on the map', () {
     for (final m in ww2Missions) {
       final rows = (m.start as PlacedStart).rows;

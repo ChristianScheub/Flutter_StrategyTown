@@ -8712,7 +8712,7 @@
           "fast": "Win by round 60"
         },
         "hint": {
-          "ships": "Howitzers break the bunkers, bombers those near your airfield. Both outrange your ships."
+          "ships": "Howitzers and bombers break the bunkers. Each airfield reaches only its own beach: relocate your bombers there."
         },
         "lose": {
           "1": "Fewer than 20 units are left",
@@ -18247,7 +18247,7 @@
           "fast": "Siege bis Runde 60"
         },
         "hint": {
-          "ships": "Haubitzen brechen die Bunker, Bomber die nahe an deinem Flugplatz. Beide reichen weiter als deine Schiffe."
+          "ships": "Haubitzen und Bomber brechen die Bunker. Jeder Flugplatz erreicht nur seinen Strand: Verlege die Bomber dorthin."
         },
         "lose": {
           "1": "Weniger als 20 Einheiten übrig sind",
