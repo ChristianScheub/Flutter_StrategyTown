@@ -142,6 +142,22 @@ void main() {
           final there = _now(state, after, _at(5));
           expect(const Area(3, 1, 6, 3).contains(there), isTrue);
         });
+
+        test('a garrison goes up to an enemy it cannot strike yet, no farther than its leash', () {
+          final state = _start(mine, const [Piece.unit(_soldier, 11, 2)]);
+          const post = Area(4, 2, 9, 2);
+          final after = _carryOut(state, _at(5), const Hold(post, leash: 1, meets: true));
+          final there = _now(state, after, _at(5));
+          expect(there.x, greaterThan(5));
+          expect(there.x, lessThanOrEqualTo(10));
+          expect(_now(state, _carryOut(state, _at(5), const Hold(post, leash: 1)), _at(5)), _at(5));
+        });
+
+        test('a garrison with nobody to meet goes back from outside its post', () {
+          final state = _start(mine, const [Piece.unit(_soldier, 19, 2)]);
+          final after = _carryOut(state, _at(5), const Hold(Area(3, 2, 4, 2), leash: 1, meets: true));
+          expect(_now(state, after, _at(5)).x, lessThan(5));
+        });
       });
 
       group('Assault', () {

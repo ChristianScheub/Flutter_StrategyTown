@@ -308,7 +308,7 @@ the combat autopilot both go through it. No brain has to know orders or locks, s
 | Order | Meaning | Status |
 |---|---|---|
 | `Stand({holdFire = false})` | Stays on its tile and strikes what it reaches from there; with `holdFire` it does nothing. | new as an order; today the role `guard` |
-| `Hold(area, {leash = 0})` | Goes to the area and stays in it. Strikes what it reaches from a tile of the area or, with a leash, from a tile at most that far outside; then it goes back. | exists; may step to strike (new), leash (new) |
+| `Hold(area, {leash = 0, meets = false})` | Goes to the area and stays in it. Strikes what it reaches from a tile of the area or, with a leash, from a tile at most that far outside; then it goes back. With `meets` it also goes up to an enemy in or beside that ground, never outside it: a garrison (D-60). Not every leash meets: at Munda the leashed line would then let a play without a plan win. | exists; may step to strike (new), leash (new), `meets` (D-60) |
 | `Assault()` | Storms the nearest enemy, through walls if need be. | exists |
 | `Advance(area)` | Marches to the area and fights what is in reach on the way. | exists |
 | `Flee(area)` | Marches to the area without fighting. | exists |
@@ -454,7 +454,7 @@ The starting point of every conversion. It gives a playable mission without any 
 
 | Before | Converted | Sides |
 |---|---|---|
-| `SeatRole.guard`, units no order applies to | A garrison (walls, tower, ford, fort): `otherwise: Stand()`, it strikes what it reaches. A field army: nothing, so quiet start, then Free. Which first? See Q-08 | 154 |
+| `SeatRole.guard`, units no order applies to | A garrison (walls, tower, ford, fort): `otherwise: Stand()`, it strikes what it reaches (since D-60: `garrison`). A field army: nothing, so quiet start, then Free. Which first? See Q-08 | 154 |
 | `SeatRole.assault` | `otherwise: Assault()`: the quiet start, then it storms. A side that has to storm at once: `quietRounds: 0` | 79 |
 | `Order(..., Hold / Advance / Flee / Protect / Assault)` | unchanged; `Hold` may now step inside its area to strike | 237 orders |
 | Trigger without effect + `when: Fired(...)` / `Not(Fired(...))` | `until:` on the first order; the trigger goes when nothing else names it | 105 triggers |
@@ -594,8 +594,12 @@ In all three the idle player never wins, and no text changed.
 
 #### Patterns
 
-**The rule.** `Stand()` is only for a real garrison: behind a wall, in a tower, a fort, a town or a castle, or at a ford it guards. A side that
-stands does nothing when it is shot from afar, and that is what the rebuild is meant to end. Everything else, in this order:
+**The rule (D-60).** Garrisons react. Whoever guards something comes out to who comes near or shoots at it, strikes and goes back:
+`garrison(side, post, groups: ..., leash: ...)` of `mission_kit.dart`, which is `Hold(post, leash, meets: true)`. Draw the post round what is
+guarded, not only round the guards. In the open the leash is one less than the longest range of the player (2 against archers); behind walls or on an
+island 1 does. A garrison that only strikes next door
+needs some shooters of its time, or a reason why not: else archers who step back after each shot wear it down for free. `Stand()` is no longer the order of a garrison: a fort could be shot down beside it. Where it is still used, the
+test `garrisons_test.dart` lists the mission with its reason. Everything else, in this order:
 
 1. no order: free, as in the free game;
 2. where the table or history does not allow that: `Hold(post), until: GroupStruck(...)`, free afterwards;
@@ -604,10 +608,10 @@ stands does nothing when it is shot from afar, and that is what the rebuild is m
 
 If the losses of the model solution rise by more than half **and** by more than 4 units, the player gets more pieces.
 
-**Garrison** (behind a wall, in a tower, fort, ford or city): it stays and strikes what it reaches.
+**Garrison** (behind a wall, in a tower, fort, ford or city): it comes out a short way and goes back (D-60).
 
 ```dart
-directed('gates', 'Persian defenders', [...], otherwise: const Stand()),
+orders: [garrison('persians', const Area(28, 6, 31, 16), groups: {'camp'}, leash: 2)],
 ```
 
 **Field army** (in the open): take the first of these that fits.
@@ -646,7 +650,7 @@ directed('reserve', 'Reserve', [house(41, 3)], quietRounds: 0, otherwise: const 
 
 | Question | Answer |
 |---|---|
-| Garrison: `Stand` or `Hold` with a leash? (`alexander_05`) | `Stand`. `Hold` over the area of the posts with a leash of 1 to 3, and `Hold` for the four at Persepolis, cost the model solution its third star. `Hold` exactly on the posts, leash 0, kept it but lost 4 fighters, the limit of the bonus star |
+| Garrison: `Stand` or `Hold` with a leash? (`alexander_05`) | `Stand`. `Hold` over the area of the posts with a leash of 1 to 3, and `Hold` for the four at Persepolis, cost the model solution its third star. `Hold` exactly on the posts, leash 0, kept it but lost 4 fighters, the limit of the bonus star. Overruled for garrisons in general by D-60 |
 | Field army: `Hold` with a leash instead of `sally`? (`frederick_06`, 8 cannons of the player firing from 4 tiles; fallen of the group, cannons lost) | No. `sally`: wing 6/15, 8/8; army 0/22, 8/8; reserve 2/14, 8/8. Leash 8: 9/15, 8/8; 14/22, 2/8; 13/14, 5/8 |
 | Field army: free once hit instead of `sally`? (same set-up) | Army yes: 1/22, 8/8. Reserve acceptably: 12/14, 5/8, it falls back first and then returns; the players of the report play the same. Wing no: 10/15, 8/8, and the model solution, which waits for the charge, never wins |
 | Schwerin | Fell with every side converted and the pieces unchanged: the reserve storms into his post. More pieces and another way to play, not another order, saved him |
@@ -751,6 +755,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-57 | 2026-12-29 | Where no test player can earn a bonus star for few losses any more with the central AI: first up to 6 more units or a new model solution; if that does not help, the number of the star rises to the best measured value plus 1 (text in every language). The model solution must win; idle and blunt players must not. | No mission stays on the script AI (stage 8 deletes it). | Decided (coordinator) |
 | D-58 | 2026-12-29 | A ship under an order does not make for a building it cannot harm (harbour, library and the like). | It would lie beside it for good: the six submarines of `ike_08` lay at the harbour from round 12 to the end. | Decided (coordinator) |
 | D-59 | 2026-12-29 | A unit that has spent its shot at aircraft this round (a SAM launcher, mobile flak that fired at one passing) does not choose an aircraft as its target, nor a unit that shares its tile with one. | The rules let it aim at the aircraft of a tile first and refuse the attack then, and the unit let its turn pass: 9 times in 300 games of all missions. The rules are asked, not copied (`CombatRules.spentOnAircraft`, `targetAt`). | Decided (coordinator) |
+| D-60 | 2027-01-02 | Garrisons react: whoever guards something comes out to an enemy who comes near or shoots at it, strikes and goes back, and cannot be drawn further than its leash (`garrison`, `Hold` with `meets`). `Stand()` is no longer the rule for a garrison (changes Q-08 (c)). | Owner, having played the Granicus and Tyre: the guards watched their fort being shot down and no ship or man at Tyre moved. A charge while the player is near ran out onto the mole; plain `Hold` with a leash got 6 of 10 guards at the Granicus to strike. | Decided (owner) |
 
 ## 10. Alternatives considered
 
@@ -1888,7 +1893,7 @@ All questions:
 | Q-05 | What does the diplomacy window show for a side of a mission? | as today / "does not negotiate" | "does not negotiate": no forecast, no offer by any way, nothing about its opinion; war, leaving an alliance and the history stay (UX expert) | stage 6 | Answered |
 | Q-06 | Do blunt test players need to win as often as today (27 of 100)? | yes / fewer is fine | fewer is fine (17 in the trial): the model solution is the yardstick | stage 7 | Answered: fewer is fine, the model solution is the yardstick of the tests |
 | Q-07 | Should the plan of the free units leave ordered units out when it weighs strength? | yes, for directed sides / as the autopilot does today | yes, by a list handed to the view that is empty in the free game; the autopilot stays as it is (C-01) | stage 5 | Answered: not built; the plan of the free units weighs strength as in the free game, and the lock refuses commands to ordered units |
-| Q-08 | What do the sides do that only stand guard today, when their mission is converted? | (a) free after the quiet start / (b) free, but at most 3 tiles from their post / (c) on their post: they strike what they reach, but **do not step towards** an enemy one tile out of reach, as today | (a) as the rule, (c) where the story needs a garrison that stays or the mission becomes too hard. It follows what the owner said: enemies react as on the free map (D-02), harder missions are accepted, and more holding is the means to adapt them (D-28). Missions that need rework if *all* guards did the same: (a) 61, (b) 59, (c) 46. Whom a unit strikes, and how, is the same code in all of them | with the Go | Answered: built as recommended, (a) as the rule and (c) as `Stand()` for garrisons |
+| Q-08 | What do the sides do that only stand guard today, when their mission is converted? | (a) free after the quiet start / (b) free, but at most 3 tiles from their post / (c) on their post: they strike what they reach, but **do not step towards** an enemy one tile out of reach, as today | (a) as the rule, (c) where the story needs a garrison that stays or the mission becomes too hard. It follows what the owner said: enemies react as on the free map (D-02), harder missions are accepted, and more holding is the means to adapt them (D-28). Missions that need rework if *all* guards did the same: (a) 61, (b) 59, (c) 46. Whom a unit strikes, and how, is the same code in all of them | with the Go | Answered: built as recommended, (a) as the rule and (c) as `Stand()` for garrisons; for garrisons changed by D-60 |
 | Q-09 | Should the change for sides without a city (6.5, point 1) also hold in the free game? | missions only / everywhere | Missions only. An *enemy* without a city is attacked in the free game already: in 24 games 9 sides lost their last city while they still had an army; 8 were gone within 3 rounds, one when its 15 rounds were over. The change is about how a side *itself* plays without a city; in those games it made no difference | – | Answered by the owner: missions only, D-20 |
 | Q-10 | Very easy and Easy overlook an enemy beside them, far from their own buildings. What to do? | (a) missions from Medium up (D-21) / (b) correct it in the AI for every game: these levels also strike an enemy within 2 tiles | (b), as a small pull request of its own that needs no other stage (stage 0). The code describes this level as "hits the nearest enemy in reach", so it is a fault. Turns without an attack: in missions 58 and 56 % → 6 %, in the free game 7 and 8 % → 6 and 4 %. Easy did not get stronger against its old self (49.9 % of the cities, ± 1.6, 80 games). To be measured properly before it is merged. D-21 then only excludes the Adaptive AI | – | Answered by the owner: (b), D-30 |
 | Q-11 | How does "More → AI difficulty" look in a mission? | – | – | – | Decided: as today (D-37) |

@@ -83,7 +83,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Defeat**: your commander falls, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: a Persian lord strikes at your commander when you have crossed; losing the commander loses the mission.
 - **Map**: a river with three fords, a steep far bank (mountains with two cuts), Greek mercenaries on a hill behind.
-- **Troops**: you 10 pikemen, 8 riders, 4 archers, 1 commander (23). Persians 14 riders, 6 archers, 10 mercenaries (30).
+- **Troops**: you 14 pikemen, 10 riders, 6 archers, 1 commander (31). Persians 14 riders, 8 archers, 10 mercenaries (32).
 - **Limit**: 60. **Food**: 3800. **Stars**: see Texts.
 - **Briefing** en: "Behind this water waits the first Persian army, looking for your helmet. Cleitus rides beside you. Cross, beat their horse and take their camp." / de: „Hinter diesem Wasser wartet das erste Heer der Perser und sucht deinen Helm. Kleitos reitet neben dir. Setz über, schlag ihre Reiter und nimm ihr Lager.“
 - **Hint** en: "Cross at a ford. Keep your commander covered." / de: „Überquere an einer Furt. Halte deinen Feldherrn gedeckt.“
@@ -114,6 +114,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Tech**: plus `sawmilling`, `seafaring`, `siege_engineering`, `siege_crews`. **Limit**: 80. **Food**: town with 3
   farms and a harbour. **Stars**: see Texts.
 - **Briefing** en: "The city says it cannot be taken, because it stands in the sea. Win the sea first, then bring the land to it. Keep your own town safe." / de: „Die Stadt sagt, sie sei nicht einzunehmen, weil sie im Meer steht. Gewinne erst das Meer, dann bring das Land zu ihr. Schütze deine Stadt.“
+- **Hint** (sea) en: "Their galleys fight as one. Build more at your harbour and keep yours together." / de: „Ihre Galeeren kämpfen gemeinsam. Baue im Hafen weitere und halte deine zusammen.“
 - **Hint** en: "Engines hit walls from three tiles away. Keep guards by them." / de: „Belagerungsgeräte treffen Mauern aus drei Feldern Entfernung. Gib ihnen Wachen.“
 - **Texts**: Ziele de: (1) „Versenke die Galeeren von Tyros“ (2) „Nimm die Inselstadt ein“. Sterne en: "Lose no galley"; "Win by round 45". Sterne de: „Verliere keine Galeere“; „Siege bis Runde 45“.
 
@@ -258,6 +259,10 @@ down go for the catapults on their way to the river; in mission 8 the three raid
 Hydaspes the king stands behind his fortress in a corner walled by mountains, the way in held by six men, so that no
 ride round his army reaches him (`hydaspes_test.dart`). One star asks to stay at the ford until the elephants break: marching at
 the nearest enemy wins without it (`naive_player_test.dart`).
+
+Garrisons react (2027): the camp at the Granicus comes out to whoever comes near it, so you have 4 more pikemen, 2 more
+riders and 2 more archers there, and 2 archers stand with the mercenaries. At Tyre the galleys row out to meet yours and the men of the island meet whoever lands; nobody runs
+down the mole (`garrisons_test.dart`).
 
 ## 10. After the history review
 

@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 
+import 'army_tactics.dart' as tactics;
 import 'bot.dart';
 import 'solutions.dart';
 import 'solutions_caesar.dart';
@@ -20,8 +21,14 @@ final Map<String, Policy Function()> alexanderSolutions = {
       },
   'alexander_02': () => (bot) {
         final stage = _stage(bot);
-        // Over the northern ford, so that only one wing of the Persian horse meets the army as it comes out of the water.
-        army(bot, stage == 'cross' ? at(17, 6) : stage == 'horse' ? (member(bot, 'horse') ?? at(19, 6)) : at(30, 11));
+        // Deep over the middle ford, after their horse, then all on the camp.
+        tactics.army(
+            bot,
+            stage == 'cross'
+                ? at(17, 10)
+                : stage == 'horse'
+                    ? (tactics.nearest(tactics.group(bot, 'horse'), at(19, 6)) ?? at(19, 6))
+                    : at(30, 11));
       },
   'alexander_03': () => (bot) {
         // The army waits before the narrows for the first rounds, so that their line has to come through to it.
@@ -31,14 +38,21 @@ final Map<String, Policy Function()> alexanderSolutions = {
           army(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9));
         }
       },
-  'alexander_04': () => (bot) {
-        bot.strike();
-        if (_stage(bot) == 'sea') {
-          go(bot, member(bot, 'navy') ?? at(22, 7), [for (final u in bot.mine(UnitType.galley)) u.id]);
-        } else {
-          go(bot, at(28, 12), fighters(bot));
-        }
-        bot.strike();
+  'alexander_04': () {
+        var built = 0;
+        return (bot) {
+          // Their galleys come out to meet whoever sails up, so the harbour builds a fleet that outnumbers them.
+          while (built < 6 && bot.built(BuildingType.harbour).any((h) => bot.run(TrainUnit(bot.me, h.id, UnitType.galley)))) {
+            built++;
+          }
+          bot.strike();
+          if (_stage(bot) == 'sea') {
+            go(bot, member(bot, 'navy') ?? at(22, 7), [for (final u in bot.mine(UnitType.galley)) u.id]);
+          } else {
+            go(bot, at(28, 12), fighters(bot));
+          }
+          bot.strike();
+        };
       },
   'alexander_05': () => (bot) {
         final stage = _stage(bot);

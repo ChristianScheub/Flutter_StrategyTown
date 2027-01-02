@@ -1,0 +1,178 @@
+import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
+import 'package:test/test.dart';
+
+import 'support/bot.dart';
+import 'support/garrison_probe.dart';
+import 'support/sensible.dart';
+import 'support/solutions.dart';
+import 'support/step_back.dart';
+
+const _open = 'open: pull request 2 of "garrisons react"';
+const _undecided = 'open: found by this test, not decided yet';
+
+/// Missions whose guards can still be shot, or watch what they guard being shot. The list only shrinks: a mission
+/// that no longer fails has to leave it.
+const _known = {
+  'alexander_01': _open,
+  'alexander_03': _open,
+  'alexander_06': _open,
+  'alexander_09': _open,
+  'alexander_10': _open,
+  'caesar_03': _open,
+  'caesar_05': _open,
+  'caesar_07': _open,
+  'caesar_10': _open,
+  'caesar_19': _open,
+  'ike_04': _open,
+  'hannibal_01': _open,
+  'hannibal_04': _open,
+  'hannibal_06': _open,
+  'napoleon_07': _open,
+  'alexander_05': _undecided,
+  'foundations_06': _undecided,
+  'foundations_08': _undecided,
+  'caesar_06': _undecided,
+  'varga_05': _undecided,
+  'varga_08': _undecided,
+  'alexander_07': _undecided,
+  'caesar_01': _undecided,
+  'caesar_02': _undecided,
+  'caesar_08': _undecided,
+  'foch_03': _undecided,
+  'foch_05': _open,
+  'foch_04': _undecided,
+  'genghis_06': _undecided,
+  'genghis_08': _undecided,
+  'ike_02': _undecided,
+  'ike_07': _undecided,
+  'ike_10': _undecided,
+  'varga_10': _undecided,
+};
+
+/// A garrison comes out to whoever comes near or shoots at it, strikes and goes back.
+void main() {
+  setUpAll(() {
+    Campaign.install();
+    CentralPlayers.verbose = false;
+  });
+  setUp(() => GameRng.seed(5));
+
+  group('no guard watches quietly', () {
+    for (final id in [for (final c in Campaign.chapters) for (final m in c.missions) m.id]) {
+      test(id, () {
+        Campaign.install();
+        final silent = silentHits(id);
+        if (_known.containsKey(id)) {
+          expect(silent, isNotEmpty, reason: '$id is fine now: take it off the list (${_known[id]})');
+        } else {
+          expect(silent, isEmpty, reason: 'give the guards `garrison(...)`, not `Stand()` (mission_kit.dart)');
+        }
+      });
+    }
+  });
+
+  for (final id in const ['alexander_02', 'alexander_04']) {
+    test('$id: all three stars can still be won', () {
+      final verdict = Bot(id).play(solutions[id]!(), rounds: 90);
+      expect((verdict?.won, verdict?.stars), (true, 3));
+    });
+
+    test('$id: a player with common sense wins on the levels up to Medium', () {
+      for (final level in const ['veryEasy', 'easy', 'medium']) {
+        GameRng.seed(5);
+        final bot = Bot(id);
+        bot.state = bot.state.copyWith(aiLevels: {for (final k in bot.state.aiLevels.keys) k: level});
+        expect(bot.play(sensible, rounds: 90)?.won, isTrue, reason: level);
+      }
+    });
+  }
+
+  group('alexander_02', () {
+    test('the camp strikes whoever shoots at its fort', () {
+      final bot = Bot('alexander_02');
+      final archer = bot.mine(UnitType.archer).first.id;
+      _put(bot, archer, const Position(x: 27, y: 11));
+      expect(bot.run(Attack(bot.me, archer, const Position(x: 30, y: 11))), isTrue);
+      // (the fort fires back by itself: what counts is that men move)
+      final camp = bot.state.scenario!.objectives!.tags['camp']!.toSet();
+      Set<Position> places() => {for (final u in bot.state.units) if (camp.contains(u.id)) u.position};
+      final before = places();
+      bot.play((_) {}, rounds: 1);
+      expect(places().difference(before), isNotEmpty);
+    });
+
+    test('an archer who shoots into the camp from farther than a guard can step is answered', () {
+      final bot = Bot('alexander_02');
+      final archer = bot.mine(UnitType.archer).first.id;
+      _put(bot, archer, const Position(x: 25, y: 10));
+      expect(bot.run(Attack(bot.me, archer, const Position(x: 28, y: 10))), isTrue);
+      final before = bot.unit(archer)!.currentHealth;
+      bot.play((_) {}, rounds: 2);
+      expect(bot.unit(archer)?.currentHealth ?? 0, lessThan(before));
+    });
+
+    test('archers who step back after each shot pay for it', () {
+      for (final level in const ['veryEasy', 'easy', 'medium', 'hardRules', 'mediumEnhanced']) {
+        GameRng.seed(5);
+        final bot = Bot('alexander_02');
+        bot.state = bot.state.copyWith(aiLevels: {for (final k in bot.state.aiLevels.keys) k: level});
+        final tags = bot.state.scenario!.objectives!.tags;
+        final got = stepBack(bot, tags['camp']!.toSet(), tags['horse']!.toSet(), const Position(x: 30, y: 11));
+        // A third of them, or more rounds than without the camp's archers (19): too long for the star for speed.
+        expect(got.lost >= 2 || got.rounds >= 21, isTrue, reason: '$level: $got');
+      }
+    });
+
+    test('a rider that comes and goes does not draw the camp away', () {
+      _lure('alexander_02', 'camp', UnitType.rider,
+          near: const Position(x: 25, y: 11), far: const Position(x: 19, y: 11), post: const Area(28, 6, 31, 16), leash: 2);
+    });
+  });
+
+  group('alexander_04', () {
+    test('the galleys come out to a ship in their waters and go back', () {
+      _lure('alexander_04', 'navy', UnitType.galley,
+          near: const Position(x: 20, y: 7), far: const Position(x: 15, y: 3), post: const Area(22, 6, 23, 9), leash: 2);
+    });
+
+    test('the town strikes whoever comes to the island, and nobody runs down the mole', () {
+      final bot = Bot('alexander_04');
+      final man = bot.mine(UnitType.pikeman).first.id;
+      _put(bot, man, const Position(x: 25, y: 12));
+      final health = bot.unit(man)!.currentHealth;
+      bot.play((_) {}, rounds: 3);
+      expect(bot.unit(man)?.currentHealth ?? 0, lessThan(health));
+      expect([for (final u in bot.state.units) if (u.ownerID != bot.me && !u.isNaval) u.position.x], everyElement(greaterThan(24)));
+    });
+  });
+}
+
+void _put(Bot bot, String id, Position at) {
+  bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) u.id == id ? u.copyWith(position: at) : u]);
+}
+
+/// A unit of [type] stands at [near] every other round for ten rounds, unhurt each time, and then stays away: no guard
+/// of [group] was ever further out than [leash] from its [post], and all are back on it afterwards.
+void _lure(String id, String group, UnitType type,
+    {required Position near, required Position far, required Area post, required int leash}) {
+  final bot = Bot(id);
+  final bait = bot.mine(type).first;
+  final guards = bot.state.scenario!.objectives!.tags[group]!.toSet();
+  Iterable<Position> places() => [for (final u in bot.state.units) if (guards.contains(u.id)) u.position];
+  final out = Area(post.left - leash, post.top - leash, post.right + leash, post.bottom + leash);
+  var came = false;
+  for (var round = 0; round < 14; round++) {
+    bot.state = bot.state.copyWith(units: [
+      for (final u in bot.state.units)
+        if (u.id != bait.id) u,
+      bait.copyWith(position: round < 10 && round.isEven ? near : far),
+    ]);
+    bot.play((_) {}, rounds: 1);
+    expect(places(), everyElement(predicate<Position>(out.contains, 'within the leash')));
+    came |= places().any((p) => !post.contains(p));
+  }
+  expect(came, isTrue, reason: 'nobody came out');
+  expect(places(), everyElement(predicate<Position>(post.contains, 'back on the post')));
+}

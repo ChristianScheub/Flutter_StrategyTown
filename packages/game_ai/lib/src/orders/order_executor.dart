@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:game_core/ai_support.dart';
 
 import '../actions/engagement.dart';
@@ -54,10 +56,11 @@ final class OrderExecutor {
     switch (order) {
       case Stand(:final holdFire):
         if (!holdFire) _strike(id, (p) => p == from, walls: true);
-      case Hold(:final area, :final leash):
-        final allowed = Area(area.left - leash, area.top - leash, area.right + leash, area.bottom + leash);
+      case Hold(:final area, :final leash, :final meets):
+        final allowed = _grown(area, leash);
         // On the way it strikes from where it stands, else from the area and its leash.
         final struck = _strike(id, (p) => allowed.contains(p) || p == from, walls: area.contains(from));
+        if (meets && !struck && _meet(id, allowed)) return;
         final unit = _unit(id);
         if (unit == null || area.contains(unit.position)) return;
         final wall = _marchInto(id, area);
@@ -91,6 +94,31 @@ final class OrderExecutor {
     }
   }
 
+  /// Goes up to the nearest enemy in or next to [allowed], staying inside it, and strikes from there. False when there
+  /// is none: the unit has nobody to meet and goes back.
+  bool _meet(String id, Area allowed) {
+    final unit = _unit(id);
+    if (unit == null || !unit.canAct) return false;
+    final reach = _grown(allowed, 1);
+    Position? foe;
+    for (final enemy in _view.enemyUnits) {
+      final at = enemy.position;
+      // An aircraft in the air is nobody to walk up to.
+      if (enemy.isAir || !reach.contains(at)) continue;
+      if (foe == null || at.manhattanDistance(unit.position) < foe.manhattanDistance(unit.position)) foe = at;
+    }
+    if (foe == null) return false;
+    final beside = _around(foe, 1);
+    final goal = Area(max(allowed.left, beside.left), max(allowed.top, beside.top), min(allowed.right, beside.right),
+        min(allowed.bottom, beside.bottom));
+    final from = unit.position;
+    if (!goal.contains(from)) _march.into(session, id, goal, near: foe);
+    final struck = _strike(id, allowed.contains);
+    // With no way to the enemy it does not wait out there: it goes back.
+    final now = _unit(id);
+    return struck || now == null || now.position != from || goal.contains(from);
+  }
+
   /// Marches towards [area]; where a wall is in the way, up to that wall, whose place it returns.
   Position? _marchInto(String id, Area area, {Position? near}) {
     final wall = _march.into(session, id, area, near: near, breach: true);
@@ -118,6 +146,8 @@ final class OrderExecutor {
   }
 
   static bool _anywhere(Position p) => true;
+
+  static Area _grown(Area a, int by) => Area(a.left - by, a.top - by, a.right + by, a.bottom + by);
 
   static Area _around(Position at, int reach) => Area(at.x - reach, at.y - reach, at.x + reach, at.y + reach);
 
