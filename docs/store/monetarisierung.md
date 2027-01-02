@@ -71,10 +71,11 @@ Gebraucht: Browser mit dem Google-Konto des Entwicklerkontos.
    geschlossenen Test mit mindestens 12 Testern, 14 Tage ununterbrochen
    ([Hilfe](https://support.google.com/googleplay/android-developer/answer/14151465)). Wer im internen Test ist,
    bekommt nicht zugleich den geschlossenen.
-7. **Händlerstatus** (EU, DSA): Kontodetails → About you, je App unter App-Inhalte; bis 1. Februar 2027 fällig
-   ([Hilfe](https://support.google.com/googleplay/android-developer/answer/17594752)). Ob du Händler bist,
-   entscheidest du. Ein Konto, das Geld einnimmt, zeigt Google mit voller Anschrift
-   ([Hilfe](https://support.google.com/googleplay/android-developer/answer/13628312)).
+7. **Händlerstatus** (EU, DSA): **erledigt** (Stand 2.1.2027), nichts mehr fällig. Das Konto ist als Händler erklärt,
+   die Angabe für Rivalburg ging mit der ersten Einreichung an Google
+   (ändern ließe sie sich unter Kontodetails → About you, je App unter App-Inhalte)
+   ([Hilfe](https://support.google.com/googleplay/android-developer/answer/17594752)). Ein Konto, das Geld einnimmt,
+   zeigt Google mit voller Anschrift ([Hilfe](https://support.google.com/googleplay/android-developer/answer/13628312)).
 8. **Gebühr**: in EU, Großbritannien und USA seit 30. Juni 2026 für die ersten 1 Mio. $ im Jahr 10 % Servicegebühr
    plus 5 % für Google Play Billing ([Hilfe](https://support.google.com/googleplay/android-developer/answer/16954621)).
    Dafür vorsorglich das 15-%-Programm annehmen: Verknüpfte Entwicklerkonten → Kontogruppe anlegen → „Review and
@@ -143,6 +144,7 @@ Mit einem Testkonto auf einem Gerät mit dem Store-Build:
 
 ## Offen
 
-- Rechtliche Prüfung: Datenschutzerklärung, Händlerstatus, Widerruf, Impressum.
+- Rechtliche Prüfung: Datenschutzerklärung, Händlerstatus (in Google Play erklärt; Apple: siehe
+  [app-store.md](app-store.md)), Widerruf, Impressum.
 - Steuern auf die Einnahmen (Besitzer, ggf. Steuerberatung).
 - Was die Kaufbibliothek von Google selbst überträgt.

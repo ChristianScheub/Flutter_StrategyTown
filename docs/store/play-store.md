@@ -59,8 +59,8 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
 2. Händlerkonto (Zahlungsprofil) in der Play Console anlegen, Steuerangaben ausfüllen, die App als kostenlos anlegen, den
    einmaligen Kauf `full_version` („Vollversion“, 2,99 €) einrichten und die Länder wählen. Schritt für
    Schritt: [monetarisierung.md](monetarisierung.md).
-3. **Händlerstatus (EU, Digital Services Act) angeben**, siehe unten. Wer eine App verkauft, ist in der Regel Händler;
-   Google trifft diese Einordnung nicht für dich.
+3. **Händlerstatus (EU, Digital Services Act): erledigt** (Stand 2.1.2027). Das Konto ist als Händler erklärt, Rivalburg
+   übernimmt das. Was Google deshalb öffentlich anzeigt, steht unten.
 4. Bei einem **persönlichen** Entwicklerkonto, das nach dem 13.11.2023 angelegt wurde: geschlossener Test mit
    mindestens 12 Testern, 14 Tage ununterbrochen, dann Produktionszugriff beantragen
    ([Hilfe](https://support.google.com/googleplay/android-developer/answer/14151465)).
@@ -79,7 +79,7 @@ Vor dem Anlegen in der Play Console nachsehen.
 - Entwicklername und eine Entwickler-E-Mail-Adresse stehen bei jeder App.
 - Wer als **Händler** eingestuft ist: zusätzlich **Anschrift und Telefonnummer**. Die Anschrift kommt aus dem
   Zahlungsprofil; ein Postfach wird nach Googles Hilfe nicht anerkannt.
-- Die Angabe des Händlerstatus ist bis **1. Februar 2027** fällig, ab **1. März 2027** werden die Kontaktdaten
+- Die Angabe des Händlerstatus (Frist 1. Februar 2027) ist gemacht. Ab **1. März 2027** werden die Kontaktdaten
   weltweit angezeigt.
 
 Quellen: [Play-Console-Hilfe zum Händlerstatus](https://support.google.com/googleplay/android-developer/answer/17594752),
