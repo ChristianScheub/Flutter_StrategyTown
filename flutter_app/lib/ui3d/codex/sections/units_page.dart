@@ -1,6 +1,8 @@
 // The page of one unit: values, what it can do, what it costs, what it is
 // good against, its upgrade line and where it comes from. The numbers are the
 // view-model's ([UnitProfile]), the words codexUnits' in the translations.
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
@@ -248,14 +250,14 @@ class UnitPage extends StatelessWidget {
     );
   }
 
-  /// The generations in one row; a longer line goes on in a second one, so that the names keep their room.
-  static const int _stepsInRow = 4;
+  /// The generations in one row; a longer line goes on in the next one, so that the names keep their room.
+  static int _stepsInRow(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 15 ? 2 : 4;
 
   Widget? _upgradeBlock(BuildContext context, UnitProfile p) {
     if (p.upgradeLine.length < 2 && p.predecessors.isEmpty) return null;
     final next = p.successor;
     final line = p.upgradeLine;
-    final width = line.length <= _stepsInRow ? line.length : (line.length + 1) ~/ 2;
+    final width = math.min(line.length, _stepsInRow(context));
     // (with one predecessor it stands in the line)
     final several = p.predecessors.length > 1;
     return CodexBlock(

@@ -161,7 +161,7 @@ void main() {
   test('training menus keep only the latest generation at all three base types', () {
     const pos = Position(x: 1, y: 1);
     for (final (kind, old, latest) in [
-      (BuildingType.barracks, UnitType.rider, UnitType.dragoon),
+      (BuildingType.barracks, UnitType.rider, UnitType.lightTank),
       (BuildingType.harbour, UnitType.warship, UnitType.galleon),
       (BuildingType.airfield, UnitType.fighter, UnitType.stealthFighter),
     ]) {
