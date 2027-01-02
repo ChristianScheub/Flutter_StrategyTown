@@ -4,6 +4,7 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
+import 'package:flutter_city_frontend/l10n/engine_texts.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_section.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_window.dart';
 import 'package:flutter_city_frontend/ui3d/codex/sections/places_map.dart';
@@ -46,6 +47,33 @@ void main() {
     expect(find.byKey(const ValueKey('codex-trains-knight')), findsOneWidget);
     await tapKey(tester, 'codex-trains-knight');
     expect(page(CodexRef.unit(UnitType.knight)), findsOneWidget);
+  });
+
+  testWidgets('a city trains the later infantry only with the technology of the mercenaries', (tester) async {
+    Future<String> count(Set<String> techs) async {
+      tester.view.physicalSize = _phone;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final me = state.currentPlayerId;
+      await tester.pumpWidget(MaterialApp(
+          theme: HudStyle.theme(ThemeData()),
+          home: CodexWindow(
+              key: ValueKey(techs.length),
+              state: state.copyWith(research: {...state.research, me: PlayerResearch(completed: techs)}),
+              initial: CodexRef.building(BuildingType.cityCenter))));
+      await tester.pumpAndSettle();
+      return tester.widget<Text>(find.textContaining(RegExp(r'^\d+ of \d+ unlocked$', caseSensitive: false)).first).data!;
+    }
+
+    final none = await count({}), powder = await count({'gunpowder'}), both = await count({'gunpowder', 'mercenaries'});
+    expect(powder, none, reason: 'gunpowder alone opens nothing in the city');
+    expect(both, isNot(none));
+  });
+
+  testWidgets('a unit page says which technology the city needs', (tester) async {
+    await pumpAt(tester, _phone, CodexRef.unit(UnitType.musketeer));
+    final city = BuildingType.cityCenter.nameIn(null), tech = techNameIn(null, 'mercenaries');
+    expect(find.text('$city (with $tech)'), findsOneWidget);
   });
 
   testWidgets('a building no unit can build does not say the player can build it', (tester) async {

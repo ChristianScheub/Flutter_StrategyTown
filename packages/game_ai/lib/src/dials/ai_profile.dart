@@ -69,10 +69,10 @@ enum ArsenalSkill {
   /// Units are chosen as before the concept (Very easy and Easy).
   none,
 
-  /// Counter-aware training, detectors, missiles (Medium).
+  /// Counter-aware training, detectors, missiles, the upgrade of units (Medium).
   basic,
 
-  /// Everything, including the covert crossing, the hack, spies, gas, carriers, the upgrade of units and the last resort
+  /// Everything, including the covert crossing, the hack, spies, gas, carriers and the last resort
   /// of nuclear use (Hard and up).
   advanced;
 
@@ -109,7 +109,8 @@ enum ArsenalSkill {
   bool get wantsDetectors => atLeast(ArsenalSkill.basic);
 
   bool get usesMissiles => atLeast(ArsenalSkill.basic);
-  bool get upgradesUnits => this == ArsenalSkill.advanced;
+  /// Whether the level upgrades its old units (`UnitUpgradeModule`) and hires infantry in a city without a barracks: from `basic`.
+  bool get upgradesUnits => atLeast(ArsenalSkill.basic);
   bool get usesStrategicStrikes => atLeast(ArsenalSkill.advanced);
 
   /// Whether this level protects the AGI race and treats its leader as a

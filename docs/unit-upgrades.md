@@ -62,3 +62,11 @@ upgraded in that mission ("closed in this mission") and stays in the lists (`Cou
 ## A new unit
 
 Set `successor` on the older row. Both need a price at the same kind of building. Add the link to `unit_chain_test.dart`.
+
+## The army overview and the computer players
+
+The army overview lists the units that can be upgraded right now, one row for each kind, at the end of "Needs you". The row
+says how many, the whole price, that they are done for the round and what range they lose; its button upgrades them all, or as
+many as the store pays for, the most experienced first. The reminder is on by default and can be switched off there.
+
+Computer players upgrade from Medium up: see "Upgrading" in [ai/mechanics.md](ai/mechanics.md).

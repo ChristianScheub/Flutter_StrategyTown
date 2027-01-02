@@ -1,0 +1,21 @@
+import 'package:game_core/game_core.dart';
+
+import '../auto_harvest/test_world.dart';
+
+/// An army beside a barracks with old units of two kinds: three archers that can all become musketeers (and shoot less
+/// far then), and five riders of whom the food pays for two. A farmer stands idle.
+GameState upgradeWorld() {
+  List<Unit> squad(UnitType type, int n, int x, int y) => [for (var i = 0; i < n; i++) unitAt(type, x, y, id: '${type.name}$i')];
+  const city = Position(x: 4, y: 4);
+  final food = 2 * UnitUpgradeRules.price(UnitType.rider, UnitType.dragoon)[ResourceType.food]!;
+  return world(testMap(), [
+    ...squad(UnitType.archer, 3, 5, 5),
+    ...squad(UnitType.rider, 5, 6, 5),
+    ...squad(UnitType.farmer, 1, 4, 5),
+  ], buildings: [
+    Building.create(BuildingType.cityCenter, city, ownerID: 'player'),
+    Barracks(id: 'base', position: const Position(x: 5, y: 5), ownerID: 'player'),
+  ]).copyWith(research: {
+    'player': const PlayerResearch(completed: {'gunpowder', 'cavalry_tactics'}),
+  }).updatePlayerResources('player', ResourcesCollection.empty().add(ResourceType.food, food).add(ResourceType.iron, 1000).add(ResourceType.wood, 1000));
+}

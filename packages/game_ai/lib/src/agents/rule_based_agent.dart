@@ -191,6 +191,9 @@ class RuleBasedAgent implements PlayerAgent {
       // Random events (on trial): one light fighter goes for the ruin.
       Step('ruin', needs: Needs.expansion, when: () => events() && AiExperiment.trial(session.playerId, 'ruins'),
           () => RuinModule(t).run()),
+      // Old units become new ones while they are rested, before the army moves them.
+      Step('unitUpgrade', needs: Needs.economy, when: () => t.plan.profile.arsenal.upgradesUnits, timed: false,
+          () => UnitUpgradeModule(t, reserveIron: _memory.reserveIron).run()),
       Step('military', () => MilitaryModule(t).run()),
       Step('siege', when: () => siege != null, () => siege!.run()),
       Step('air.fly', () => air.fly()),
@@ -198,8 +201,6 @@ class RuleBasedAgent implements PlayerAgent {
       // A strategic player upgrades by payback, far beyond level 3; the others upgrade with their surplus up to level 3.
       Step('upgrade', needs: Needs.economy,
           () => t.plan.strategicArmy ? UpgradeModule(t).run() : SurplusUpgradeModule(t).run()),
-      Step('unitUpgrade', needs: Needs.economy, when: () => t.plan.profile.arsenal.upgradesUnits, timed: false,
-          () => UnitUpgradeModule(t, reserveIron: _memory.reserveIron).run()),
     ];
   }
 }

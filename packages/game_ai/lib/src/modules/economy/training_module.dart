@@ -91,13 +91,51 @@ base class TrainingModule extends AiModule {
         _train(UnitType.mobileFlak, exact: true)) {
       trained++;
     }
-    for (final type in _wishlist(v)) {
+    // Before the wish list: under attack the workers must not eat what the defenders cost.
+    var hired = 0;
+    while (trained < _perTurn && hired < _hiredPerTurn && _hire()) {
+      hired++;
+      trained++;
+    }
+    for (final type in _wishlist(hired == 0 ? v : AiView(s.state, s.playerId), levies: hired == 0)) {
       if (trained >= _perTurn) break;
       if (_train(type)) trained++;
     }
   }
 
-  List<UnitType> _wishlist(AiView v) {
+  /// The infantry a city of mine hires without a barracks: the newest kind, or null when none may be hired.
+  UnitType? _hired(CityCenter city) => CityCenter.hired
+      .where((t) => UnitUpgradeRules.offeredIn(s.state, s.playerId, city, t) && ResearchRules.canTrainAt(s.state, s.playerId, city, t))
+      .firstOrNull;
+
+  /// Infantry the cities hire in a round: the barracks still have to be built beside it.
+  static const _hiredPerTurn = 3;
+
+  /// Under attack without a barracks (a fortress alone trains nobody, see [_wishlist]), the city nearest the enemy hires one infantryman. Dearer than
+  /// at a barracks, so only then, and no more of them than the army lacks.
+  bool _hire() {
+    if (!plan.profile.arsenal.upgradesUnits || plan.phase != AiPhase.defend) return false;
+    final v = AiView(s.state, s.playerId);
+    if (v.buildingCount(BuildingType.barracks) > 0 || v.army.length >= max(plan.armyTarget, 2 * v.myCities.length)) return false;
+    final threats = v.threatsNear();
+    int far(Building c) => [for (final e in threats) e.position.manhattanDistance(c.position)].fold(1 << 20, min);
+    final cities = v.myCities.whereType<CityCenter>().toList()..sortSame((a, b) => far(a).compareTo(far(b)));
+    for (final city in cities) {
+      if (_underFire(v, city.position)) continue;
+      final type = _hired(city);
+      if (type == null) continue;
+      final net = UpkeepRules.netFood(s.state, s.playerId) -
+          (UnitSpecs.of(type).upkeep * ResearchRules.upkeepFactor(s.state, s.playerId)).ceil();
+      if (net < 0 && v.amount(ResourceType.food) < -net * 25) continue;
+      // Two at once whatever it costs; the others leave what is saved for the barracks, without which no farm is built.
+      if (v.army.length >= 2 && !plan.canSpend(v, ResearchRules.trainingCost(s.state, s.playerId, city, type))) continue;
+      if (s.train(city.id, type)) return true;
+    }
+    return false;
+  }
+
+  /// [levies]: whether commanders may be called up as defenders, as nobody was hired.
+  List<UnitType> _wishlist(AiView v, {required bool levies}) {
     // No more farmers than there are fields for: the others would only eat.
     final farmers = v.unitCount(UnitType.farmer);
     var farmsNeeded = _need(plan.farmsTarget - v.buildingCount(BuildingType.farm) - farmers);
@@ -150,7 +188,7 @@ base class TrainingModule extends AiModule {
         : <UnitType>[];
 
     // Under attack without barracks: levy commanders from the city as defenders.
-    final levy = (plan.phase == AiPhase.defend && !hasBarracks)
+    final levy = (plan.phase == AiPhase.defend && !hasBarracks && levies)
         ? List.filled(_need(3 - v.unitCount(UnitType.commander)), UnitType.commander)
         : <UnitType>[];
 

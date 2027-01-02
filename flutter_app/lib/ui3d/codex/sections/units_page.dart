@@ -168,7 +168,11 @@ class UnitPage extends StatelessWidget {
     for (final t in p.trainers) {
       final name = t.building.nameIn(context);
       final where =
-          t.level > 1 ? context.t('codexUnits:level', args: {'building': name, 'level': t.level}) : name;
+          t.level > 1
+              ? context.t('codexUnits:level', args: {'building': name, 'level': t.level})
+              : t.building == BuildingType.cityCenter && CityCenter.hired.contains(type)
+                  ? context.t('codexUnits:withTech', args: {'building': name, 'tech': techNameIn(context, 'mercenaries')})
+                  : name;
       prices.putIfAbsent('${t.cost}', () => (t.cost, [])).$2.add(where);
     }
     return CodexBlock(
