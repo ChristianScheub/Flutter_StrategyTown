@@ -83,9 +83,19 @@ void main() {
       expect(bot.unit(archer)?.currentHealth ?? 0, lessThan(before));
     });
 
+    test('an archer who shoots into the camp from farther than a guard can step is answered', () {
+      final bot = Bot('alexander_02');
+      final archer = bot.mine(UnitType.archer).first.id;
+      _put(bot, archer, const Position(x: 25, y: 10));
+      expect(bot.run(Attack(bot.me, archer, const Position(x: 28, y: 10))), isTrue);
+      final before = bot.unit(archer)!.currentHealth;
+      bot.play((_) {}, rounds: 2);
+      expect(bot.unit(archer)?.currentHealth ?? 0, lessThan(before));
+    });
+
     test('a rider that comes and goes does not draw the camp away', () {
       _lure('alexander_02', 'camp', UnitType.rider,
-          near: const Position(x: 26, y: 11), far: const Position(x: 20, y: 11), post: const Area(28, 6, 31, 16), leash: 1);
+          near: const Position(x: 25, y: 11), far: const Position(x: 19, y: 11), post: const Area(28, 6, 31, 16), leash: 2);
     });
   });
 

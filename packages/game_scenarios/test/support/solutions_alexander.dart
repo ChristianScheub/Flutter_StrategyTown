@@ -30,7 +30,7 @@ final Map<String, Policy Function()> alexanderSolutions = {
             tactics.army(bot, stage == 'cross' ? at(17, 10) : (member(bot, 'horse') ?? at(19, 6)));
           } else {
             // The army draws up before the north end of their line and then falls on it in one body.
-            const muster = Position(x: 26, y: 5), end = Position(x: 30, y: 5);
+            const muster = Position(x: 26, y: 4), end = Position(x: 30, y: 5);
             bot.strike(tactics.fighters(bot));
             final men = tactics.fighters(bot);
             final there = men.where((id) => Bot.distance(bot.unit(id)!.position, muster) <= 4).length;

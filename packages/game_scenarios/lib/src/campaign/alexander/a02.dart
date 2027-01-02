@@ -48,7 +48,7 @@ final alexanderGranicus = mission(
     orders: [
       const Order('persians', Assault(), groups: {'horse'}, when: Fired('across')),
       const Order('persians', Hold(Area(18, 4, 19, 18)), groups: {'horse'}, id: 'horseStands', until: GroupStruck({'horse'})),
-      garrison('persians', Area(28, 6, 31, 16), groups: {'camp'}),
+      garrison('persians', Area(28, 6, 31, 16), groups: {'camp'}, leash: 2),
     ],
     defeat: const [commanderLost, Not(Units(min: 8))],
     roundLimit: 60,

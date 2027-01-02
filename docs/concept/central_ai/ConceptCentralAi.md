@@ -308,7 +308,7 @@ the combat autopilot both go through it. No brain has to know orders or locks, s
 | Order | Meaning | Status |
 |---|---|---|
 | `Stand({holdFire = false})` | Stays on its tile and strikes what it reaches from there; with `holdFire` it does nothing. | new as an order; today the role `guard` |
-| `Hold(area, {leash = 0, meets = false})` | Goes to the area and stays in it. Strikes what it reaches from a tile of the area or, with a leash, from a tile at most that far outside; then it goes back. With `meets` it also goes up to an enemy in or beside that ground, never outside it: a garrison (D-60). | exists; may step to strike (new), leash (new), `meets` (D-60) |
+| `Hold(area, {leash = 0})` | Goes to the area and stays in it. Strikes what it reaches from a tile of the area or, with a leash, from a tile at most that far outside; then it goes back. With a leash it also goes up to an enemy in or beside that ground, never outside it: a garrison (D-60). So `Hold(area)` is on the spot, `Hold(area, leash: n)` guards. | exists; may step to strike (new), leash (new), meets with a leash (D-60) |
 | `Assault()` | Storms the nearest enemy, through walls if need be. | exists |
 | `Advance(area)` | Marches to the area and fights what is in reach on the way. | exists |
 | `Flee(area)` | Marches to the area without fighting. | exists |
@@ -595,8 +595,9 @@ In all three the idle player never wins, and no text changed.
 #### Patterns
 
 **The rule (D-60).** Garrisons react. Whoever guards something comes out to who comes near or shoots at it, strikes and goes back:
-`garrison(side, post, groups: ..., leash: ...)` of `mission_kit.dart`, which is `Hold(post, leash, meets: true)`. Draw the post round what is
-guarded, not only round the guards. `Stand()` is no longer the order of a garrison: a fort could be shot down beside it. Where it is still used, the
+`garrison(side, post, groups: ..., leash: ...)` of `mission_kit.dart`, which is `Hold(post, leash)`. Draw the post round what is
+guarded, not only round the guards. In the open the leash is one less than the longest range of the player (2 against archers); behind walls or on an
+island 1 does. `Stand()` is no longer the order of a garrison: a fort could be shot down beside it. Where it is still used, the
 test `garrisons_test.dart` lists the mission with its reason. Everything else, in this order:
 
 1. no order: free, as in the free game;
@@ -609,7 +610,7 @@ If the losses of the model solution rise by more than half **and** by more than 
 **Garrison** (behind a wall, in a tower, fort, ford or city): it comes out a short way and goes back (D-60).
 
 ```dart
-orders: [garrison('persians', const Area(28, 6, 31, 16), groups: {'camp'})],
+orders: [garrison('persians', const Area(28, 6, 31, 16), groups: {'camp'}, leash: 2)],
 ```
 
 **Field army** (in the open): take the first of these that fits.
@@ -753,7 +754,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-57 | 2026-12-29 | Where no test player can earn a bonus star for few losses any more with the central AI: first up to 6 more units or a new model solution; if that does not help, the number of the star rises to the best measured value plus 1 (text in every language). The model solution must win; idle and blunt players must not. | No mission stays on the script AI (stage 8 deletes it). | Decided (coordinator) |
 | D-58 | 2026-12-29 | A ship under an order does not make for a building it cannot harm (harbour, library and the like). | It would lie beside it for good: the six submarines of `ike_08` lay at the harbour from round 12 to the end. | Decided (coordinator) |
 | D-59 | 2026-12-29 | A unit that has spent its shot at aircraft this round (a SAM launcher, mobile flak that fired at one passing) does not choose an aircraft as its target, nor a unit that shares its tile with one. | The rules let it aim at the aircraft of a tile first and refuse the attack then, and the unit let its turn pass: 9 times in 300 games of all missions. The rules are asked, not copied (`CombatRules.spentOnAircraft`, `targetAt`). | Decided (coordinator) |
-| D-60 | 2027-01-02 | Garrisons react: whoever guards something comes out to an enemy who comes near or shoots at it, strikes and goes back, and cannot be drawn further than its leash (`garrison`, `Hold` with `meets`). `Stand()` is no longer the rule for a garrison (changes Q-08 (c)). | Owner, having played the Granicus and Tyre: the guards watched their fort being shot down and no ship or man at Tyre moved. A charge while the player is near ran out onto the mole; plain `Hold` with a leash got 6 of 10 guards at the Granicus to strike. | Decided (owner) |
+| D-60 | 2027-01-02 | Garrisons react: whoever guards something comes out to an enemy who comes near or shoots at it, strikes and goes back, and cannot be drawn further than its leash (`garrison`, `Hold` with a leash). `Stand()` is no longer the rule for a garrison (changes Q-08 (c)). | Owner, having played the Granicus and Tyre: the guards watched their fort being shot down and no ship or man at Tyre moved. A charge while the player is near ran out onto the mole; plain `Hold` with a leash got 6 of 10 guards at the Granicus to strike. | Decided (owner) |
 
 ## 10. Alternatives considered
 

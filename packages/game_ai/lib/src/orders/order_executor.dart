@@ -56,11 +56,11 @@ final class OrderExecutor {
     switch (order) {
       case Stand(:final holdFire):
         if (!holdFire) _strike(id, (p) => p == from, walls: true);
-      case Hold(:final area, :final leash, :final meets):
+      case Hold(:final area, :final leash):
         final allowed = _grown(area, leash);
         // On the way it strikes from where it stands, else from the area and its leash.
         final struck = _strike(id, (p) => allowed.contains(p) || p == from, walls: area.contains(from));
-        if (meets && !struck && _meet(id, allowed)) return;
+        if (leash > 0 && !struck && _meet(id, allowed)) return;
         final unit = _unit(id);
         if (unit == null || area.contains(unit.position)) return;
         final wall = _marchInto(id, area);
