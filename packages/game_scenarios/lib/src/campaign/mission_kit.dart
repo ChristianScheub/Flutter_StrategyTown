@@ -84,7 +84,7 @@ const _beyondGuns = 8;
 /// the guards. In the open give a [leash] one less than the longest range the player has (2 against archers), so that no
 /// shooter stands where nobody answers; behind walls or on an island 1 does. Give this instead of `Stand()`, which lets a fort be shot down beside them.
 Order garrison(String side, Area post, {Set<String>? groups, int leash = 1}) =>
-    Order(side, Hold(post, leash: leash), groups: groups);
+    Order(side, Hold(post, leash: leash, meets: true), groups: groups);
 
 /// War between the player and each of [sides] from the first round.
 List<War> warWith(List<String> sides) => [for (final side in sides) War([you, side])];

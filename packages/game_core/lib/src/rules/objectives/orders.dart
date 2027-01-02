@@ -14,12 +14,13 @@ final class Stand extends Behaviour {
 }
 
 /// Move into [area], then stand there and attack what is in reach. A unit may also stand up to [leash] tiles outside the
-/// area to strike, and goes back afterwards. With a leash it also goes up to an enemy it has no strike at yet, never
+/// area to strike, and goes back afterwards. With [meets] it also goes up to an enemy it has no strike at yet, never
 /// further than the leash: a garrison that comes out and cannot be lured away.
 final class Hold extends Behaviour {
-  const Hold(this.area, {this.leash = 0});
+  const Hold(this.area, {this.leash = 0, this.meets = false});
   final Area area;
   final int leash;
+  final bool meets;
 }
 
 /// Attack what is in reach, else move towards [area]; for unarmed units (carts) too.

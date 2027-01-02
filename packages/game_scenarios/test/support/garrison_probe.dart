@@ -23,7 +23,7 @@ List<String> silentHits(String id, {int rounds = 12}) {
     for (final owner in {for (final u in bot.state.units) if (enemy(u.ownerID)) u.ownerID})
       for (final e in OrderRules.of(bot.state, owner).entries)
         if (e.value case Stand(holdFire: false)) e.key
-        else if (e.value case Hold(leash: > 0)) e.key
+        else if (e.value case Hold(meets: true)) e.key
         else if (e.value is Stand && briefs[bot.state.scenario!.factionOf[owner]]?.otherwise is Stand) e.key
   };
   if (watched.isEmpty) return const [];
