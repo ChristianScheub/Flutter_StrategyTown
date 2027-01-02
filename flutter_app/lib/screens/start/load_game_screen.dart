@@ -32,8 +32,7 @@ class _LoadGameScreenState extends State<LoadGameScreen> {
   }
 
   Future<void> _reload() async {
-    final list = await SaveGameService.getSaveList();
-    list.sort((a, b) => (b['timestamp'] as String? ?? '').compareTo(a['timestamp'] as String? ?? ''));
+    final list = (await SaveGameService.getSaveList()).reversed.toList();
     if (!mounted) return;
     setState(() {
       _saves = list;
@@ -64,8 +63,8 @@ class _LoadGameScreenState extends State<LoadGameScreen> {
     return AiDifficulty.values.where((d) => d.label == level).firstOrNull?.nameIn(context) ?? level;
   }
 
-  static String _when(BuildContext context, String? iso) {
-    final t = DateTime.tryParse(iso ?? '');
+  static String _when(BuildContext context, Map<String, dynamic> save) {
+    final t = SaveGameService.savedAt(save);
     if (t == null) return '';
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
@@ -132,7 +131,7 @@ class _LoadGameScreenState extends State<LoadGameScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text([_name(context, s), _when(context, s['timestamp'] as String?)].where((p) => p.isNotEmpty).join(' · '), overflow: TextOverflow.ellipsis),
+                Text([_name(context, s), _when(context, s)].where((p) => p.isNotEmpty).join(' · '), overflow: TextOverflow.ellipsis),
                 Text(_facts(context, s), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
               ]),
             ),
@@ -247,7 +246,7 @@ class _Detail extends StatelessWidget {
           const SizedBox(height: 120, child: ClipRRect(borderRadius: BorderRadius.all(Radius.circular(10)), child: SizedBox.expand(child: StartBackdrop(focusX: .75)))),
           const SizedBox(height: 12),
           Text(_LoadGameScreenState._name(context, save), style: const TextStyle(fontSize: 19)),
-          Text(_LoadGameScreenState._when(context, save['timestamp'] as String?), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+          Text(_LoadGameScreenState._when(context, save), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
           const SizedBox(height: 12),
           Text(_LoadGameScreenState._facts(context, save), style: const TextStyle(fontSize: 14)),
           const Spacer(),

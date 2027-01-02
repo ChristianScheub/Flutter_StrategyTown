@@ -121,8 +121,7 @@ void main() {
 
     Future<List<Map<String, dynamic>>> autos() async => (await tester.runAsync(SaveGameService.getSaveList))!
         .where((s) => s['name'] == SaveGameService.autoSaveName)
-        .toList()
-      ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
+        .toList();
 
     for (var i = 0; i < SaveGameService.autoSavesKept; i++) {
       expect(await tester.runAsync(() => SaveGameService.autoSave(c.read(gameStateProvider))), isTrue);

@@ -53,13 +53,9 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
       }
     }
 
-    // One entry per save; the list of [to] first, then what only [from] knows.
-    final list = <String, String>{};
-    for (final entry in [...thereList, ...oldList]) {
-      list.putIfAbsent((jsonDecode(entry) as Map<String, dynamic>)['key'] as String, () => entry);
-    }
+    final list = mergeSaveLists(thereList, oldList);
     listWritten = true;
-    await to.writeList(saveListKey, list.values.toList());
+    await to.writeList(saveListKey, list);
     if ((await to.readList(saveListKey)).length != list.length) throw StateError('The list of saves did not arrive');
   } catch (_) {
     // Copies left behind would take room, and could bring back a save deleted later.
@@ -84,6 +80,28 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
   for (final key in inOrder) {
     await from.remove(key);
   }
+}
+
+/// The entries of two lists of saves as one list, oldest first, each save once (as [there] has it). Each list keeps its
+/// own order, which is that of the making of its saves, and a save in both holds the two together. Only where that says
+/// nothing the time decides: the world time in the key of a save, so a journey or the end of summer time does not matter.
+List<String> mergeSaveLists(List<String> there, List<String> old) {
+  String key(String entry) => (jsonDecode(entry) as Map<String, dynamic>)['key'] as String;
+  int time(String key) => int.tryParse(key.split('_').last) ?? 0;
+  final keys = there.map(key).toList();
+  final ahead = old.map(key).toSet(); // what of [old] is still to come
+  final merged = <String>[];
+  var next = 0;
+  for (final entry in old) {
+    final own = key(entry);
+    if (!ahead.remove(own)) continue; // (twice in [old])
+    final at = keys.indexOf(own);
+    while (next < there.length && (at >= 0 ? next <= at : !ahead.contains(keys[next]) && time(keys[next]) <= time(own))) {
+      merged.add(there[next++]);
+    }
+    if (at < 0) merged.add(entry);
+  }
+  return [...merged, ...there.skip(next)];
 }
 
 /// When the map of a `map.` entry was changed last (0: an entry that does not say).

@@ -84,7 +84,7 @@ void main() {
     expect(await older, isTrue);
 
     final saves = await SaveGameService.getSaveList();
-    expect(saves.map((s) => s['round']), [later.turn, game.turn], reason: 'the later save is done first; both are kept');
+    expect(saves.map((s) => s['round']), [game.turn, later.turn], reason: 'the later save is done first; both are kept, in the order they were asked for');
     expect(saves.map((s) => s['key']).toSet(), hasLength(2));
     final newest = (await SaveGameService.latestAutoOrQuickSave())!;
     expect(newest['round'], later.turn);

@@ -24,7 +24,7 @@ class SaveEntry {
   static SaveEntry of(Map<String, dynamic> data) => SaveEntry(
         data['key'] as String? ?? '',
         data['name'] as String? ?? tr('saveList:unnamed'),
-        DateTime.tryParse(data['timestamp'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
+        SaveGameService.savedAt(data) ?? DateTime.fromMillisecondsSinceEpoch(0),
         (data['round'] as num?)?.toInt(),
       );
 
@@ -131,11 +131,10 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
   Future<void> _refresh() async {
     List<SaveEntry> saves;
     try {
-      saves = (await SaveGameService.getSaveList()).map(SaveEntry.of).toList();
+      saves = (await SaveGameService.getSaveList()).reversed.map(SaveEntry.of).toList();
     } catch (_) {
       saves = const [];
     }
-    saves.sort((a, b) => b.time.compareTo(a.time));
     if (mounted) setState(() => _saves = saves);
   }
 
