@@ -107,13 +107,10 @@ final Map<String, Policy Function()> napoleonSolutions = {
     };
   },
   'napoleon_07': () {
-    // The guns keep out of reach: one enemy at most may answer where they fire from.
-    final line = FiringLine(hurt: 35, standing: 'redoubts', cover: 1);
+    final line = FiringLine(hurt: 20, standing: 'redoubts');
     return (bot) => holdPost(bot, 4, at(4, 12), () {
           final south = bot.state.getBuildingAt(at(24, 17))?.ownerID;
           final target = stageOf(bot) == 'fleches' ? (south != null && south != bot.me ? at(24, 17) : at(24, 8)) : at(31, 12);
-          // Their fresh men and reserve come out between the redoubts: meet them there before going on.
-          final came = [for (final p in [...group(bot, 'reserve'), ...group(bot, 'fresh'), ...group(bot, 'platov')]) if (p.x < 29) p];
           // The Guard stays back; the dragoons take the redoubts, everybody else keeps as far off as he shoots.
           final men = [for (final id in fighters(bot)) if (bot.unit(id)!.type != UnitType.soldierTroop) id];
           line.fire(bot, men);
@@ -121,7 +118,7 @@ final Map<String, Policy Function()> napoleonSolutions = {
             final u = bot.unit(id);
             if (u == null) continue;
             final range = u.combatCapability!.attackRange;
-            bot.march(id, came.length > 6 ? at(range > 1 ? 22 - range : 20, 12) : at(target.x - (range > 1 ? range : 0), target.y));
+            bot.march(id, at(target.x - (range > 1 ? range : 0), target.y));
             bot.run(Attack(bot.me, id, target));
           }
           line.fire(bot, men);

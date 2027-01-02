@@ -20,7 +20,9 @@ final napoleonBorodino = mission(
       unit(UnitType.commander, 8, 13),
       ...block(UnitType.musketeer, 11, 6, 24, width: 2), ...block(UnitType.soldierTroop, 9, 9, 8),
       ...block(UnitType.dragoon, 10, 17, 6, width: 1), ...block(UnitType.cannon, 14, 9, 6),
-    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 9400)),
+      // The men of the redoubts come out now: more foot and horse for the player.
+      ...block(UnitType.musketeer, 7, 6, 3, width: 1), ...block(UnitType.dragoon, 7, 16, 3, width: 1),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 10800)),
     directed('redoubts', 'Russian redoubts', [
       tower(24, 8), tower(24, 17), fortress(31, 12),
       ...block(UnitType.musketeer, 25, 6, 6, tag: 'north'), ...block(UnitType.cannon, 26, 9, 2, tag: 'north'),
@@ -65,10 +67,10 @@ final napoleonBorodino = mission(
       Trigger('counter', AnyOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]), []),
     ],
     orders: [
-      // Whoever comes near a redoubt or shoots at it meets its men.
-      garrison('redoubts', const Area(24, 6, 26, 11), groups: {'north'}),
-      garrison('redoubts', const Area(24, 15, 26, 20), groups: {'south'}),
-      garrison('redoubts', const Area(31, 9, 33, 15), groups: {'great'}),
+      // Whoever comes near a redoubt or shoots at it meets its men. No leash: with one, they leave it too far behind.
+      garrison('redoubts', const Area(24, 6, 26, 11), groups: {'north'}, leash: 0),
+      garrison('redoubts', const Area(24, 15, 26, 20), groups: {'south'}, leash: 0),
+      garrison('redoubts', const Area(31, 9, 33, 15), groups: {'great'}, leash: 0),
       // Struck comes first: fresh infantry that was called to a redoubt does not stand there to be shot either.
       const Order('reserve', Assault(), groups: {'fresh'}, when: Fired('freshStruck')),
       const Order('reserve', Hold(Area(22, 6, 26, 10)), groups: {'fresh'}, when: Fired('freshNorth')),
