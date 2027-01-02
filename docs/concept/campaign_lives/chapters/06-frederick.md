@@ -285,7 +285,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (28) | — | 1 commander, 16 musketeers, 8 dragoons, 3 cannons |
 | Ally: Schwerin (6) | guard: `Advance(ponds)`; the musketeers `Protect` him | 5 musketeers, 1 commander |
-| Austrian wing (15) | guard: hold the ponds | 12 musketeers, 3 cannons |
+| Austrian wing (17) | guard: hold the ponds | 12 musketeers, 5 cannons |
 | Austrian army (22) | guard: Spawn at round 6, then `Hold` | 14 musketeers, 8 dragoons |
 | Charles's reserve (14) | guard: Spawn on your flank when the wing is broken, then `Assault` | 8 dragoons, 6 musketeers |
 
