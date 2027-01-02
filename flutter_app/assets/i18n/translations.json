@@ -8762,6 +8762,9 @@
         }
       },
       "varga_02": {
+        "notice": {
+          "strip": "Your engineers have laid an airfield on the island. Relocate your aircraft there, or bring the carrier closer."
+        },
         "title": "The Radar Island",
         "place": {
           "radar_station": "Radar station"
@@ -8784,6 +8787,9 @@
         }
       },
       "varga_03": {
+        "notice": {
+          "airfields": "Your two airfields lie close to the front. Relocate aircraft to the one nearer the enemy."
+        },
         "title": "Eyes and Swarms",
         "when": "That spring · Coastal hills",
         "story": "Losing his radar station did not stop Korr. Now the League carries the war onto land. You have moved to drone command, where screens show what no lookout could see. Behind the coast lie hills and valleys, and a city that has known only peace.",
@@ -8803,6 +8809,9 @@
         }
       },
       "varga_04": {
+        "notice": {
+          "airfield": "Your helicopters are based on the islet, close to the submarines."
+        },
         "title": "Silent Depths",
         "when": "Early summer · Lantern Sea",
         "story": "Your city held, and Korr has turned back to the sea. The people of your coast depend on what ships bring: food, medicine and fuel. You now command an escort group, and the supply ships will only sail if they trust you to bring them through.",
@@ -8827,6 +8836,9 @@
         }
       },
       "varga_05": {
+        "notice": {
+          "airfield": "Your airfield lies well forward. Keep troops in front of it."
+        },
         "title": "The Wrong Strike",
         "place": {
           "market_town": "Market town"
@@ -8850,6 +8862,9 @@
         }
       },
       "varga_06": {
+        "notice": {
+          "strip": "Your engineers have laid an airfield by the relay tower. Relocate your drones there."
+        },
         "title": "Blind Sky",
         "place": {
           "relay_tower": "Relay tower",
@@ -8902,6 +8917,9 @@
         }
       },
       "varga_08": {
+        "notice": {
+          "strip": "An airfield is ready behind the forest. Relocate your aircraft there to reach the compound."
+        },
         "unit": {
           "workers": "Aid worker",
           "workers_plural": "Aid workers"
@@ -8955,6 +8973,9 @@
         }
       },
       "varga_10": {
+        "notice": {
+          "strip": "An airfield is ready on the middle radar island. Relocate aircraft there; near the port your carrier needs an escort."
+        },
         "title": "Port Ambry",
         "place": {
           "radar_north": "Radar station",
@@ -18312,6 +18333,9 @@
         }
       },
       "varga_02": {
+        "notice": {
+          "strip": "Deine Pioniere haben auf der Insel einen Flugplatz angelegt. Verlege Flugzeuge dorthin oder fahr den Träger näher heran."
+        },
         "title": "Die Radarinsel",
         "place": {
           "radar_station": "Radarstation"
@@ -18334,6 +18358,9 @@
         }
       },
       "varga_03": {
+        "notice": {
+          "airfields": "Deine beiden Flugplätze liegen nah an der Front. Verlege Flieger auf den, der näher am Feind ist."
+        },
         "title": "Augen und Schwärme",
         "when": "Im Frühjahr · Küstenhügel",
         "story": "Der Verlust seiner Radarstation hat Korr nicht aufgehalten. Nun trägt die Liga den Krieg an Land. Du führst jetzt eine Drohneneinheit, deren Bildschirme zeigen, was kein Späher sieht. Hinter der Küste liegen Hügel, Täler und eine Stadt, die nur Frieden kannte.",
@@ -18353,6 +18380,9 @@
         }
       },
       "varga_04": {
+        "notice": {
+          "airfield": "Deine Hubschrauber liegen auf der kleinen Insel, nah bei den U-Booten."
+        },
         "title": "Stille Tiefen",
         "when": "Frühsommer · Laternenmeer",
         "story": "Deine Stadt hat standgehalten, und Korr wendet sich wieder der See zu. Die Menschen an deiner Küste leben von dem, was Schiffe bringen: Essen, Arznei und Treibstoff. Du führst jetzt einen Geleitverband, und die Versorgungsschiffe fahren nur, wenn die Besatzungen dir vertrauen.",
@@ -18377,6 +18407,9 @@
         }
       },
       "varga_05": {
+        "notice": {
+          "airfield": "Dein Flugplatz liegt weit vorn. Halte Truppen davor."
+        },
         "title": "Der falsche Angriff",
         "place": {
           "market_town": "Marktflecken"
@@ -18400,6 +18433,9 @@
         }
       },
       "varga_06": {
+        "notice": {
+          "strip": "Deine Pioniere haben beim Sendemast einen Flugplatz angelegt. Verlege deine Drohnen dorthin."
+        },
         "title": "Blinder Himmel",
         "place": {
           "relay_tower": "Sendemast",
@@ -18452,6 +18488,9 @@
         }
       },
       "varga_08": {
+        "notice": {
+          "strip": "Hinter dem Wald ist ein Flugplatz bereit. Verlege deine Flugzeuge dorthin, um das Lager zu erreichen."
+        },
         "unit": {
           "workers": "Helfer",
           "workers_plural": "Helfer"
@@ -18505,6 +18544,9 @@
         }
       },
       "varga_10": {
+        "notice": {
+          "strip": "Auf der mittleren Radarinsel ist ein Flugplatz bereit. Verlege Flugzeuge dorthin; nah am Hafen braucht der Träger Geleit."
+        },
         "title": "Port Ambry",
         "place": {
           "radar_north": "Radarstation",

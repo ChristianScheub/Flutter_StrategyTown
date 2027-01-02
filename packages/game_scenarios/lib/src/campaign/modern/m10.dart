@@ -139,6 +139,7 @@ final portAmbry = mission(
     roundLimit: 90,
     stars: const [Goal('people', GroupLeft({'people'}, min: 8)), Goal('spare', GroupLeft({'convoy'}, min: 4))],
     locks: modernLocks,
+    notices: const [Notice('strip', Fired('strip'), at: Position(x: 20, y: 13))],
     hints: const [
       Hint('stealth', InStage('blind')),
       // The boats get no orders by themselves: the second act asks for them.

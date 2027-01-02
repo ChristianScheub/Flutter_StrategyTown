@@ -64,6 +64,7 @@ final depths = mission(
     roundLimit: 55,
     stars: const [Goal('supply', GroupLeft({'supply'}, min: 4)), Goal('escorts', LostAtMost(5, units: [UnitType.destroyer, UnitType.unmannedSubmarine]))],
     locks: modernLocks,
+    notices: const [Notice('airfield', Not(RoundReached(2)), at: Position(x: 15, y: 8))],
     hints: const [Hint('sonar', InStage('hunt'))],
   ),
 );

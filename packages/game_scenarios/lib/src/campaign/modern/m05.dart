@@ -76,6 +76,7 @@ final wrongStrike = mission(
     roundLimit: 45,
     stars: const [Goal('bombers', LostAtMost(2, units: [UnitType.stealthBomber])), Goal('fast', ByRound(28))],
     locks: modernLocks,
+    notices: const [Notice('airfield', Not(RoundReached(2)), at: Position(x: 10, y: 12))],
     hints: const [Hint('town', InStage('check'))],
   ),
 );

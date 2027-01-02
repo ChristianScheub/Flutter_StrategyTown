@@ -15,8 +15,40 @@ const _near = {
   'varga_10': (reach: 21, share: 70),
 };
 
+/// The missions whose card tells the player to relocate, and to which aircraft.
+const _cards = {
+  'varga_02': {UnitType.stealthFighter, UnitType.attackHelicopter},
+  'varga_06': {UnitType.reconDrone, UnitType.combatDrone},
+  'varga_08': {UnitType.stealthFighter, UnitType.stealthBomber, UnitType.transportHelicopter},
+  'varga_10': {UnitType.stealthFighter, UnitType.stealthBomber},
+};
+
 void main() {
   setUpAll(Campaign.install);
+
+  for (final MapEntry(key: id, value: told) in _cards.entries) {
+    test('$id: the aircraft the card names can relocate to the new field, and fit on it', () {
+      final mission = Campaign.byId(id)!;
+      var state = ScenarioStart.build(mission.resolve(const GameSetup()), worldSeed: 1).state;
+      final me = ScenarioStart.humanId;
+      GameState apply(Effect e) => e.apply(ObjectiveView(state, state.scenario!.objectives!, state.turn));
+      final triggers = mission.objectives!.allTriggers;
+      // (aircraft that arrive during the mission)
+      for (final t in triggers) {
+        for (final e in t.then.whereType<Spawn>()) {
+          if (e.side == ScenarioStart.humanId || e.side == 'you') state = apply(e);
+        }
+      }
+      final lay = [for (final t in triggers) ...t.then.whereType<Lay>()].single;
+      state = apply(lay);
+      final flyers = [for (final u in state.units) if (u.ownerID == me && told.contains(u.type)) u];
+      expect({for (final u in flyers) u.type}, told);
+      for (final u in flyers) {
+        expect(AirOrders.cannotRelocate(state, u.resetActions(), lay.at), isNull, reason: '${u.type.name} at ${u.position.x},${u.position.y}');
+      }
+      expect(AirBases.freeSeatsAt(state, me, lay.at), greaterThanOrEqualTo(flyers.length));
+    });
+  }
 
   for (final MapEntry(key: id, value: want) in _near.entries) {
     test('$id: an airfield of the player is near the front', () {

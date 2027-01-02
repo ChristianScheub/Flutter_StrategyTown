@@ -69,6 +69,7 @@ final radarIsland = mission(
     roundLimit: 60,
     stars: const [Goal('army', LostAtMost(8, units: [UnitType.marines, UnitType.mainBattleTank, UnitType.destroyer])), Goal('fast', ByRound(40))],
     locks: modernLocks,
+    notices: const [Notice('strip', Fired('strip'), at: Position(x: 16, y: 11))],
     hints: const [Hint('flak', InStage('radar'))],
   ),
 );

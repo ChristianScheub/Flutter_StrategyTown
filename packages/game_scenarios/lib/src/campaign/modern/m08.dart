@@ -81,6 +81,7 @@ final rescue = mission(
     roundLimit: 55,
     stars: const [Goal('workers', GroupLeft({'workers'}, min: 4)), Goal('fast', ByRound(30))],
     locks: modernLocks,
+    notices: const [Notice('strip', Fired('strip'), at: Position(x: 17, y: 12))],
     hints: const [Hint('walk', InStage('compound'))],
   ),
 );

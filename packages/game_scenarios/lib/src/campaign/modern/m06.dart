@@ -77,6 +77,7 @@ final blindSky = mission(
     roundLimit: 65,
     stars: const [Goal('army', LostAtMost(24, units: [UnitType.motorizedInfantry, UnitType.marines, UnitType.mainBattleTank, UnitType.antiTankGun])), Goal('fast', ByRound(46))],
     locks: modernLocks,
+    notices: const [Notice('strip', Fired('strip'), at: Position(x: 20, y: 7))],
     hints: const [Hint('blind', InStage('relay'))],
   ),
 );

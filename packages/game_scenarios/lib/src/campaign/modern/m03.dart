@@ -69,6 +69,7 @@ final swarms = mission(
     roundLimit: 55,
     stars: const [Goal('drones', LostAtMost(8, units: [UnitType.reconDrone, UnitType.combatDrone, UnitType.droneSwarm])), Goal('fast', ByRound(40))],
     locks: modernLocks,
+    notices: const [Notice('airfields', Not(RoundReached(2)), at: Position(x: 10, y: 12))],
     hints: const [Hint('flak', InStage('columns'))],
   ),
 );
