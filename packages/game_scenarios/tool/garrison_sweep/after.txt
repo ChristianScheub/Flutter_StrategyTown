@@ -1,0 +1,210 @@
+alexander_01|charge|medium|2* r17
+alexander_01|sensible|veryEasy|3* r18
+alexander_01|sensible|medium|2* r22
+alexander_01|model|medium|2* r23
+alexander_01|silent||0
+alexander_01|sensible|hardRules|2* r26
+alexander_03|sensible|medium|1* r27
+alexander_03|charge|medium|lost
+alexander_03|sensible|veryEasy|1* r39
+alexander_03|silent||0
+alexander_03|model|medium|lost
+alexander_03|sensible|hardRules|lost
+alexander_06|model|medium|3* r19
+alexander_06|sensible|medium|2* r28
+alexander_06|charge|medium|2* r31
+alexander_06|sensible|veryEasy|3* r24
+alexander_06|silent||0
+alexander_09|model|medium|lost
+alexander_09|charge|medium|lost
+alexander_09|sensible|medium|lost
+alexander_09|silent||0
+alexander_09|sensible|veryEasy|lost
+alexander_09|sensible|hardRules|lost
+alexander_06|sensible|hardRules|lost
+alexander_10|charge|medium|1* r21
+alexander_10|sensible|medium|lost
+alexander_10|model|medium|3* r18
+alexander_10|silent||0
+alexander_10|sensible|veryEasy|2* r22
+caesar_03|model|medium|lost
+alexander_10|sensible|hardRules|lost
+caesar_03|charge|medium|lost
+caesar_03|silent||0
+caesar_03|sensible|medium|lost
+caesar_03|sensible|veryEasy|lost
+caesar_05|sensible|medium|lost
+caesar_05|charge|medium|lost
+caesar_03|sensible|hardRules|lost
+caesar_05|model|medium|3* r32
+caesar_05|silent||0
+caesar_05|sensible|veryEasy|lost
+caesar_07|model|medium|3* r29
+caesar_05|sensible|hardRules|lost
+caesar_07|sensible|medium|lost
+caesar_07|charge|medium|lost
+caesar_07|silent||0
+caesar_07|sensible|veryEasy|lost
+caesar_07|sensible|hardRules|lost
+caesar_10|charge|medium|lost
+caesar_10|sensible|medium|3* r29
+caesar_10|model|medium|3* r33
+caesar_10|silent||0
+caesar_10|sensible|veryEasy|3* r31
+caesar_19|model|medium|3* r27
+caesar_19|charge|medium|lost
+caesar_19|sensible|veryEasy|lost
+caesar_19|sensible|medium|lost
+caesar_19|silent||0
+caesar_19|sensible|hardRules|lost
+foch_10|charge|medium|lost
+foch_10|sensible|medium|lost
+foch_10|model|medium|lost
+caesar_10|sensible|hardRules|2* r37
+foch_10|silent||0
+foch_10|sensible|hardRules|lost
+foch_10|sensible|veryEasy|lost
+ike_04|charge|medium|lost
+ike_04|model|medium|3* r31
+ike_04|sensible|medium|3* r37
+ike_04|sensible|veryEasy|lost
+hannibal_01|sensible|medium|lost
+ike_04|sensible|hardRules|lost
+hannibal_01|model|medium|2* r35
+hannibal_01|sensible|veryEasy|lost
+hannibal_01|charge|medium|lost
+hannibal_01|sensible|hardRules|lost
+ike_04|silent||0
+hannibal_01|silent||0
+hannibal_04|model|medium|lost
+hannibal_04|charge|medium|lost
+hannibal_04|sensible|medium|lost
+hannibal_04|sensible|veryEasy|lost
+hannibal_04|silent||0
+hannibal_06|sensible|medium|2* r15
+hannibal_06|model|medium|2* r16
+hannibal_06|sensible|veryEasy|2* r16
+hannibal_06|charge|medium|2* r17
+hannibal_06|sensible|hardRules|2* r16
+hannibal_06|silent||0
+hannibal_04|sensible|hardRules|lost
+napoleon_07|charge|medium|lost
+napoleon_07|sensible|medium|lost
+napoleon_07|model|medium|lost
+napoleon_07|sensible|veryEasy|lost
+alexander_05|model|medium|2* r23
+alexander_05|sensible|medium|3* r22
+napoleon_07|sensible|hardRules|lost
+alexander_05|sensible|veryEasy|3* r22
+alexander_05|charge|medium|lost
+napoleon_07|silent||0
+foundations_06|sensible|medium|3* r22
+foundations_06|model|medium|2* r23
+alexander_05|silent||0
+foundations_06|charge|medium|lost
+foundations_06|sensible|hardRules|3* r21
+alexander_05|sensible|hardRules|2* r27
+foundations_06|sensible|veryEasy|3* r22
+foundations_06|silent||0
+foundations_08|sensible|veryEasy|open
+foundations_08|model|medium|open
+foundations_08|charge|medium|open
+foundations_08|sensible|medium|open
+foundations_08|silent||0
+foundations_08|sensible|hardRules|open
+caesar_06|sensible|medium|lost
+caesar_06|model|medium|lost
+caesar_06|charge|medium|lost
+caesar_06|sensible|veryEasy|lost
+caesar_06|silent||0
+caesar_06|sensible|hardRules|lost
+varga_05|sensible|medium|lost
+varga_05|model|medium|3* r21
+varga_05|sensible|veryEasy|lost
+varga_05|silent||0
+varga_05|charge|medium|lost
+varga_05|sensible|hardRules|lost
+varga_08|sensible|medium|lost
+varga_08|model|medium|3* r19
+varga_08|silent||0
+varga_08|sensible|hardRules|lost
+varga_08|charge|medium|lost
+varga_08|sensible|veryEasy|lost
+alexander_07|model|medium|lost
+alexander_07|sensible|medium|lost
+alexander_07|sensible|veryEasy|lost
+alexander_07|charge|medium|lost
+alexander_07|sensible|hardRules|lost
+alexander_07|silent||0
+caesar_01|model|medium|1* r46
+caesar_01|sensible|hardRules|lost
+caesar_01|sensible|veryEasy|lost
+caesar_01|sensible|medium|lost
+caesar_01|silent||0
+caesar_02|model|medium|1* r36
+caesar_01|charge|medium|lost
+caesar_02|charge|medium|lost
+caesar_02|sensible|medium|1* r40
+caesar_02|silent||0
+caesar_02|sensible|veryEasy|2* r41
+caesar_02|sensible|hardRules|1* r40
+caesar_08|model|medium|lost
+caesar_08|sensible|medium|lost
+caesar_08|silent||0
+caesar_08|sensible|hardRules|lost
+caesar_08|sensible|veryEasy|lost
+caesar_08|charge|medium|lost
+foch_01|model|medium|2* r33
+foch_01|charge|medium|lost
+foch_01|sensible|medium|lost
+foch_01|silent||0
+foch_01|sensible|veryEasy|lost
+foch_03|sensible|medium|lost
+foch_01|sensible|hardRules|2* r40
+foch_03|charge|medium|lost
+foch_03|model|medium|1* r45
+foch_03|sensible|veryEasy|lost
+foch_03|sensible|hardRules|lost
+foch_03|silent||0
+foch_04|model|medium|3* r45
+foch_04|sensible|medium|lost
+foch_04|sensible|veryEasy|lost
+foch_04|charge|medium|lost
+genghis_06|model|medium|lost
+foch_04|silent||0
+foch_04|sensible|hardRules|lost
+genghis_06|charge|medium|lost
+genghis_06|silent||0
+genghis_06|sensible|medium|lost
+genghis_08|model|medium|lost
+genghis_06|sensible|veryEasy|lost
+genghis_08|sensible|medium|lost
+genghis_06|sensible|hardRules|lost
+genghis_08|charge|medium|lost
+genghis_08|sensible|veryEasy|lost
+genghis_08|silent||0
+genghis_08|sensible|hardRules|lost
+ike_02|model|medium|3* r37
+ike_02|charge|medium|lost
+ike_02|sensible|medium|lost
+ike_02|sensible|veryEasy|lost
+ike_02|sensible|hardRules|lost
+ike_07|model|medium|1* r28
+ike_02|silent||1
+ike_07|sensible|medium|lost
+ike_07|sensible|veryEasy|lost
+ike_07|charge|medium|lost
+ike_07|sensible|hardRules|lost
+ike_07|silent||0
+ike_10|model|medium|3* r38
+ike_10|charge|medium|open
+ike_10|sensible|medium|open
+ike_10|silent||0
+ike_10|sensible|veryEasy|open
+varga_10|model|medium|2* r43
+varga_10|sensible|medium|lost
+ike_10|sensible|hardRules|open
+varga_10|charge|medium|lost
+varga_10|silent||0
+varga_10|sensible|veryEasy|lost
+varga_10|sensible|hardRules|lost

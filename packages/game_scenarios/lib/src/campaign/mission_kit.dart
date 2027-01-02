@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'sweep.dart';
 import 'package:game_core/game_core.dart';
 
 import 'age_kit.dart';
@@ -23,14 +25,17 @@ Scenario mission({
   // What the directed sides say for themselves belongs to the objectives.
   final briefs = {for (final side in sides) if (side.brief case final brief?) side.seat.id!: brief};
   assert(!briefs.keys.any(objectives.briefs.containsKey), '$id writes a brief twice');
+  var placed = inAge(age, rows, sides);
+  var goals = briefs.isEmpty ? objectives : objectives.withBriefs({...objectives.briefs, ...briefs});
+  if (Platform.environment['GARRISON'] == '1' && sweepIds.contains(id)) (placed, goals) = sweep(placed, goals, wars);
   return Scenario(
     id: id,
     title: title,
     group: 'Campaign',
-    objectives: briefs.isEmpty ? objectives : objectives.withBriefs({...objectives.briefs, ...briefs}),
+    objectives: goals,
     wars: wars,
     alliances: alliances,
-    start: PlacedStart(mapId: id, rows: rows, sides: inAge(age, rows, sides), ruins: ruins, fogOfWar: fogOfWar),
+    start: PlacedStart(mapId: id, rows: rows, sides: placed, ruins: ruins, fogOfWar: fogOfWar),
   );
 }
 

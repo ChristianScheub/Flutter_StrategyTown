@@ -256,6 +256,12 @@ final class Objectives {
         cityNames: cityNames,
       );
 
+  Objectives withOrders(List<Order> all) => Objectives(
+        stages: stages, defeat: defeat, roundLimit: roundLimit, stars: stars, locks: locks, hints: hints, notices: notices,
+        triggers: triggers, orders: all, briefs: briefs, battle: battle, waiting: waiting, named: named, places: places,
+        cityNames: cityNames,
+      );
+
   /// The triggers of every stage and of the whole mission.
   Iterable<Trigger> get allTriggers => [for (final s in stages) ...s.triggers, ...triggers];
 

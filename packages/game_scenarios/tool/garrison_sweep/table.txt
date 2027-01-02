@@ -1,0 +1,36 @@
+mission | model | sensible | charge | sens VE | sens Hard | silent
+alexander_01 | 2*/27 > 2*/23 | 3*/29 > 2*/22 | 3*/28 > 2*/17 | 3*/30 > 3*/18 | 3*/29 > 2*/26 | 18 > 0
+alexander_03 | 1*/35 > lost | 2*/24 > 1*/27 | 2*/37 > lost | 1*/35 > 1*/39 | lost | 6 > 0
+alexander_05 | 3*/19 > 2*/23 | 3*/24 > 3*/22 | 3*/23 > lost | 3*/24 > 3*/22 | 3*/24 > 2*/27 | 28 > 0
+alexander_06 | 3*/17 > 3*/19 | 2*/25 > 2*/28 | 3*/21 > 2*/31 | 3*/24 | lost | 7 > 0
+alexander_07 | 3*/25 > lost | 2*/22 > lost | 3*/17 > lost | 3*/22 > lost | 2*/22 > lost | 6 > 0
+alexander_09 | 2*/46 > lost | lost | lost | lost | lost | 24 > 0
+alexander_10 | 3*/18 | lost | 1*/21 | 2*/22 | lost | 2 > 0
+caesar_01 | 2*/38 > 1*/46 | lost | lost | lost | lost | 22 > 0
+caesar_02 | 3*/28 > 1*/36 | 2*/37 > 1*/40 | 1*/36 > lost | 2*/45 > 2*/41 | 2*/41 > 1*/40 | 1 > 0
+caesar_03 | 2*/34 > lost | lost | lost | lost | lost | 25 > 0
+caesar_05 | 3*/35 > 3*/32 | lost | lost | lost | lost | 29 > 0
+caesar_06 | 2*/22 > lost | 1*/27 > lost | 1*/30 > lost | 1*/27 > lost | 1*/27 > lost | 14 > 0
+caesar_07 | 3*/29 | lost | lost | lost | lost | 2 > 0
+caesar_08 | 2*/37 > lost | lost | lost | lost | lost | 33 > 0
+caesar_10 | 3*/35 > 3*/33 | 3*/31 > 3*/29 | lost | 3*/31 | 2*/37 | 2 > 0
+caesar_19 | 2*/25 > 3*/27 | lost | lost | lost | lost | 22 > 0
+foch_01 | 3*/32 > 2*/33 | lost | lost | lost | lost > 2*/40 | 1 > 0
+foch_03 | 3*/28 > 1*/45 | lost | lost | lost | lost | 10 > 0
+foch_04 | 3*/45 | lost | lost | lost | lost | 4 > 0
+foch_10 | 3*/38 > lost | lost | lost | lost | lost | 20 > 0
+foundations_06 | 3*/17 > 2*/23 | lost > 3*/22 | lost | lost > 3*/22 | lost > 3*/21 | 10 > 0
+foundations_08 | 3*/14 > open | open | open | open | open | 1 > 0
+genghis_06 | 3*/28 > lost | lost | lost | lost | lost | 11 > 0
+genghis_08 | 3*/23 > lost | lost | lost | lost | lost | 31 > 0
+hannibal_01 | 3*/42 > 2*/35 | lost | lost | lost | lost | 14 > 0
+hannibal_04 | 3*/24 > lost | 3*/18 > lost | 3*/21 > lost | 3*/18 > lost | 3*/18 > lost | 16 > 0
+hannibal_06 | 3*/15 > 2*/16 | 3*/15 > 2*/15 | 2*/16 > 2*/17 | 2*/16 | 3*/15 > 2*/16 | 2 > 0
+ike_02 | 3*/35 > 3*/37 | lost | lost | lost | lost | 1
+ike_04 | 3*/31 | 3*/44 > 3*/37 | lost | 3*/44 > lost | lost | 2 > 0
+ike_07 | 3*/23 > 1*/28 | lost | lost | lost | lost | 17 > 0
+ike_10 | 3*/39 > 3*/38 | open | open | open | open | 1 > 0
+napoleon_07 | 3*/43 > lost | lost | lost | lost | lost | 26 > 0
+varga_05 | 3*/24 > 3*/21 | lost | lost | lost | lost | 12 > 0
+varga_08 | 3*/20 > 3*/19 | lost | lost | lost | lost | 29 > 0
+varga_10 | 3*/42 > 2*/43 | lost | lost | lost | lost | 11 > 0
