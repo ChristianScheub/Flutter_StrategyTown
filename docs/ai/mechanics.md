@@ -28,7 +28,7 @@ The two groups are therefore not comparable in numbers, only in "used or not". E
 | laser defence | - | - | - | - | - |
 | missile silo and defence, ballistic missiles, ICBM | - | - | rare | yes | yes |
 | data centre, hack, steal technology | - | - | - | rare | rare |
-| upgrade old units | - | - | - | rare | rare |
+| upgrade old units | - | - | yes | yes | yes |
 | air: fighters, bombers, airships, scout planes | - | - | yes | yes | yes |
 | carriers, stealth aircraft, paratroopers, attack helicopter | - | - | rare | yes/rare | yes/rare |
 | sea: warships, galleons, destroyers, submarines | - | - | rare | yes | yes |
@@ -45,8 +45,23 @@ The two groups are therefore not comparable in numbers, only in "used or not". E
 ## Leads seen on the way (not yet changed)
 
 - **Hoarding.** In a 4 player Hard game the stores reach millions of food and iron by round 250 while the army stays at 300 to 450 units
-  (old types among them). Recruits a round limit the army, so richArmy takes the strongest unit; upgrades only work within 2 tiles of a
-  trainer and hardly ever happen.
+  (old types among them). Recruits a round limit the army, so richArmy takes the strongest unit. Since then outdated units are called
+  home to be upgraded (see "Upgrading" below).
 - **Landmarks** need a city of level 5 and hardly any are built beyond the granary.
 - **Offers.** In Europe 2020 the human country receives about one offer a round from the computer countries, and nine of ten offers between
   computer countries are refused.
+
+## Upgrading
+
+`UnitUpgradeModule`, from Medium (`ArsenalSkill.upgradesUnits`). It runs before the army moves, because only a rested unit can be
+upgraded, and not while the player defends.
+
+- **At a trainer:** up to eight units a round (four without a strategic army), the most experienced first, then those that gain most.
+  150 food, 120 wood and 80 iron stay in the store, and the farms must feed the new unit.
+- **On the way home:** up to four outdated land units within 14 tiles of a trainer (6 during an attack) walk there, as long as no enemy
+  is near the land and the upgrade can be paid. The army leaves them alone.
+- **Not every time:** against the army in sight the successor must do at least as well, so pikes stay pikes while horse comes. A galley
+  stays a ferry, and what a mission counts is never touched.
+
+From Medium too, a city hires the newest infantry when the player is attacked and has no barracks or fortress to train at
+(`TrainingModule._hire`).

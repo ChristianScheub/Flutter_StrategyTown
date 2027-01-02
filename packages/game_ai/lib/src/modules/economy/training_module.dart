@@ -95,6 +95,35 @@ base class TrainingModule extends AiModule {
       if (trained >= _perTurn) break;
       if (_train(type)) trained++;
     }
+    while (trained < _perTurn && _hire()) {
+      trained++;
+    }
+  }
+
+  /// The infantry a city of mine hires without a barracks: the newest kind, or null when none may be hired.
+  UnitType? _hired(CityCenter city) => CityCenter.hired
+      .where((t) => UnitUpgradeRules.offeredIn(s.state, s.playerId, city, t) && ResearchRules.canTrainAt(s.state, s.playerId, city, t))
+      .firstOrNull;
+
+  /// Under attack with no barracks or fortress to train at, the city nearest the enemy hires one infantryman. Dearer than
+  /// at a barracks, so only then, and no more of them than the army lacks.
+  bool _hire() {
+    if (!plan.profile.arsenal.upgradesUnits || plan.phase != AiPhase.defend) return false;
+    final v = AiView(s.state, s.playerId);
+    if (_trainers(v).isNotEmpty || v.army.length >= max(plan.armyTarget, 2 * v.myCities.length)) return false;
+    final threats = v.threatsNear();
+    int far(Building c) => [for (final e in threats) e.position.manhattanDistance(c.position)].fold(1 << 20, min);
+    final cities = v.myCities.whereType<CityCenter>().toList()..sortSame((a, b) => far(a).compareTo(far(b)));
+    for (final city in cities) {
+      if (_underFire(v, city.position)) continue;
+      final type = _hired(city);
+      if (type == null) continue;
+      final net = UpkeepRules.netFood(s.state, s.playerId) -
+          (UnitSpecs.of(type).upkeep * ResearchRules.upkeepFactor(s.state, s.playerId)).ceil();
+      if (net < 0 && v.amount(ResourceType.food) < -net * 25) continue;
+      if (s.train(city.id, type)) return true;
+    }
+    return false;
   }
 
   List<UnitType> _wishlist(AiView v) {
@@ -150,7 +179,13 @@ base class TrainingModule extends AiModule {
         : <UnitType>[];
 
     // Under attack without barracks: levy commanders from the city as defenders.
-    final levy = (plan.phase == AiPhase.defend && !hasBarracks)
+    // (A city that may hire infantry does that instead, see [_hire].)
+    final hires = plan.profile.arsenal.upgradesUnits && v.myCities.whereType<CityCenter>().any((c) {
+      final type = _hired(c);
+      return type != null &&
+          ResearchRules.trainingCost(s.state, s.playerId, c, type).entries.every((e) => v.amount(e.key) >= e.value);
+    });
+    final levy = (plan.phase == AiPhase.defend && !hasBarracks && !hires)
         ? List.filled(_need(3 - v.unitCount(UnitType.commander)), UnitType.commander)
         : <UnitType>[];
 

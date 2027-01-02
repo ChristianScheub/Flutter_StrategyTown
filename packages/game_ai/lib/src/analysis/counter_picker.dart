@@ -79,7 +79,7 @@ final class CounterPicker {
     final out = List<UnitType>.of(candidates);
     if (profile.arsenal == ArsenalSkill.none || out.length < 2) return out;
     final w = profile.arsenal.counterWeight;
-    final mix = enemy?.byType ?? _mix(view.enemyArmy);
+    final mix = enemy?.byType ?? mixOf(view.enemyArmy);
     final own = _roleShares(view);
     final rich = profile.ambition >= AiLevels.playsToWin.threshold &&
         AiExperiment.on('richArmy') &&
@@ -139,7 +139,7 @@ final class CounterPicker {
       defender.domain == UnitDomain.air && !attacker.hitsAir ? 0.0 : CounterTable.matchup(attacker, defender);
 
   /// The visible army by type (units without a role, the commander among them, carry no weight).
-  static Map<UnitType, int> _mix(List<Unit> army) {
+  static Map<UnitType, int> mixOf(List<Unit> army) {
     final out = <UnitType, int>{};
     for (final u in army) {
       if (u.type == UnitType.commander || UnitSpecs.of(u.type).role == CombatRole.none) continue;
@@ -204,7 +204,7 @@ final class CounterPicker {
   static double Function(Unit) matchupPowerOf(AiView view, List<Unit> theirs, {required double weight}) {
     double plain(Unit u) => AiView.powerOf(view.state, u);
     if (weight == 0 || theirs.isEmpty) return plain;
-    final enemy = _mix(theirs);
+    final enemy = mixOf(theirs);
     final n = enemy.values.fold(0, (a, b) => a + b);
     if (n == 0) return plain;
     final byType = <UnitType, double>{};
@@ -247,5 +247,5 @@ final class EnemyMix {
   EnemyMix(this.army);
 
   final List<Unit> army;
-  late final Map<UnitType, int> byType = CounterPicker._mix(army);
+  late final Map<UnitType, int> byType = CounterPicker.mixOf(army);
 }
