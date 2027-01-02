@@ -31,12 +31,12 @@ final Map<String, Policy Function()> napoleonSolutions = {
           }
         }
       } else {
-        // The landing has to come up through the mouth: hold the hill, and go out for the last of it.
+        // The landing has to come up through the mouth: hold the hill, and go out once it is thinned.
         final landing = group(bot, 'landing');
         battery.cover = 4;
         battery.play(bot, const [], at(19, 5), men: guns);
         line.patience = -1;
-        landing.isNotEmpty && landing.length <= 5 ? line.play(bot, landing, at(19, 6)) : hill.play(bot, const [], at(19, 6));
+        landing.isNotEmpty && landing.length <= 8 ? line.play(bot, landing, at(19, 6)) : hill.play(bot, const [], at(19, 6));
       }
       detached.clear();
     };
