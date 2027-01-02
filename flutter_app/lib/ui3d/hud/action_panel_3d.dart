@@ -1158,6 +1158,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 // "Info" (and a question, and a hangar) reads from the top and says when there is more below.
                 ? ScrollHint(
                     key: ValueKey(_info ? 'over-info' : (asks ? 'over-asks' : 'over-hangar')),
+                    holdsBottom: true,
                     child: Column(
                         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))
                 : SingleChildScrollView(
@@ -1246,6 +1247,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             (height, a) => math.max(
                 height, _TileLayout.of(context, a, big, narrow: trail != null).textHeight + (flat ? 6 + 14 : 13 + 20))),
         child: EdgeFadeRow(
+          // (another kind of selection starts at its first tile; the next unit of the same kind stays at the place)
+          key: ValueKey(_sel.selectedUnit?.type ?? _sel.selectedBuilding?.type),
           builder: (controller) => ListView.separated(
             controller: controller,
             scrollDirection: Axis.horizontal,

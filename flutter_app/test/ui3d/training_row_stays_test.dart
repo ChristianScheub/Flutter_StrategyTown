@@ -1,5 +1,5 @@
-// Training several units in a row: the first one that stands on the tile brings chips over the panel. The row of tiles
-// must stay where it is, so that the next tap hits the same unit.
+// Training several units in a row: the first one that stands on the tile brings chips over the panel. The tile under the
+// finger must stay where it is, so that the next tap hits the same unit.
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -22,7 +22,7 @@ void main() {
     }
   }
 
-  Future<ProviderContainer> open(WidgetTester tester, Size size, BuildingType type) async {
+  Future<ProviderContainer> open(WidgetTester tester, Size size, BuildingType type, {String select = 'trainer', double text = 1}) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     SharedPreferences.setMockInitialValues({
       'setting_coach_slot': true,
@@ -33,7 +33,7 @@ void main() {
     final c = ProviderContainer();
     addTearDown(c.dispose);
     final state = world(testMap(size: 24), const [], buildings: [
-      Building.create(BuildingType.cityCenter, const Position(x: 10, y: 10), ownerID: 'player'),
+      Building.create(BuildingType.cityCenter, const Position(x: 10, y: 10), ownerID: 'player').copyWith(id: 'city'),
       Building.create(type, at, ownerID: 'player').copyWith(id: 'trainer'),
     ]);
     final rich = {for (final r in ResourceType.values) r: 50000};
@@ -48,6 +48,8 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = text;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: c,
       child: MaterialApp(theme: AppTheme.lightTheme, home: const GameScreen()),
@@ -57,7 +59,7 @@ void main() {
       await tester.tap(find.text('Understood').first);
       await frames(tester, 5);
     }
-    c.read(gameControllerProvider).selectBuilding('trainer');
+    c.read(gameControllerProvider).selectBuilding(select);
     await frames(tester);
     return c;
   }
@@ -66,6 +68,40 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 12));
     debugDefaultTargetPlatformOverride = null;
+  }
+
+  final row = find.byKey(const ValueKey('actionTiles'));
+
+  /// The units in the row, the one nearest to the middle of what is shown first.
+  List<UnitType> unitsInRow(WidgetTester tester) {
+    final middle = tester.getCenter(row).dx;
+    final tiles = find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+            (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('action:train:')));
+    double off(Key k) => (tester.getCenter(find.byKey(k)).dx - middle).abs();
+    final keys = [for (final e in tiles.evaluate()) e.widget.key! as ValueKey<String>]..sort((a, b) => off(a).compareTo(off(b)));
+    return [for (final k in keys) UnitType.values.byName(k.value.split(':').last)];
+  }
+
+  Finder tileOf(UnitType unit) => find.byKey(ValueKey('action:train:${unit.name}'));
+
+  /// Ten quick taps near the upper edge of the tile of [unit], one short frame between them: each trains it.
+  Future<void> tapTenTimes(WidgetTester tester, ProviderContainer c, UnitType unit) async {
+    final before = tester.getRect(tileOf(unit));
+    final finger = before.topLeft + const Offset(12, 10);
+    int trained() => c.read(gameStateProvider).units.where((u) => u.type == unit && u.ownerID == 'player').length;
+    final had = c.read(gameStateProvider).units.length, had1 = trained();
+    for (var i = 1; i <= 10; i++) {
+      await tester.tapAt(finger);
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(tester.takeException(), isNull);
+      expect(trained() - had1, i, reason: 'tap $i trains ${unit.name}');
+      expect(tester.getRect(tileOf(unit)).topLeft, before.topLeft, reason: 'after tap $i');
+    }
+    await frames(tester);
+    expect(tester.getRect(tileOf(unit)), before);
+    expect(c.read(gameStateProvider).units.length, had + 10, reason: 'nothing else was trained');
   }
 
   for (final (size, type) in const [
@@ -77,42 +113,60 @@ void main() {
     testWidgets('the tile under the finger stays there (${type.name}, ${size.width.round()} x ${size.height.round()})',
         (tester) async {
       final c = await open(tester, size, type);
-      final row = find.byKey(const ValueKey('actionTiles'));
+      var unit = UnitType.paratrooper;
       if (type == BuildingType.airfield) {
-        // (its aircraft stand in the place of the tiles)
+        // (its aircraft stand in the place of the tiles; only the troops it trains bring chips)
         await tester.tap(find.byKey(const ValueKey('panelFold')));
         await frames(tester);
+        await tester.scrollUntilVisible(tileOf(unit), 60, scrollable: find.descendant(of: row, matching: find.byType(Scrollable)).first);
+        await frames(tester);
+      } else {
+        await tester.drag(row, const Offset(-260, 0));
+        await frames(tester);
+        unit = unitsInRow(tester).first;
       }
-      await tester.drag(row, const Offset(-260, 0));
-      await frames(tester);
-      // The tile in the middle of what is shown now.
-      final shown = tester.getRect(row);
-      final tiles = find.descendant(
-          of: row,
-          matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('action:train:')));
-      final keys = [for (final e in tiles.evaluate()) e.widget.key! as ValueKey<String>]
-        ..sort((a, b) => (tester.getCenter(find.byKey(a)).dx - shown.center.dx)
-            .abs()
-            .compareTo((tester.getCenter(find.byKey(b)).dx - shown.center.dx).abs()));
-      final tile = find.byKey(keys.first);
-      final unit = UnitType.values.byName(keys.first.value.split(':').last);
-      final before = tester.getRect(tile);
-      final finger = before.topLeft + const Offset(12, 10);
-      int trained() => c.read(gameStateProvider).units.where((u) => u.type == unit && u.ownerID == 'player').length;
-      final had = c.read(gameStateProvider).units.length;
-      // Quick taps, one short frame between them. (an airfield is full after eight: all its tiles then say so)
-      final taps = type == BuildingType.airfield ? 7 : 10;
-      for (var i = 1; i <= taps; i++) {
-        await tester.tapAt(finger);
-        await tester.pump(const Duration(milliseconds: 40));
-        expect(tester.takeException(), isNull);
-        expect(trained(), i, reason: 'tap $i trains ${unit.name}');
-        expect(tester.getRect(tile).topLeft, before.topLeft, reason: 'after tap $i');
+      await tapTenTimes(tester, c, unit);
+      if (size.height == 330) {
+        // Folded and opened again, the tiles leave the chips their room: they are low now.
+        final tall = tester.getSize(row).height;
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.byKey(const ValueKey('panelFold')));
+          await frames(tester);
+        }
+        expect(tester.getSize(row).height, lessThan(tall - 20));
       }
-      await frames(tester);
-      expect(tester.getRect(tile), before);
-      expect(c.read(gameStateProvider).units.length, had + taps, reason: 'nothing else was trained');
       await done(tester);
     });
   }
+
+  for (final (size, text, what) in const [
+    (Size(390, 844), 1.0, 'city'),
+    (Size(390, 844), 1.3, 'trainer'),
+    (Size(360, 640), 1.0, 'trainer'),
+  ]) {
+    testWidgets('also with "Info" open (${size.width.round()} x ${size.height.round()}, text $text, $what)', (tester) async {
+      final c = await open(tester, size, BuildingType.barracks, select: what, text: text);
+      await tester.tap(find.byKey(const ValueKey('info')));
+      await frames(tester);
+      await tester.ensureVisible(row);
+      await frames(tester);
+      await tapTenTimes(tester, c, unitsInRow(tester).first);
+      await done(tester);
+    });
+  }
+
+  testWidgets('another kind of selection starts at its first tile', (tester) async {
+    await open(tester, const Size(390, 844), BuildingType.barracks, select: 'city');
+    final scroll = find.descendant(of: row, matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(tileOf(UnitType.architect), 60, scrollable: scroll);
+    await tester.drag(row, const Offset(-60, 0));
+    await frames(tester);
+    expect(tester.state<ScrollableState>(scroll).position.pixels, greaterThan(50));
+    await tester.tap(tileOf(UnitType.architect));
+    await frames(tester);
+    await tester.tap(find.byKey(const ValueKey('strip-architect')));
+    await frames(tester);
+    expect(tester.state<ScrollableState>(scroll).position.pixels, 0);
+    await done(tester);
+  });
 }

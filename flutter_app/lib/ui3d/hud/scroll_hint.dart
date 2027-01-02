@@ -15,7 +15,12 @@ class ScrollHint extends StatefulWidget {
   /// [child] is at least as tall as the room shown, so that it can lay out what is left over.
   final bool fill;
 
-  const ScrollHint({super.key, required this.child, this.padding, this.strip = false, this.fill = false});
+  /// What is shown keeps its distance to the lower edge when only the room changes: over a panel that grows from the
+  /// bottom a button then stays under the finger.
+  final bool holdsBottom;
+
+  const ScrollHint(
+      {super.key, required this.child, this.padding, this.strip = false, this.fill = false, this.holdsBottom = false});
 
   @override
   State<ScrollHint> createState() => _ScrollHintState();
@@ -73,7 +78,10 @@ class _ScrollHintState extends State<ScrollHint> {
                   ),
                 );
               })
-            : SingleChildScrollView(padding: widget.padding, child: widget.child),
+            : SingleChildScrollView(
+                padding: widget.padding,
+                physics: widget.holdsBottom ? const _HoldsBottom() : null,
+                child: widget.child),
       ),
     );
     if (widget.strip) {
@@ -87,5 +95,26 @@ class _ScrollHintState extends State<ScrollHint> {
       scroll,
       if (_more) const Positioned(left: 0, right: 0, bottom: 0, height: 24, child: IgnorePointer(child: _sign)),
     ]);
+  }
+}
+
+/// Scrolls on by what the room lost (or back by what it gained) while the content stays as tall as it was.
+class _HoldsBottom extends ScrollPhysics {
+  const _HoldsBottom({super.parent});
+
+  @override
+  _HoldsBottom applyTo(ScrollPhysics? ancestor) => _HoldsBottom(parent: buildParent(ancestor));
+
+  @override
+  double adjustPositionForNewDimensions(
+      {required ScrollMetrics oldPosition, required ScrollMetrics newPosition, required bool isScrolling, required double velocity}) {
+    final lost = oldPosition.viewportDimension - newPosition.viewportDimension;
+    final sameContent = (newPosition.maxScrollExtent - oldPosition.maxScrollExtent - lost).abs() < 1;
+    if (lost == 0 || !sameContent) {
+      return super.adjustPositionForNewDimensions(
+          oldPosition: oldPosition, newPosition: newPosition, isScrolling: isScrolling, velocity: velocity);
+    }
+    // ([oldPosition] is from the last layout and does not know where it was scrolled to since)
+    return (newPosition.pixels + lost).clamp(newPosition.minScrollExtent, newPosition.maxScrollExtent);
   }
 }
