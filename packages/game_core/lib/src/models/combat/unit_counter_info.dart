@@ -1,3 +1,4 @@
+import '../codex/counter_types.dart';
 import 'combat_role.dart';
 import 'counter_table.dart';
 import '../units/unit_spec.dart';
@@ -63,7 +64,10 @@ class UnitCounterInfo {
     if (spec.role == CombatRole.none) return null;
     final strong = <CounterEntry>[], weak = <CounterEntry>[];
     for (final other in CombatRole.values) {
-      final f = CounterTable.factor(spec.role, other);
+      // What the fight really does: a factor of the unit's own against the
+      // domain counts too, and one it can never use is left out.
+      final table = CounterTable.factor(spec.role, other);
+      final f = table == 1.0 ? table : CounterCodex.ownFactor(spec, other, table) ?? 1.0;
       if (f > 1.0) strong.add(CounterEntry(other, f));
       if (f < 1.0) weak.add(CounterEntry(other, f));
     }

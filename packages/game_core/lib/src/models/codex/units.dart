@@ -16,7 +16,6 @@ import '../buildings/harbour.dart';
 import '../buildings/missile_silo.dart';
 import '../combat/combat_role.dart';
 import '../combat/combat_system.dart';
-import '../combat/counter_table.dart';
 import '../combat/unit_counter_info.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
@@ -26,6 +25,7 @@ import '../units/unit.dart';
 import '../units/unit_abilities.dart';
 import '../units/unit_factory.dart';
 import '../units/unit_spec.dart';
+import 'counter_types.dart';
 import 'unit_catalog.dart';
 
 /// One building that trains a unit: the first level that does, and the price
@@ -48,7 +48,10 @@ class UnitMatchup {
   /// A unit of [role], to stand for it (null for a domain).
   final UnitType? example;
 
-  const UnitMatchup({this.role, this.domain, required this.factor, this.example});
+  /// The units it is about, where not about a type or a domain.
+  final List<UnitType> only;
+
+  const UnitMatchup({this.role, this.domain, required this.factor, this.example, this.only = const []});
 }
 
 /// What a unit can do besides fighting with its numbers. [UnitNote.value] is
@@ -203,8 +206,11 @@ class UnitProfile {
       counteredBy: counter == null
           ? const []
           : [
-              for (final role in counter.counteredBy)
-                UnitMatchup(role: role, factor: CounterTable.factor(role, spec.role), example: exampleOf(role)),
+              for (final l in CounterCodex.of(spec.role)?.hitHarderBy ?? const <CounterLine>[])
+                UnitMatchup(role: l.role, factor: l.factor, example: exampleOf(l.role)),
+              // Units that hit harder by a factor of their own.
+              for (final g in CounterCodex.unitsHarder(spec.role, [type]))
+                UnitMatchup(factor: g.factor, only: g.units),
             ],
       upgradeLine: upgradeLineOf(type),
       upgradeCost: next == null ? const {} : _asPriced(UnitUpgradeRules.price(type, next)),

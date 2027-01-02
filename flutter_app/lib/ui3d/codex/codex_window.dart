@@ -207,6 +207,7 @@ class _CodexWindowState extends State<CodexWindow> {
             state: widget.state,
             strings: strings,
             wide: wide,
+            part: _open?.part,
             open: _follow,
             find: _find);
         final items = _items();

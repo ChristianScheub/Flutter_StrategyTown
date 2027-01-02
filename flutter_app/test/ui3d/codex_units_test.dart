@@ -38,7 +38,7 @@ void main() {
       expect(inPage(UnitType.cannon, find.text('${combat.attack}')), findsOneWidget);
       expect(inPage(UnitType.cannon, find.text('×${UnitSpecs.of(UnitType.cannon).buildingDamage} against buildings')),
           findsOneWidget);
-      expect(inPage(UnitType.cannon, find.text('Strong against')), findsOneWidget);
+      expect(inPage(UnitType.cannon, find.text('Hits harder')), findsOneWidget);
       expect(inPage(UnitType.cannon, find.text('Upgrade to Howitzer')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

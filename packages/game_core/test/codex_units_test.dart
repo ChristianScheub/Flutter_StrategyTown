@@ -68,12 +68,16 @@ void main() {
     expect(sam.strongAgainst.where((m) => m.domain == UnitDomain.air).single.factor, 2.5);
     expect(sam.weakAgainst.where((m) => m.domain == UnitDomain.land).single.factor, 0.5);
     for (final type in UnitCatalog.units) {
-      final role = UnitSpecs.of(type).role;
+      final spec = UnitSpecs.of(type);
+      // The factors are those of the fight, type and domain together.
       for (final m in [...of(type).strongAgainst, ...of(type).weakAgainst]) {
-        if (m.role != null) expect(m.factor, CounterTable.factor(role, m.role!), reason: type.name);
+        if (m.role != null) expect(m.factor, CounterTable.matchup(spec, UnitSpecs.of(m.example!)), reason: type.name);
       }
       for (final m in of(type).counteredBy) {
-        expect(m.factor, CounterTable.factor(m.role!, role), reason: type.name);
+        expect(m.factor, greaterThan(1), reason: type.name);
+        for (final from in m.only) {
+          expect(m.factor, CounterTable.matchup(UnitSpecs.of(from), spec), reason: type.name);
+        }
       }
     }
     expect(of(UnitType.settler).strongAgainst, isEmpty);
