@@ -117,8 +117,8 @@ void alesiaBoldPolicy(Bot bot) {
       goal = nearestFoe(bot, u.position, where: (f) => f.position.x >= 29 && f.position.x <= 33) ??
           at(30, const [11, 18, 17, 12, 10, 19][post++ % 6]);
     } else {
-      final near = nearestFoe(bot, u.position, where: (f) => f.position.x < 29 && Bot.distance(f.position, u.position) <= 3);
-      final onward = bot.state.turn >= 3 && general != null;
+      final near = nearestFoe(bot, u.position, where: (f) => f.position.x < 29 && Bot.distance(f.position, u.position) <= 2);
+      final onward = general != null;
       goal = near ?? (onward ? (u.position.x > 7 ? at(7, 9) : general) : at(8, 14));
     }
     bot.march(u.id, goal);

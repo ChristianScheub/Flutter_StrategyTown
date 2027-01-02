@@ -87,13 +87,13 @@ final alesia = mission(
     // (near: 4, as the player's ring stands that close to the town from the start.)
     directed('alesia', 'Vercingetorix', [
       city(36, 14, level: 3), tower(33, 13), tower(33, 16),
-      troop(35, 13), troop(35, 15), bowman(37, 13), bowman(37, 15), bowman(36, 12), bowman(36, 16),
+      troop(35, 13, 'town'), troop(35, 15, 'town'), bowman(37, 13, 'town'), bowman(37, 15, 'town'), bowman(36, 12, 'town'), bowman(36, 16, 'town'),
       for (final y in const [11, 12, 17, 18]) ...[troop(31, y, 'sally'), troop(32, y, 'sally')],
       // What Vercingetorix leads out once the relief is gone: himself, foot and horse.
       unit(UnitType.commander, 38, 14, 'last'),
       for (final y in const [10, 11, 12, 17, 18]) ...[troop(37, y, 'last'), troop(38, y, 'last')],
       unit(UnitType.rider, 39, 12, 'last'), unit(UnitType.rider, 39, 16, 'last'),
-    ], otherwise: const Stand(), near: 4),
+    ], near: 4),
     // Each part waits until its time or until it is hit; the general stays at the back with his guard.
     // (near: 3, as its camps stand that close to the outer ring from the start.)
     directed('relief', 'The relief army', [
@@ -138,20 +138,24 @@ final alesia = mission(
       // The decision: with the relief gone the town stakes everything on one last sally.
       const Trigger('lastSally', InStage('town'), []),
     ],
-    orders: const [
+    orders: [
       // The general stays at the back, where his army was drawn up, and his guard with him: an order to follow the
       // front would walk him out of it.
-      Order('relief', Protect(_general), groups: {_guard}),
-      Order('relief', Assault(), groups: {_front}, when: Fired('alarm')),
-      Order('relief', Assault(), groups: {_upper, _lower}, when: Fired('wings')),
-      Order('relief', Hold(Area(4, 11, 7, 18)), groups: {_front}, id: 'frontWaits', until: AnyOf([GroupStruck({_front}), Fired('alarm')])),
-      Order('relief', Hold(Area(5, 1, 12, 4)), groups: {_upper}, id: 'upperWaits', until: AnyOf([GroupStruck({_upper}), Fired('wings')])),
-      Order('relief', Hold(Area(5, 25, 12, 28)), groups: {_lower}, id: 'lowerWaits', until: AnyOf([GroupStruck({_lower}), Fired('wings')])),
-      Order('relief', Stand(), groups: {_general}),
-      Order('alesia', Assault(), groups: {'sally'}, when: Fired('sally')),
-      Order('alesia', Assault(), when: Fired('lastSally')),
-      Order('germans', Assault(), when: Fired('lastSally')),
-      Order('germans', Advance(Area(12, 2, 16, 4)), when: Fired('alarm')),
+      const Order('relief', Protect(_general), groups: {_guard}),
+      const Order('relief', Assault(), groups: {_front}, when: Fired('alarm')),
+      const Order('relief', Assault(), groups: {_upper, _lower}, when: Fired('wings')),
+      const Order('relief', Hold(Area(4, 11, 7, 18)), groups: {_front}, id: 'frontWaits', until: AnyOf([GroupStruck({_front}), Fired('alarm')])),
+      const Order('relief', Hold(Area(5, 1, 12, 4)), groups: {_upper}, id: 'upperWaits', until: AnyOf([GroupStruck({_upper}), Fired('wings')])),
+      const Order('relief', Hold(Area(5, 25, 12, 28)), groups: {_lower}, id: 'lowerWaits', until: AnyOf([GroupStruck({_lower}), Fired('wings')])),
+      const Order('relief', Stand(), groups: {_general}),
+      const Order('alesia', Assault(), groups: {'sally'}, when: Fired('sally')),
+      const Order('alesia', Assault(), when: Fired('lastSally')),
+      // The men of the town come out a short way and go back.
+      garrison('alesia', const Area(31, 11, 33, 18), groups: {'sally'}, leash: 2),
+      garrison('alesia', const Area(37, 10, 39, 18), groups: {'last'}, leash: 2),
+      garrison('alesia', const Area(33, 12, 37, 16), groups: {'town'}, leash: 2),
+      const Order('germans', Assault(), when: Fired('lastSally')),
+      const Order('germans', Advance(Area(12, 2, 16, 4)), when: Fired('alarm')),
     ],
     defeat: const [Not(HeldPlace(20, 15)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 90,

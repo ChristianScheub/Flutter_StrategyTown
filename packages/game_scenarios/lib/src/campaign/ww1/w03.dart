@@ -46,9 +46,9 @@ final saintGond = mission(
         ...block(UnitType.machineGunTeam, 28, y - 1, 2, wide: 1, tag: 'exits'),
         Piece.unit(UnitType.cannon, 29, y, tag: 'exits'),
       ],
-      ...block(UnitType.soldierTroop, 31, 10, 4, wide: 1),
-      ...block(UnitType.soldierTroop, 35, 11, 2, wide: 1),
-      Piece.unit(UnitType.machineGunTeam, 32, 9), Piece.unit(UnitType.machineGunTeam, 32, 15),
+      ...block(UnitType.soldierTroop, 31, 10, 4, wide: 1, tag: 'square'),
+      ...block(UnitType.soldierTroop, 35, 11, 2, wide: 1, tag: 'back'),
+      Piece.unit(UnitType.machineGunTeam, 32, 9, tag: 'square'), Piece.unit(UnitType.machineGunTeam, 32, 15, tag: 'square'),
     ], techs: ww1Techs, otherwise: const Stand()),
   ],
   wars: warWith(['second', 'guard', 'village']),
@@ -86,9 +86,13 @@ final saintGond = mission(
       // With the army at the marsh, German horse ride round through the western wood for the headquarters.
       Trigger('raid', const RoundReached(14), warning: 2, [Spawn('guard', wave(UnitType.dragoon, 1, 2, 4, wide: 2), tag: 'raid')]),
     ],
-    orders: const [
+    orders: [
       // Shot at, the posts at the causeways come over.
-      Order('village', Assault(), groups: {'exits'}, when: GroupStruck({'exits'})),
+      const Order('village', Assault(), groups: {'exits'}, when: GroupStruck({'exits'})),
+      // Until then they, and the garrison of the village, come out to whoever comes near.
+      garrison('village', const Area(28, 4, 29, 19), groups: {'exits'}, leash: 2),
+      garrison('village', const Area(31, 9, 32, 15), groups: {'square'}, leash: 2),
+      garrison('village', const Area(35, 11, 35, 12), groups: {'back'}, leash: 2),
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 8)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,

@@ -123,20 +123,23 @@ final normandy = mission(
       // The size counts once the armour has arrived, the general's fall in the last act.
       Trigger('break', AllOf([Fired('reserve'), AnyOf([GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow), AllOf([InStage('pocket'), GroupBeaten('general')])])]), [Rout({'hedge', 'armour', 'general'})]),
     ],
-    orders: const [
-      Order('british', Hold(_thirdBeach), when: Not(RoundReached(3))),
-      Order('british', Advance(Area(24, 20, 30, 26))),
-      Order('seventh', Assault(), groups: {'armour'}),
-      Order('seventh', Assault(), groups: {'hedge'}, when: GroupStruck({'hedge'})),
-      Order('seventh', Assault(), groups: {'garrison'}, when: GroupStruck({'garrison'})),
-      Order('beach', Assault(), when: GroupStruck({'coast'})),
+    orders: [
+      const Order('british', Hold(_thirdBeach), when: Not(RoundReached(3))),
+      const Order('british', Advance(Area(24, 20, 30, 26))),
+      const Order('seventh', Assault(), groups: {'armour'}),
+      const Order('seventh', Assault(), groups: {'hedge'}, when: GroupStruck({'hedge'})),
+      const Order('seventh', Assault(), groups: {'garrison'}, when: GroupStruck({'garrison'})),
+      const Order('beach', Assault(), when: GroupStruck({'coast'})),
       // Once his fall would break the army, their general gets away when he is shot at.
-      Order('seventh', Flee(Area(42, 14, 46, 18)), groups: {'general'}, when: AllOf([InStage('pocket'), GroupStruck({'general'})])),
-      Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
+      const Order('seventh', Flee(Area(42, 14, 46, 18)), groups: {'general'}, when: AllOf([InStage('pocket'), GroupStruck({'general'})])),
+      const Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
       // Shot at before the pocket, they do not wait to be picked off.
-      Order('columns', Assault(), when: GroupStruck({'columns'})),
-      Order('french', Advance(_gap)),
-      Order('polish', Advance(_gap)),
+      const Order('columns', Assault(), when: GroupStruck({'columns'})),
+      const Order('french', Advance(_gap)),
+      const Order('polish', Advance(_gap)),
+      // Until they are shot at, the crews and the men of the fortress meet whoever comes to them.
+      garrison('beach', const Area(14, 4, 16, 27), groups: {'coast'}, leash: 0),
+      garrison('seventh', const Area(24, 3, 30, 5), groups: {'garrison'}, leash: 0),
     ],
     defeat: const [Not(Units(min: 20)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 100,

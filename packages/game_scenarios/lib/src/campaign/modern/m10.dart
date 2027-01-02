@@ -76,7 +76,7 @@ final portAmbry = mission(
     // The launchers stay at their site.
     directed('battery', 'Rocket battery', [
       for (final y in const [3, 4, 5]) Piece.unit(UnitType.rocketLauncher, 38, y, tag: 'rockets'),
-      ...block(UnitType.motorizedInfantry, 37, 2, 3, wide: 1),
+      ...block(UnitType.motorizedInfantry, 37, 2, 3, wide: 1, tag: 'crew'),
     ], techs: modernTechs, near: 4, otherwise: const Stand()),
     // It waits until the landing begins and then only leaves.
     directed('convoy', 'Retreating column', [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], techs: modernTechs, otherwise: const Stand()),
@@ -119,10 +119,14 @@ final portAmbry = mission(
         Rout({'ring', 'general'}),
       ]),
     ],
-    orders: const [
+    orders: [
       // The siege army does not wait to be rolled up: some rounds after the landing it comes for the beach.
-      Order('siege', Assault(), groups: {'ring'}, when: AnyOf([AllOf([InStage('port'), StageAge(12)]), GroupStruck({'ring'})])),
-      Order('convoy', Flee(Area(28, 25, 34, 26)), when: InStage('port')),
+      const Order('siege', Assault(), groups: {'ring'}, when: AnyOf([AllOf([InStage('port'), StageAge(12)]), GroupStruck({'ring'})])),
+      const Order('convoy', Flee(Area(28, 25, 34, 26)), when: InStage('port')),
+      // The foot of the siege, the battery and the column meet whoever comes to them; radars and rockets stay.
+      garrison('siege', const Area(30, 5, 35, 20), groups: {'ring'}, leash: 0),
+      garrison('battery', const Area(37, 2, 37, 4), groups: {'crew'}, leash: 0),
+      garrison('convoy', const Area(29, 23, 32, 24), groups: {'convoy'}, leash: 0),
     ],
     named: {'people'},
     defeat: const [

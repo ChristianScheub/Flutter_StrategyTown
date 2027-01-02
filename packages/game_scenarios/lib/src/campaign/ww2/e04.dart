@@ -66,10 +66,13 @@ final tunisPocket = mission(
         ], tag: 'fleet'),
       ], warning: 2),
     ],
-    orders: const [
-      Order('hill', Assault(), groups: {'north'}, when: GroupStruck({'north'})),
-      Order('hill', Assault(), groups: {'south'}, when: GroupStruck({'south'})),
-      Order('ships', Flee(Area(36, 1, 38, 24))),
+    orders: [
+      const Order('hill', Assault(), groups: {'north'}, when: GroupStruck({'north'})),
+      const Order('hill', Assault(), groups: {'south'}, when: GroupStruck({'south'})),
+      const Order('ships', Flee(Area(36, 1, 38, 24))),
+      // Until they are shot at, both hills come out to whoever comes near.
+      garrison('hill', const Area(26, 5, 31, 10), groups: {'north'}, leash: 4),
+      garrison('hill', const Area(26, 16, 31, 21), groups: {'south'}, leash: 4),
     ],
     defeat: const [
       Not(Units(min: 14)),
