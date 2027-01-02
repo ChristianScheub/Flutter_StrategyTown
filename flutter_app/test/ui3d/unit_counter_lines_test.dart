@@ -23,10 +23,10 @@ void main() {
   });
 
   group('UnitCounterInfo (the view-model)', () {
-    test('a pikeman: strong against cavalry x1.6, weak against armour x0.7 and the machine gun x0.8, countered by ranged, machine gun, siege and gas', () {
+    test('a pikeman: strong against ranged x2 and cavalry x1.6, weak against armour x0.7 and the machine gun x0.8, countered by ranged, machine gun, siege and gas', () {
       final info = UnitCounterInfo.of(UnitSpecs.of(UnitType.pikeman))!;
       expect(info.roleLabel, 'Pikeman');
-      expect([for (final e in info.strongAgainst) e.text], ['Cavalry x1.6']);
+      expect([for (final e in info.strongAgainst) e.text], ['Ranged x2', 'Cavalry x1.6']);
       expect([for (final e in info.weakAgainst) e.text], ['Armour x0.7', 'Machine gun x0.8']);
       expect(info.counteredBy, [CombatRole.ranged, CombatRole.machineGun, CombatRole.siege, CombatRole.gas]);
       expect(info.hitsAir, isFalse);
@@ -67,7 +67,7 @@ void main() {
     testWidgets('shows the role, "Strong against" and "Weak against" in words', (tester) async {
       await tester.pumpWidget(host(UnitCounterLines(spec: UnitSpecs.of(UnitType.pikeman))));
       expect(textOf(tester, 'unitRole'), contains('Role: Pikeman'));
-      expect(textOf(tester, 'strongAgainst'), 'Strong against: Cavalry x1.6');
+      expect(textOf(tester, 'strongAgainst'), 'Strong against: Ranged x2, Cavalry x1.6');
       expect(textOf(tester, 'weakAgainst'), 'Weak against: Armour x0.7, Machine gun x0.8');
     });
 

@@ -130,6 +130,19 @@ void main() {
   group('what the table says of the five', () {
     double m(UnitType a, UnitType d) => CounterTable.matchup(UnitSpecs.of(a), UnitSpecs.of(d));
 
+    test('melee infantry that has reached the shooters is strong against them (D-122)', () {
+      const shooters = [UnitType.archer, UnitType.musketeer];
+      for (final s in shooters) {
+        expect(m(UnitType.pikeman, s), 2.0, reason: s.name);
+        for (final f in [UnitType.soldierTroop, UnitType.mercenary, UnitType.legionary]) {
+          expect(m(f, s), 1.6, reason: '${f.name} against ${s.name}');
+        }
+        // The shooters keep their bonus when they shoot.
+        expect(m(s, UnitType.pikeman), 1.3, reason: s.name);
+        expect(m(s, UnitType.soldierTroop), 1.2, reason: s.name);
+      }
+    });
+
     test('the pikeman holds off cavalry (x1.6 against it, the cavalry x0.6 against the pikeman)', () {
       for (final c in [UnitType.knight, UnitType.rider, UnitType.dragoon]) {
         expect(m(UnitType.pikeman, c), 1.6, reason: c.name);
