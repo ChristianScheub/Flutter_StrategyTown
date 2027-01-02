@@ -4,8 +4,9 @@ import 'package:game_core/game_core.dart';
 /// army overview say it.
 abstract final class UpgradeLosses {
   /// The values that fall when [units], all of one type, become [next], each as the key of its text with both numbers. The
-  /// numbers before are those of the units themselves (the highest of them): a unit of an older game keeps its values.
-  static List<(String, Map<String, Object>)> of(Iterable<Unit> units, UnitType next) {
+  /// numbers before are those of the units themselves (the highest of them): a unit of an older game keeps its values. The
+  /// health counts with the bonuses of research on both sides, as the upgrade gives them.
+  static List<(String, Map<String, Object>)> of(GameState state, List<Unit> units, UnitType next) {
     final to = UnitSpecs.of(next);
     int most(int? Function(Unit u) value) => units.fold(0, (m, u) {
           final v = value(u) ?? 0;
@@ -16,7 +17,7 @@ abstract final class UpgradeLosses {
         ('actionCards:upgradeRange', most((u) => u.combatCapability?.attackRange), to.range),
         ('actionCards:upgradeAttack', most((u) => u.combatCapability?.attackValue), to.attack),
         ('actionCards:upgradeDefence', most((u) => u.combatCapability?.defenseValue), to.defense),
-        ('actionCards:upgradeHealth', most((u) => u.combatCapability?.maxHealth), to.health),
+        ('actionCards:upgradeHealth', most((u) => u.combatCapability?.maxHealth), UnitUpgradeRules.healthOf(state, units.first.ownerID, next)),
       ])
         if (after < before) (key, {'from': before, 'to': after}),
     ];

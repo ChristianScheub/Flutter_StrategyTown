@@ -95,13 +95,17 @@ class UnitUpgradeRules {
     return type;
   }
 
+  /// The full health a unit of [type] has after its upgrade, with the bonuses of [playerId].
+  static int healthOf(GameState state, String playerId, UnitType type) =>
+      (UnitSpecs.of(type).health * (1 + ResearchRules.healthBonus(state, playerId, type))).round();
+
   static ActionResult upgrade(GameState state, String playerId, String unitId) {
     final error = check(state, playerId, unitId);
     if (error != null) return ActionResult.fail(state, error);
     final old = GameState.unitById(state.units, unitId)!;
     final next = old.spec.successor!;
     final spec = UnitSpecs.of(next);
-    final max = (spec.health * (1 + ResearchRules.healthBonus(state, playerId, next))).round();
+    final max = healthOf(state, playerId, next);
     final current = (old.currentHealth * max ~/ old.maxHealth).clamp(1, max);
     final oldCombat = old.combatCapability;
     final Unit replacement;

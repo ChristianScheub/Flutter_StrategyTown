@@ -407,7 +407,7 @@ class ArmyOverview {
         [
           cost,
           tr('armyOverview:upgradeRests'),
-          for (final (key, args) in [...UpgradeLosses.actions(chosen, next), ...UpgradeLosses.of(chosen, next)])
+          for (final (key, args) in [...UpgradeLosses.actions(chosen, next), ...UpgradeLosses.of(state, chosen, next)])
             tr(key, args: args),
         ].join(' · '));
     return ArmyNeed(need.kind, need.title, need.detail, need.focus, need.focusType, need.unitIds, all: paid >= units.length);

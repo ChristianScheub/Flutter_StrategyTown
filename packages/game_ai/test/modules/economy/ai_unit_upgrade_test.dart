@@ -108,7 +108,7 @@ void main() {
   test('a machine-gun team keeps its range while nobody is in sight, a musketeer becomes one', () {
     Set<UnitType> after(UnitType mine, Set<String> techs) {
       final base = world(mine: techs, units: [for (var i = 0; i < 4; i++) UnitFactory.createUnit(mine, pos(1, 0), ownerID: me)], peace: true);
-      final s = base.copyWith(buildings: [...base.buildings, Barracks(id: 'base', position: pos(1, 0), ownerID: me)]);
+      final s = base.copyWith(units: [for (final u in base.units) ResearchRules.shapeNewUnit(base, me, u)], buildings: [...base.buildings, Barracks(id: 'base', position: pos(1, 0), ownerID: me)]);
       expect(UnitUpgradeRules.canUpgrade(s, me, s.units.firstWhere((u) => u.type == mine).id), isTrue);
       final session = PlayerSession(s, me);
       UnitUpgradeModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.hardRules))).run();
@@ -119,6 +119,8 @@ void main() {
     expect(after(UnitType.musketeer, all), {UnitType.machineGunTeam});
     expect(after(UnitType.machineGunTeam, all), {UnitType.machineGunTeam});
     expect(after(UnitType.motorizedInfantry, all), {UnitType.mechanizedInfantry});
+    // More health by research holds nobody back.
+    expect(after(UnitType.dragoon, {...all}..removeAll({for (final t in TechTree.standard.technologies) if (t.era > 4) t.id})), {UnitType.armouredCar});
   });
 
   test('attacked without a barracks, a city hires the newest infantry from Medium up', () {

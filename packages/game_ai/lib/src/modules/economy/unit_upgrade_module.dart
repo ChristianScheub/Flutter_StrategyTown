@@ -141,9 +141,11 @@ base class UnitUpgradeModule extends AiModule {
 /// What the successor of a unit is worth against the army in sight.
 final class _Worth {
   _Worth(AiView view, AiPlan plan)
-      : _enemy = CounterPicker.mixOf(view.enemyArmy),
+      : _state = view.state,
+        _enemy = CounterPicker.mixOf(view.enemyArmy),
         _weight = plan.profile.arsenal.counterWeight;
 
+  final GameState _state;
   final Map<UnitType, int> _enemy;
   final double _weight;
   final Map<(UnitType, UnitType), bool> _better = {};
@@ -158,19 +160,21 @@ final class _Worth {
     return now == null ? 0 : _of(now.attackValue, now.defenseValue, now.maxHealth, now.attackRange);
   }
 
-  static double _strengthOfNext(Unit u) {
-    final next = UnitSpecs.of(u.spec.successor!);
-    return _of(next.attack, next.defense, next.health, next.range);
+  /// The health counts with the bonuses of research, as that of the unit does.
+  double _strengthOfNext(Unit u) {
+    final type = u.spec.successor!, next = UnitSpecs.of(type);
+    return _of(next.attack, next.defense, UnitUpgradeRules.healthOf(_state, u.ownerID, type), next.range);
   }
 
   /// What the upgrade adds in strength.
   double gain(Unit u) => _strengthOfNext(u) - _strengthOf(u);
 
   /// Whether the successor does at least as well as [u] against the army in sight: pikes stay pikes while horse comes. With
-  /// nobody in sight the bare strength decides.
+  /// nobody in sight only a successor that shoots less far and is weaker for it is refused.
   bool better(Unit u) {
-    if (u.combatCapability == null) return true;
-    if (_enemy.isEmpty) return gain(u) >= 0;
+    final now = u.combatCapability;
+    if (now == null) return true;
+    if (_enemy.isEmpty) return UnitSpecs.of(u.spec.successor!).range >= now.attackRange || gain(u) >= 0;
     final next = u.spec.successor!;
     return _better[(u.type, next)] ??= _score(next, _strengthOfNext(u)) >= _score(u.type, _strengthOf(u));
   }

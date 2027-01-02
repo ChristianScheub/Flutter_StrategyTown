@@ -190,9 +190,22 @@ void main() {
     test('a unit of an older game keeps its values, and the losses are counted from those', () {
       final old = unitAt(UnitType.machineGunTeam, 5, 5, id: 'm');
       final saved = old.copyWith(combatCapability: old.combatCapability!.copyWith(attackValue: 13));
-      List<String> lost(List<Unit> units) => [for (final (key, _) in UpgradeLosses.of(units, UnitType.mechanizedInfantry)) key];
+      List<String> lost(List<Unit> units) => [for (final (key, _) in UpgradeLosses.of(GameState.empty(), units, UnitType.mechanizedInfantry)) key];
       expect(lost([saved]), ['actionCards:upgradeRange']);
       expect(lost([saved, old]), ['actionCards:upgradeRange', 'actionCards:upgradeAttack']);
+    });
+
+    test('health from research counts on both sides', () {
+      final era4 = {for (final t in TechTree.standard.technologies) if (t.era <= 4) t.id};
+      final s = drill(const []).copyWith(research: {'player': PlayerResearch(completed: era4)});
+      List<(String, Map<String, Object>)> lost(UnitType from) => UpgradeLosses.of(s,
+          [ResearchRules.shapeNewUnit(s, 'player', unitAt(from, 5, 5, id: 'u'))], UnitSpecs.of(from).successor!);
+      // 99 before and after.
+      expect(lost(UnitType.musketeer), isEmpty);
+      // The armoured car has no bonus yet.
+      final (key, numbers) = lost(UnitType.dragoon).single;
+      expect(key, 'actionCards:upgradeHealth');
+      expect(numbers, {'from': 99, 'to': 90});
     });
 
     test('with too little for all, the row is about those it pays for, the most experienced first', () {
