@@ -90,6 +90,7 @@ final saintGond = mission(
       // Shot at, the posts at the causeways come over.
       const Order('village', Assault(), groups: {'exits'}, when: GroupStruck({'exits'})),
       // Until then they stay where they are; the garrison of the village meets whoever comes near it.
+      // Its two machine guns first close up to the village; a post that reaches them costs stars on the easy levels.
       const Order('village', Stand(), groups: {'exits'}),
       garrison('village', const Area(31, 10, 35, 13), groups: {'garrison'}, leash: 0),
     ],

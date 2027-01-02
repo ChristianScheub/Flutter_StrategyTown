@@ -129,8 +129,9 @@ final normandy = mission(
       Order('seventh', Assault(), groups: {'armour'}),
       Order('seventh', Assault(), groups: {'hedge'}, when: GroupStruck({'hedge'})),
       Order('seventh', Assault(), groups: {'garrison'}, when: GroupStruck({'garrison'})),
-      // Until then the men of Cherbourg meet whoever comes to the fortress or shoots at it.
-      garrison('seventh', Area(24, 3, 30, 5), groups: {'garrison'}, leash: 0),
+      // Until then the men of Cherbourg meet whoever comes to the fortress or shoots at it. Ships out at sea can still
+      // shell them: no man on foot reaches a ship there.
+      garrison('seventh', Area(24, 1, 30, 7), groups: {'garrison'}, leash: 0),
       Order('beach', Assault(), when: GroupStruck({'coast'})),
       // Once his fall would break the army, their general gets away when he is shot at.
       Order('seventh', Flee(Area(42, 14, 46, 18)), groups: {'general'}, when: AllOf([InStage('pocket'), GroupStruck({'general'})])),

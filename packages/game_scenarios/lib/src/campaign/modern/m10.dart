@@ -78,7 +78,8 @@ final portAmbry = mission(
       for (final y in const [3, 4, 5]) Piece.unit(UnitType.rocketLauncher, 38, y, tag: 'rockets'),
       ...block(UnitType.motorizedInfantry, 37, 2, 3, wide: 1),
     ], techs: modernTechs, near: 4, otherwise: const Stand()),
-    // It waits until the landing begins and then only leaves.
+    // It waits until the landing begins, striking back at who comes near, and then only leaves. Ships farther out can
+    // shell it: no man on foot reaches them.
     directed('convoy', 'Retreating column', [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], techs: modernTechs, otherwise: const Stand()),
   ],
   wars: const [

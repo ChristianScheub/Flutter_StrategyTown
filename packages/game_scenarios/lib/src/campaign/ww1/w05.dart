@@ -31,7 +31,9 @@ final vimy = mission(
       ...army(UnitType.howitzer, 10, 11, 3, wide: 1),
       ...army(UnitType.dragoon, 12, 20, 2, wide: 2),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 7000)),
-    // Dug in: the pillboxes, the wire and the machine guns stay where they are and fire from there.
+    // Dug in: the pillboxes, the wire and the machine guns stay where they are and fire from there. One known gap: a
+    // howitzer behind the ridge shells a pillbox without an answer. Guards who come out for it were tried (the machine
+    // guns, the whole line, more men, up to 6 more units for the player): the model play then lost on Medium.
     directed('line', 'Line', [
       for (final (x, y) in _pillboxes) tower(x, y),
       ...wallLine(25, 6, 18, gaps: {8, 12, 15}),
