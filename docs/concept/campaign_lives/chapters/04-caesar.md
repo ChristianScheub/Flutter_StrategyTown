@@ -183,6 +183,7 @@ outnumbered; the answer is the hidden line.
 - **Map**: a flat plain, a river as one flank (nobody gets round it), Pompey's walled camp at the far end.
 - **Troops**: you 30 legionaries (eight of them the held-back cohorts), 6 soldier troops, 8 archers, 4 riders, 1 commander (49);
   allies: 6 riders. Enemy: 40 legionaries, 12 soldier troops, 8 archers, 20 riders (80).
+- Built with 2 more archers beside the guard of Pompey's camp: garrisons react, and a guard on foot alone is worn down by archers who step back.
 - **Tech**: Roman plus `drill`. **Limit**: 80. **Food**: 11000 (no city).
 - **Stars**: see Texts.
 - **Briefing** en: "Pompey has far more men and horse, and his riders will go round your open wing. Bring 8 legionaries to the watch tower on your right, then advance." / de: „Pompeius hat weit mehr Männer und Reiter, und seine Reiter werden um deinen offenen Flügel reiten. Bring 8 Legionäre an den Wachturm rechts, dann rück vor.“
@@ -238,6 +239,7 @@ See section 5.
   the camp behind the line, the town at the far corner.
 - **Troops**: you 36 legionaries, 8 archers, 8 riders, 1 commander (53); allies Bogud 8 riders (spawn at act 3). Enemy 60
   legionaries, 16 soldier troops, 8 archers, 6 riders (90). (The design; what is built is in section 10.)
+- Built with 2 more archers beside the guard of the camp, for the same reason as at Pharsalus.
 - **Tech**: Roman plus `ironworking`, `drill`. **Limit**: 90. **Food**: 14500 (start stock; the camp town adds farms).
 - **Stars**: see Texts.
 - **Briefing** en: "Cross the stream and climb to their line. Gnaeus, son of Pompey, holds the heights, and Labienus, once your best man, is with him. Here you fight for your life." / de: „Überquere den Bach und steig zu ihrer Linie. Gnaeus, Sohn des Pompeius, hält die Höhe, und Labienus, einst dein bester Mann, ist bei ihm. Hier kämpfst du um dein Leben.“
@@ -332,8 +334,8 @@ Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`
 ### Pharsalus and Munda as great battles
 
 Both are built like Alesia: three acts, an act panel, the enemy general with a crown. Their army flees when the general
-falls or fewer than half are left (40 of 80 at Pharsalus, 42 of 84 at Munda). Pompey and Gnaeus stand behind their camp
-in a corner walled by mountains, the way in next to the camp and held by six men. Flight is not the win: the camp must
+falls or fewer than half are left (41 of 82 at Pharsalus, 43 of 86 at Munda). Pompey and Gnaeus stand behind their camp
+in a corner walled by mountains, the way in next to the camp and held by eight men, two of them archers. Flight is not the win: the camp must
 still be taken. Whoever rushes at their line early is attacked by all of it (at Pharsalus while the flank is not yet
 won, at Munda before Bogud's riders are due). Pompey's foot also attacks once his riders are beaten, and at Munda the
 line rises against anyone inside its camp. Pompey's side is trained like Romans, Gnaeus's also drilled and armed with

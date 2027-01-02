@@ -41,12 +41,16 @@ final wrongStrike = mission(
     // Holds its place; whatever moves has an order.
     directed('screen', 'Guard detail', [
       ...block(UnitType.mainBattleTank, 25, 9, 3, wide: 1), ...block(UnitType.motorizedInfantry, 26, 9, 3, wide: 1),
-    ], techs: modernTechs, otherwise: const Stand()),
+    ], techs: modernTechs),
     // Attacks as soon as it is there.
     directed('flank', 'Flank column', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'launchers']), War([you, 'screen']), War([you, 'flank'])],
   objectives: Objectives(
+    orders: [
+      // The launchers are batteries and stay; their screen comes out to whoever comes near.
+      garrison('screen', const Area(25, 9, 26, 11), leash: 2),
+    ],
     places: const [
       NamedPlace('market_town', 16, 11, stages: {'check'}),
     ],
