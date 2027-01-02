@@ -2,6 +2,7 @@ import 'package:game_core/ai_support.dart';
 
 import '../../actions/build_helper.dart';
 import '../../analysis/event_outlook.dart';
+import '../../analysis/work_sites.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
@@ -29,21 +30,17 @@ base class EconomyModule extends AiModule {
         _ => plan.minesTarget,
       };
 
-  /// A worker of a player that plays to win leaves a resource alone once the
-  /// buildings bring this many times what it could harvest this turn: by hand it
-  /// would add under 1 %, and every walk and harvest is work for the game.
-  static const handShare = 100;
-
   /// What the buildings bring a round, looked up once a turn when first asked.
   late final ResourcesCollection _income =
       s.state.collectResourcesForPlayer(s.playerId, ResourcesCollection.empty());
 
+  /// By hand it would add under 1 %, and every walk and harvest is work for the game (see [WorkSites.handShare]).
   bool _notWorthIt(Unit unit, ResourceType resource) =>
       plan.playsToWin &&
       AiExperiment.onFor('leaveHarvest', s.playerId) &&
       unit is HarvesterUnit &&
-      _income.getAmount(resource) >=
-          handShare * (unit as HarvesterUnit).getHarvestAmount(resource) * unit.actionsLeft;
+      WorkSites.leftToBuildings(
+          _income, resource, (unit as HarvesterUnit).getHarvestAmount(resource) * unit.actionsLeft);
 
   void run() {
     final ids = AiView(s.state, s.playerId)
@@ -79,14 +76,15 @@ base class EconomyModule extends AiModule {
       }
     }
 
-    if (!_harvestTurn(unit, v)) {
-      // Nothing to harvest: put the worker to use building, even beyond the target.
-      final extraAllowed = v.buildingCount(type) < _target(type) * 2;
-      if (extraAllowed && plan.canSpend(v, cost) && !mem.builders.contains(unit.id)) {
-        mem.builders.add(unit.id);
-        _buildTurn(unit, type, v);
-      }
+    if (_harvestTurn(unit, _nearResource(unit, unit.position, _resources(unit, v).first))) return;
+    // Nothing to harvest: put the worker to use building, even beyond the target.
+    final extraAllowed = v.buildingCount(type) < _target(type) * 2;
+    if (extraAllowed && plan.canSpend(v, cost) && !mem.builders.contains(unit.id)) {
+      mem.builders.add(unit.id);
+      if (_buildTurn(unit, type, v)) return;
     }
+    // A lumberjack or miner with no site either walks to work elsewhere.
+    if (unit.type != UnitType.farmer) _harvestTurn(unit, _workElsewhere(unit, v));
   }
 
   /// Returns true if the unit spent its turn on building (or walking to a site).
@@ -120,11 +118,7 @@ base class EconomyModule extends AiModule {
   Position? _findSite(Unit unit, BuildingType type, AiView v, MapScan scan) {
     if (v.myCities.isEmpty) return null;
     final taken = mem.buildSites.values.toSet();
-    bool free(Tile t) =>
-        !taken.contains(t.position) &&
-        !scan.hostileUnitAt(t.position, s.playerId) &&
-        BuildRules.zoneError(s.state, s.playerId, type, t.position) == null &&
-        !EventOutlook.floodSite(s.state, s.playerId, t.position);
+    bool free(Tile t) => !taken.contains(t.position) && WorkSites.canBuild(scan, s.playerId, type, t);
     final mud = type == BuildingType.farm && EventOutlook.mudFirst(s.state, s.playerId);
     final crater = type == BuildingType.mine && EventOutlook.craterFirst(s.state, s.playerId);
 
@@ -134,9 +128,9 @@ base class EconomyModule extends AiModule {
       // Events: the mud of a flood, the iron of a crater.
       final special = mud
           ? scan.nearestReachable(unit, city.position, 9,
-              (t) => t.canBuildFarm() && EventOutlook.mud(s.state, t) && free(t))
+              (t) => EventOutlook.mud(s.state, t) && free(t))
           : crater
-              ? scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildMine() && EventOutlook.crater(t) && free(t))
+              ? scan.nearestReachable(unit, city.position, 14, (t) => EventOutlook.crater(t) && free(t))
               : null;
       if (special != null) return special;
       final Position? site;
@@ -144,44 +138,73 @@ base class EconomyModule extends AiModule {
         case BuildingType.farm:
           // Wheat is no building site of a city, so the fields next to the
           // centre count too.
-          site = scan.nearestReachable(
-              unit, city.position, 9, (t) => t.canBuildFarm() && free(t));
+          site = scan.nearestReachable(unit, city.position, WorkSites.fieldRadius, free);
         case BuildingType.lumberCamp:
-          site = scan.nearestReachable(
-              unit, city.position, 14, (t) => t.canBuildLumberCamp() && free(t));
+          site = scan.nearestReachable(unit, city.position, WorkSites.siteRadius, free);
         default:
           final preferred = v.scarceMineral;
-          site = scan.nearestReachable(unit, city.position, 14,
-                  (t) => t.canBuildMine() && t.resourceType == preferred && free(t)) ??
-              scan.nearestReachable(
-                  unit, city.position, 14, (t) => t.canBuildMine() && free(t));
+          site = scan.nearestReachable(
+                  unit, city.position, WorkSites.siteRadius, (t) => t.resourceType == preferred && free(t)) ??
+              scan.nearestReachable(unit, city.position, WorkSites.siteRadius, free);
       }
       if (site != null) return site;
     }
     return null;
   }
 
-  /// Walk to the nearest suitable resource tile and harvest. Returns true if
-  /// the unit found something to do.
-  bool _harvestTurn(Unit unit, AiView v) {
-    final resource = switch (unit.type) {
-      UnitType.farmer => ResourceType.food,
-      UnitType.lumberjack => ResourceType.wood,
-      _ => v.scarceMineral,
-    };
+  /// What [unit] harvests, what it takes first at the front.
+  List<ResourceType> _resources(Unit unit, AiView v) => switch (unit.type) {
+        UnitType.farmer => const [ResourceType.food],
+        UnitType.lumberjack => const [ResourceType.wood],
+        _ => v.scarceMineral == ResourceType.iron
+            ? const [ResourceType.iron, ResourceType.stone]
+            : const [ResourceType.stone, ResourceType.iron],
+      };
+
+  /// The nearest tile round [at] where [unit] finds [resource], unless that is not worth it. With [onlyOwnOrFree] the
+  /// land of other players is passed over.
+  Position? _nearResource(Unit unit, Position at, ResourceType resource, {bool onlyOwnOrFree = false}) {
     // Like a field that is not there: the worker may be put to building instead.
-    if (_notWorthIt(unit, resource)) return false;
+    if (_notWorthIt(unit, resource)) return null;
     final scan = MapScan(s.state);
-    final target = scan.nearestReachable(
+    return scan.nearestReachable(
         unit,
-        unit.position,
-        12,
+        at,
+        WorkSites.harvestRadius,
         (t) =>
-            t.resourceType == resource &&
-            t.resourceAmount > 0 &&
-            t.isWalkable &&
-            !scan.hostileUnitAt(t.position, s.playerId));
+            WorkSites.canHarvest(scan, s.playerId, t, resource) &&
+            (!onlyOwnOrFree || WorkSites.ownOrFree(s.state, s.playerId, t)));
+  }
+
+  /// Work that is not at hand: the other mineral near by, and only without any a resource round one of the cities. A
+  /// worker does not leave a deposit beside it for one far off, and of those it takes the nearest, so that it does not
+  /// turn back on the way when another mineral is the short one.
+  Position? _workElsewhere(Unit unit, AiView v) {
+    final resources = _resources(unit, v);
+    for (final resource in resources.skip(1)) {
+      final near = _nearResource(unit, unit.position, resource);
+      if (near != null) return near;
+    }
+    Position? best;
+    var bestFar = 1 << 30;
+    for (final city in v.economyCities(unit.position)) {
+      for (final resource in resources) {
+        final there = _nearResource(unit, city.position, resource, onlyOwnOrFree: true);
+        if (there == null) continue;
+        final far = unit.position.manhattanDistance(there);
+        if (far < bestFar || far == bestFar && (there.y < best!.y || there.y == best.y && there.x < best.x)) {
+          best = there;
+          bestFar = far;
+        }
+      }
+    }
+    return best;
+  }
+
+  /// Walk to [target] and harvest there. Returns false without one.
+  bool _harvestTurn(Unit unit, Position? target) {
     if (target == null) return false;
+    final scan = MapScan(s.state);
 
     final dist = unit.position.manhattanDistance(target);
     if (dist > 0) {

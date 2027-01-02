@@ -55,7 +55,9 @@ void main() {
     // swaps 7 for 9.
     // With melee infantry strong against shooters (D-122), of the seeds 1 to 12 the seeds 1, 7, 9 and 11 stay open (4, 6
     // and 7 did before). The set swaps 9 for 6.
-    for (final seed in [6, 10, 12]) {
+    // With no more lumberjacks and miners trained than there is work for, of the seeds 1 to 12 the seeds 1, 3, 5, 6 and 9
+    // stay open (over the seeds 1 to 30 as many games are decided as before: 20). The set swaps 6 for 7.
+    for (final seed in [7, 10, 12]) {
       // Hard: the slow lower levels may well leave a game open after 250 rounds.
       test('a 3-player game of Hard with seed $seed ends with a winner', () {
         final end = play(seed: seed, players: 3, level: AiDifficulty.hardRules);

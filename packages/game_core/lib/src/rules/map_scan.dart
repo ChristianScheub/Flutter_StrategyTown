@@ -244,37 +244,44 @@ class MapScan {
   Position? nearestReachable(Unit unit, Position origin, int maxRadius,
       bool Function(Tile) test,
       {int minRadius = 0}) {
+    Position? found;
+    eachReachable(unit, origin, maxRadius, test, (p) {
+      found = p;
+      return false;
+    }, minRadius: minRadius);
+    return found;
+  }
+
+  /// The tiles [nearestReachable] picks from, nearest first: [found] gets each tile that passes [test] and that [unit]
+  /// can walk to, for as long as it answers true. The search ends after a few tiles in a row that are out of reach.
+  void eachReachable(Unit unit, Position origin, int maxRadius,
+      bool Function(Tile) test, bool Function(Position) found,
+      {int minRadius = 0}) {
     var tested = 0;
     final map = state.map, cx = origin.x, cy = origin.y;
-    // 1: found, -1: give up, 0: go on. The ring is walked in the order of
-    // [ring] without its generator.
-    int check(int x, int y) {
-      if (!test(map.getTileAt(x, y))) return 0;
+    // False: the search is over. The ring is walked in the order of [ring] without its generator.
+    bool check(int x, int y) {
+      if (!test(map.getTileAt(x, y))) return true;
       final p = Position(x: x, y: y);
       if (p == unit.position ||
           PathFinder.path(state, unit, p, maxNodes: 1500) != null) {
-        _found = p;
-        return 1;
+        tested = 0;
+        return found(p);
       }
-      return ++tested >= 6 ? -1 : 0;
+      return ++tested < 6;
     }
     for (var d = minRadius; d <= maxRadius; d++) {
       if (d == 0) {
-        final r = check(cx, cy);
-        if (r != 0) return r > 0 ? _found : null;
+        if (!check(cx, cy)) return;
         continue;
       }
       for (var dx = -d; dx <= d; dx++) {
         final dy = d - dx.abs();
-        var r = check(cx + dx, cy + dy);
-        if (r == 0 && dy != 0) r = check(cx + dx, cy - dy);
-        if (r != 0) return r > 0 ? _found : null;
+        if (!check(cx + dx, cy + dy)) return;
+        if (dy != 0 && !check(cx + dx, cy - dy)) return;
       }
     }
-    return null;
   }
-
-  static Position? _found;
 }
 
 /// See [MapScan._hostileTiles] (a plain class: a record of generic values

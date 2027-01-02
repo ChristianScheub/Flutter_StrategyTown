@@ -4,7 +4,7 @@ import 'package:game_core/ai_support.dart';
 
 import '../../analysis/counter_picker.dart';
 import '../../analysis/event_outlook.dart';
-import '../../analysis/farm_work.dart';
+import '../../analysis/work_sites.dart';
 import '../../dials/ai_profile.dart';
 import '../../dials/fort_dials.dart';
 import '../../perception/ai_view.dart';
@@ -138,9 +138,12 @@ base class TrainingModule extends AiModule {
     // No more farmers than there are fields for: the others would only eat.
     final farmers = v.unitCount(UnitType.farmer);
     var farmsNeeded = _need(plan.farmsTarget - v.buildingCount(BuildingType.farm) - farmers);
-    if (farmsNeeded > 0) farmsNeeded = max(0, min(farmsNeeded, FarmWork.fields(v, farmers + farmsNeeded) - farmers));
-    final lumberNeeded = _need(plan.lumberTarget - v.buildingCount(BuildingType.lumberCamp) - v.unitCount(UnitType.lumberjack));
-    final minesNeeded = _need(plan.minesTarget - v.buildingCount(BuildingType.mine) - v.unitCount(UnitType.miner));
+    if (farmsNeeded > 0) farmsNeeded = max(0, min(farmsNeeded, WorkSites.fields(v, farmers + farmsNeeded) - farmers));
+    // The same for lumberjacks and miners.
+    final lumberNeeded = _withWork(v, UnitType.lumberjack,
+        _need(plan.lumberTarget - v.buildingCount(BuildingType.lumberCamp) - v.unitCount(UnitType.lumberjack)));
+    final minesNeeded = _withWork(v, UnitType.miner,
+        _need(plan.minesTarget - v.buildingCount(BuildingType.mine) - v.unitCount(UnitType.miner)));
     final workers = <UnitType>[
       ...List.filled(farmsNeeded, UnitType.farmer),
       ...List.filled(lumberNeeded, UnitType.lumberjack),
@@ -150,7 +153,8 @@ base class TrainingModule extends AiModule {
     // Iron is what soldiers are limited by: keep a few miners harvesting it.
     final ironShort = v.amount(ResourceType.iron) < 80 && (v.turn >= 10);
     final harvesterMiners = ironShort
-        ? _need(2 + v.myCities.length - v.unitCount(UnitType.miner) - minesNeeded)
+        ? _withWork(v, UnitType.miner, _need(2 + v.myCities.length - v.unitCount(UnitType.miner) - minesNeeded),
+            planned: minesNeeded)
         : 0;
     workers.addAll(List.filled(harvesterMiners, UnitType.miner));
 
@@ -160,10 +164,10 @@ base class TrainingModule extends AiModule {
         v.unitCount(UnitType.lumberjack) +
         v.unitCount(UnitType.miner);
     if (v.amount(ResourceType.food) >= 200 && civilians + workers.length < 1 + v.myCities.length) {
-      // A farmer only if there is still a field for one; nobody takes the place otherwise.
+      // Only if there is still work for one; nobody takes the place otherwise.
       if (civilians.isOdd) {
-        workers.add(UnitType.miner);
-      } else if (FarmWork.fields(v, farmers + farmsNeeded + 1) > farmers + farmsNeeded) {
+        if (_withWork(v, UnitType.miner, 1, planned: minesNeeded + harvesterMiners) > 0) workers.add(UnitType.miner);
+      } else if (WorkSites.fields(v, farmers + farmsNeeded + 1) > farmers + farmsNeeded) {
         workers.add(UnitType.farmer);
       }
     }
@@ -229,6 +233,41 @@ base class TrainingModule extends AiModule {
       _ => [...settler, ...workers, ...commander, ...military, ...architect],
     };
   }
+
+  /// How many of [wanted] more lumberjacks or miners find work, beside those there are and the [planned] ones: a tile
+  /// to harvest or a site to build on for each. Where that is, is kept for [_train] (see [WorkSites.openings]).
+  int _withWork(AiView v, UnitType worker, int wanted, {int planned = 0}) {
+    if (wanted <= 0 || v.myCities.isEmpty) return 0;
+    final type = worker == UnitType.lumberjack ? BuildingType.lumberCamp : BuildingType.mine;
+    final target = worker == UnitType.lumberjack ? plan.lumberTarget : plan.minesTarget;
+    final cost = baseBuildingCosts[type] ?? const {};
+    // A site is work only if the building can be paid for, and the economy builds up to twice the target.
+    var sites = plan.canSpend(v, cost) ? 2 * target - v.buildingCount(type) : 0;
+    for (final e in cost.entries) {
+      sites = min(sites, v.amount(e.key) ~/ e.value);
+    }
+    final open = WorkSites.openings(v, worker, v.unitCount(worker) + planned + wanted,
+        cities: v.economyCities(v.myCities.first.position),
+        harvest: [
+          for (final e in WorkSites.harvestPerTurn(worker).entries)
+            if (!_leftToBuildings(e.key, e.value)) e.key,
+        ],
+        sites: sites);
+    if (open.length > (_openings[worker]?.length ?? 0)) _openings[worker] = open;
+    return (open.length - planned).clamp(0, wanted);
+  }
+
+  /// The cities where a lumberjack or miner wished for finds work, one for each.
+  final Map<UnitType, List<Position>> _openings = {};
+
+  bool _leftToBuildings(ResourceType resource, int perTurn) =>
+      plan.playsToWin &&
+      AiExperiment.onFor('leaveHarvest', s.playerId) &&
+      WorkSites.leftToBuildings(_income, resource, perTurn);
+
+  /// What the buildings bring a round, looked up once a turn when first asked.
+  late final ResourcesCollection _income =
+      s.state.collectResourcesForPlayer(s.playerId, ResourcesCollection.empty());
 
   /// Improved logic: a war needs more architects for the siege towers.
   bool get _siegeCrew => plan.allFronts && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
@@ -431,9 +470,13 @@ base class TrainingModule extends AiModule {
       final anchor = v.myCities.first.position;
       final front = v.frontCity;
       final goesToFront = type == UnitType.commander || type == UnitType.architect;
+      final work = _openings[type];
       buildings = goesToFront && front != null
           ? [front, ...v.economyCities(anchor)]
-          : v.economyCities(anchor);
+          : work != null
+              // A lumberjack or miner is trained where there is work for it.
+              ? [for (final p in work) ...v.myCities.where((c) => c.position == p)]
+              : v.economyCities(anchor);
     }
     // Events: food that a drought would spoil anyway may go below the floor.
     final floor = choices != null && EventOutlook.spendFood(s.state, s.playerId) ? 0 : _foodFloor;
@@ -461,7 +504,10 @@ base class TrainingModule extends AiModule {
       }
       for (final b in buildings) {
         if (b is UnitTrainer && UnitUpgradeRules.replacedIn(s.state, s.playerId, b as UnitTrainer, candidate)) continue;
-        if (s.train(b.id, candidate)) return true;
+        if (s.train(b.id, candidate)) {
+          _openings[candidate]?.remove(b.position);
+          return true;
+        }
       }
     }
     return false;
