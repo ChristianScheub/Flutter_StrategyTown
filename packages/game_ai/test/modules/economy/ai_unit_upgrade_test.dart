@@ -145,4 +145,36 @@ void main() {
       }
     }
   });
+
+  test('in a long siege with little iron the hired infantry leaves the iron for the barracks, so that farms can be built', () {
+    for (final level in [AiDifficulty.medium, AiDifficulty.hardRules]) {
+      var s = world(mine: const {'mercenaries', 'gunpowder'}, units: [
+        for (var i = 0; i < 6; i++) UnitFactory.createUnit(UnitType.tank, pos(i - 3, 1), ownerID: 'foe'),
+      ]);
+      s = s.copyWith(buildings: [
+        ...s.buildings,
+        // More cities, so that the army lacks more than the first two.
+        for (final x in [-12, 12]) Building.create(BuildingType.cityCenter, pos(x, 0), ownerID: me),
+      ]).updatePlayerResources(me, ResourcesCollection.empty().add(ResourceType.food, 3000).add(ResourceType.wood, 500).add(ResourceType.stone, 500).add(ResourceType.iron, 130));
+      final mem = AiMemory();
+      for (var i = 3; i > 0; i--) {
+        planOf(s.copyWith(turn: s.turn - i), level, mem);
+      }
+      int soldiers() => s.units.where((u) => u.ownerID == me && CityCenter.hired.contains(u.type)).length;
+      for (var round = 0; round < 15; round++) {
+        final plan = planOf(s, level, mem);
+        expect(plan.phase, AiPhase.defend);
+        final session = PlayerSession(s, me);
+        TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
+        s = session.state.copyWith(turn: s.turn + 1);
+        final v = AiView(s, me);
+        if (round > 2) {
+expect(v.amount(ResourceType.iron), greaterThanOrEqualTo(baseBuildingCosts[BuildingType.barracks]![ResourceType.iron]!),
+              reason: '${level.name}, round $round');
+        }
+        s = s.updatePlayerResources(me, s.getPlayerResources(me).add(ResourceType.food, 300).add(ResourceType.iron, 15));
+      }
+      expect(soldiers(), greaterThan(2), reason: level.name);
+    }
+  });
 }
