@@ -19,7 +19,7 @@ void main() {
   setUpAll(loadFonts);
 
   /// Writes the screen as `name-1.png`, `name-2.png`, … : one picture for each window height scrolled.
-  Future<void> show(WidgetTester tester, String name, Size size, double scale, String language, {GameSetup setup = const GameSetup()}) async {
+  Future<void> show(WidgetTester tester, String name, Size size, double scale, String language, {GameSetup setup = const GameSetup(), bool hasLast = false}) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {
       useSize(tester, size);
@@ -33,7 +33,7 @@ void main() {
           debugShowCheckedModeBanner: false,
           builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(padding: insets, viewPadding: insets, textScaler: TextScaler.linear(scale)), child: child!),
-          home: GameSetupScreen(initial: setup),
+          home: GameSetupScreen(initial: setup, hasLast: hasLast),
         ),
       )));
       await settle(tester, frames: 4, realMs: 20);
@@ -67,6 +67,15 @@ void main() {
       }
     }
     await show(tester, 'adaptive-de', const Size(390, 844), 1, 'de', setup: const GameSetup(levels: ['hard']));
+    for (final scale in [1.0, 1.15, 1.3]) {
+      await show(tester, 'free-de-360x640-$scale', const Size(360, 640), scale, 'de');
+    }
+    await show(tester, 'free-adaptive-360x640-1.0', const Size(360, 640), 1, 'de', setup: const GameSetup(levels: ['hard']));
     unlockFullVersion();
+    // The rival rows of the full version, with the longest names of a playstyle.
+    const rivals = GameSetup(levels: ['hard', 'medium', 'hardRules', 'mediumEnhanced'], styles: [null, 'rusher', 'turtle', 'skyAndSea']);
+    for (final scale in [1.0, 1.15, 1.3, 2.0]) {
+      await show(tester, 'full-de-360x640-$scale', const Size(360, 640), scale, 'de', setup: rivals, hasLast: true);
+    }
   }, timeout: const Timeout(Duration(minutes: 8)));
 }

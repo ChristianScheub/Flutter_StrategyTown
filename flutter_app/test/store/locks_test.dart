@@ -5,6 +5,7 @@ import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
 import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_city_frontend/services/setup_choice.dart';
 import 'package:flutter_city_frontend/services/store/access.dart';
 import 'package:flutter_city_frontend/services/store/full_version.dart';
@@ -107,32 +108,91 @@ void main() {
     expect(find.byKey(const ValueKey('open-alexander')), findsOneWidget);
   });
 
-  testWidgets('the free game without the full version is the small world against one rival', (tester) async {
-    await lockFullVersion();
-    tester.view.physicalSize = const Size(390, 844);
+  /// The set-up screen of the free game, asked for as the start screen does; the answer lands in [chosen].
+  Future<void> ask(WidgetTester tester, void Function(SetupChoice?) chosen, {Size size = const Size(390, 844)}) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    SetupChoice? chosen;
     await _show(
         tester,
         Builder(
             builder: (context) => TextButton(
                 key: const ValueKey('ask'),
-                onPressed: () async => chosen = await GameSetupScreen.ask(context, Scenario.free),
+                onPressed: () async => chosen(await GameSetupScreen.ask(context, Scenario.free)),
                 child: const Text('ask'))));
     await _tap(tester, 'ask');
-    expect(tester.widget<Text>(find.byKey(const ValueKey('rival-count'))).data, '1');
-    expect(find.byKey(const ValueKey('distance-near')), findsNothing);
-    for (final lock in ['more', 'preset-first', 'preset-mixed', 'world-mine', 'full-version-more']) {
+  }
+
+  /// What only the full version has on the set-up screen: tapped, each opens the window.
+  const locked = [
+    'world-endless',
+    'world-mine',
+    'rival-example-1',
+    'rival-example-2',
+    'full-version-rivals',
+    'locked-distance',
+    'full-version-more',
+  ];
+
+  testWidgets('the free game without the full version is the small world against one rival', (tester) async {
+    await lockFullVersion();
+    SetupChoice? chosen;
+    await ask(tester, (c) => chosen = c);
+    // Nothing to count and nothing to set for several rivals.
+    for (final gone in ['rival-count', 'more', 'fewer', 'preset-first', 'preset-last', 'set-all-level', 'rival-1']) {
+      expect(find.byKey(ValueKey(gone)), findsNothing, reason: gone);
+    }
+    expect(find.text('Full version: up to 8 rivals, each with its own difficulty and playstyle'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    for (final lock in locked) {
+      await tester.ensureVisible(find.byKey(ValueKey(lock)));
+      await tester.pump();
+      expect(tester.getSize(find.byKey(ValueKey(lock))).height, greaterThanOrEqualTo(48), reason: lock);
+      expect(tester.getSemantics(find.byKey(ValueKey(lock))).label, contains('Full version'), reason: lock);
       await _tap(tester, lock);
       expect(window, findsOneWidget, reason: lock);
       await _tap(tester, 'full-version-later');
     }
+    semantics.dispose();
     await _tap(tester, 'start-game');
     expect(chosen!.setup.opponents, 1);
     expect(chosen!.drawn!.name, Access.smallWorldName);
     expect(chosen!.endless, isFalse);
     expect(FullVersion.access.freeGame(chosen!.setup, chosen!.drawn), isTrue);
+  });
+
+  testWidgets('a remembered set-up with three rivals still gives one', (tester) async {
+    await SettingsService.saveSetup(Scenario.free, const SetupChoice(GameSetup(levels: ['medium', 'easy', 'easy']), null));
+    await lockFullVersion();
+    SetupChoice? chosen;
+    await ask(tester, (c) => chosen = c);
+    expect(find.byKey(const ValueKey('rival-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('rival-1')), findsNothing);
+    await _tap(tester, 'start-game');
+    expect(chosen!.setup.levels, ['medium']);
+  });
+
+  testWidgets('after buying, everything is there while the screen is open', (tester) async {
+    final shop = await lockFullVersion();
+    await ask(tester, (_) {});
+    shop.later = PurchaseStatus.purchased;
+    await _tap(tester, 'rival-example-1');
+    await _tap(tester, 'full-version-buy');
+    for (final there in ['rival-count', 'preset-first', 'preset-mixed', 'preset-last', 'preset-custom', 'set-all-level', 'distance-Near', 'world-random', 'world-mine']) {
+      expect(find.byKey(ValueKey(there)), findsOneWidget, reason: there);
+    }
+    for (final gone in locked.where((k) => k != 'world-mine')) {
+      expect(find.byKey(ValueKey(gone)), findsNothing, reason: gone);
+    }
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
+    // The examples were never part of the set-up.
+    expect(find.byKey(const ValueKey('rival-1')), findsNothing);
+  });
+
+  testWidgets('a level that chooses its own playstyle is not marked as something to buy', (tester) async {
+    await _show(tester, const GameSetupScreen(initial: GameSetup(levels: ['hard']), hasLast: true));
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
+    expect(find.descendant(of: find.byKey(const ValueKey('rival-0')), matching: find.byIcon(Icons.auto_mode)), findsOneWidget);
   });
 
   testWidgets('every way to a saved game is shut: Continue and the list offer the full version', (tester) async {

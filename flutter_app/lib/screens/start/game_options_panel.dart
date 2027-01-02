@@ -180,6 +180,7 @@ class OptionSeg<T> extends StatelessWidget {
                     child: Container(
                       height: 44,
                       alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       color: v == value
                           ? const Color(0x33E3C27E)
                           : Color(muted ? 0xFF18212F : 0xFF1D2736),

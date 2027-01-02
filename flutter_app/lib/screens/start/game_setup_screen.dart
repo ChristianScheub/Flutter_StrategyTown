@@ -447,8 +447,8 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
 
   /// The start distance without the full version: shown, with no value chosen (the small world has its own places).
   Widget _lockedDistance() => MergeSemantics(
+        key: const ValueKey('locked-distance'),
         child: InkWell(
-          key: const ValueKey('locked-distance'),
           onTap: _unlock,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
@@ -477,7 +477,8 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   /// Two rivals as the full version allows them, and what it brings for the rivals.
   List<Widget> _lockedRivals() => [
         for (var i = 1; i < _exampleRivals.opponents; i++)
-          _RivalRow(key: ValueKey('rival-example-$i'), index: i, setup: _exampleRivals, onTap: _unlock, locked: true),
+          // Read out as one thing, with its lock.
+          MergeSemantics(key: ValueKey('rival-example-$i'), child: _RivalRow(index: i, setup: _exampleRivals, onTap: _unlock, locked: true)),
         InkWell(
           key: const ValueKey('full-version-rivals'),
           borderRadius: BorderRadius.circular(10),
@@ -870,7 +871,7 @@ class _RivalRow extends StatelessWidget {
 
   /// An example of what the full version has: greyed, with a lock.
   final bool locked;
-  const _RivalRow({super.key, required this.index, required this.setup, required this.onTap, this.locked = false});
+  const _RivalRow({required this.index, required this.setup, required this.onTap, this.locked = false});
 
   @override
   Widget build(BuildContext context) {
@@ -881,7 +882,7 @@ class _RivalRow extends StatelessWidget {
     final lockedText = context.t(info.different ? 'rivalSheet:adapts' : 'rivalSheet:standard');
     final narrow = MediaQuery.of(context).size.width < 520;
     final ink = locked ? HudStyle.muted : null;
-    final stacked = narrow && MediaQuery.textScalerOf(context).scale(10) > 13;
+    final stacked = narrow && MediaQuery.textScalerOf(context).scale(100) > 110;
     final levelBox = Container(
       constraints: const BoxConstraints(minHeight: 40),
       padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 8, vertical: 2),
@@ -910,7 +911,8 @@ class _RivalRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: InkWell(
-        key: ValueKey('rival-$index'),
+        // An example is no rival of this game: it has its own key only.
+        key: locked ? null : ValueKey('rival-$index'),
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Container(
