@@ -24,7 +24,7 @@ final hannibalRhone = mission(
     ], techs: punicTechs, stock: stock(food: 4600)),
     directed('volcae', 'Volcae', [
       house(28, 13),
-      ...block(UnitType.soldierTroop, 21, 11, 14, width: 2, tag: 'bank'), ...block(UnitType.archer, 23, 12, 4, tag: 'shore'),
+      ...block(UnitType.soldierTroop, 21, 11, 14, width: 2, tag: 'bank'), ...block(UnitType.archer, 23, 11, 2, tag: 'shore'), ...block(UnitType.archer, 23, 16, 2, tag: 'shore'),
       ...block(UnitType.soldierTroop, 25, 10, 6, tag: 'rear'),
     ]),
   ],
@@ -51,9 +51,9 @@ final hannibalRhone = mission(
     orders: [
       const Order('volcae', Assault(), groups: {'rear'}, when: Fired('flank')),
       // The spearmen hold the bank where they stand: when they all move, they pile up at the ford and the model
-      // solution loses. Their archers answer for them: they go to the water's edge, no further.
+      // solution loses. Their archers, at both ends of the line, answer for them along the water's edge, no further.
       const Order('volcae', Stand(), groups: {'bank'}),
-      garrison('volcae', const Area(21, 12, 23, 15), groups: {'shore'}, leash: 0),
+      garrison('volcae', const Area(21, 10, 23, 18), groups: {'shore'}, leash: 0),
     ],
     defeat: const [commanderLost, Not(Units(types: {UnitType.warElephant}))],
     roundLimit: 60,

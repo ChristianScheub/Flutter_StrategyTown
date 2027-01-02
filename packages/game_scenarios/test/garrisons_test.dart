@@ -81,6 +81,25 @@ void main() {
     });
   }
 
+  // One shooter alone: no other shooter draws the guards out for them (the probe above counts that as an answer).
+  const lone = {
+    'caesar_08': [((23, 8), (23, 5)), ((24, 7), (24, 5))],
+    'hannibal_04': [((21, 20), (21, 17)), ((23, 19), (22, 17)), ((22, 8), (22, 11)), ((23, 9), (22, 11))],
+  };
+  for (final MapEntry(key: id, value: shots) in lone.entries) {
+    for (final (from, at) in shots) {
+      test('$id: a lone archer at $from who shoots at $at is answered', () {
+        final bot = Bot(id);
+        final archer = bot.mine(UnitType.archer).first.id;
+        _put(bot, archer, Position(x: from.$1, y: from.$2));
+        expect(bot.run(Attack(bot.me, archer, Position(x: at.$1, y: at.$2))), isTrue);
+        final before = bot.unit(archer)!.currentHealth;
+        bot.play((_) {}, rounds: 2);
+        expect(bot.unit(archer)?.currentHealth ?? 0, lessThan(before));
+      });
+    }
+  }
+
   group('alexander_02', () {
     test('the camp strikes whoever shoots at its fort', () {
       final bot = Bot('alexander_02');

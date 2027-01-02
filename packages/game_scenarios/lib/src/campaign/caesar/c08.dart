@@ -66,9 +66,9 @@ final caesarAlexandria = mission(
       ], warning: 2),
     ],
     orders: [
-      // The ships keep their station, the guard its lighthouse.
+      // The ships keep their station. The guard has no shooters: it comes down the causeway to who shoots from the shore.
       garrison('fleet', const Area(14, 3, 17, 4), groups: {'fleet'}, leash: 2),
-      garrison('fleet', const Area(22, 4, 24, 5), groups: {'light'}),
+      garrison('fleet', const Area(22, 4, 24, 5), groups: {'light'}, leash: 3),
     ],
     defeat: const [Not(HeldPlace(10, 13)), commanderLost],
     roundLimit: 70,
