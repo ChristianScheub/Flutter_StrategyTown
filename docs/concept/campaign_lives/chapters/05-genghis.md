@@ -286,7 +286,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (16) | — | 1 commander, 5 riders, 6 archers, 2 knights, 2 catapults |
-| Xia garrison (11) | guard: hold the fortress | 6 soldier troops, 5 archers |
+| Xia garrison (11) | garrison: holds the walls and the keep and goes up to who comes there, never outside them | 6 soldier troops, 5 archers |
 | Xia relief (16) | guard: Spawn behind your camp when the first wall is down (`Not(HeldPlace)` of the wall), then `Assault` | 4 knights, 8 soldier troops, 4 archers |
 
 **Round limit:** 60 · **Food:** 3000 · **Start:** one city of level 3 with barracks, library and farms, stock for about ten more units

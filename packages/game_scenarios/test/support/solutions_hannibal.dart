@@ -68,7 +68,9 @@ final Map<String, Policy Function()> hannibalSolutions = {
           for (final id in others) {
             final u = bot.unit(id);
             if (u == null) continue;
-            bot.march(id, u.type == UnitType.warElephant ? at(21, 14) : (nearestFoe(bot, u.position) ?? at(21, 14)));
+            // The elephants get over the water first, then they go on to the enemy like the rest.
+            final crosses = u.type == UnitType.warElephant && u.position.x < 20;
+            bot.march(id, crosses ? at(21, 14) : (nearestFoe(bot, u.position) ?? at(21, 14)));
           }
         }
         bot.strike();

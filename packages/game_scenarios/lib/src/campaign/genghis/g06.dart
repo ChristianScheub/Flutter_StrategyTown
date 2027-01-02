@@ -29,12 +29,16 @@ final genghisXia = mission(
       for (var y = 6; y <= 14; y++) wall(30, y),
       fortress(33, 10),
       ...block(UnitType.soldierTroop, 31, 7, 6, tag: 'garrison'), ...block(UnitType.archer, 29, 7, 5, tag: 'garrison'),
-    ], otherwise: const Stand()),
+    ]),
     directed('relief', 'Relief army', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['xia', 'relief']),
   alliances: const [Alliance(['xia', 'relief'])],
   objectives: Objectives(
+    orders: [
+      // Both walls and the keep: the wall is what keeps them in, so no leash.
+      garrison('xia', const Area(27, 6, 33, 14), groups: {'garrison'}, leash: 0),
+    ],
     places: const [
       NamedPlace('xia_fort', 33, 10, stages: {'fort'}),
     ],
