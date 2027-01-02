@@ -23,6 +23,11 @@ const _cards = {
   'varga_10': {UnitType.stealthFighter, UnitType.stealthBomber},
 };
 
+/// Where a card promises that a place can be reached from the new field.
+const _promised = {
+  'varga_08': [Position(x: 28, y: 11)],
+};
+
 void main() {
   setUpAll(Campaign.install);
 
@@ -47,6 +52,12 @@ void main() {
         expect(AirOrders.cannotRelocate(state, u.resetActions(), lay.at), isNull, reason: '${u.type.name} at ${u.position.x},${u.position.y}');
       }
       expect(AirBases.freeSeatsAt(state, me, lay.at), greaterThanOrEqualTo(flyers.length));
+      if (_promised[id] case final places?) {
+        for (final u in flyers.where((u) => u.spec.airOrders.contains(AirOrder.attack))) {
+          final radius = AirFlight.radiusOf(state, u.copyWith(position: lay.at));
+          expect(places.any((p) => lay.at.manhattanDistance(p) <= radius), isTrue, reason: '${u.type.name}: $radius');
+        }
+      }
     });
   }
 
