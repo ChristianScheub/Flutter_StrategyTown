@@ -7697,7 +7697,7 @@
         },
         "hint": {
           "lineup": "Draw up at tree and rocks. Rush them, and their wings join in.",
-          "charge": "Let their charge run into your archers. The mountain path leads to the river."
+          "charge": "Shoot their charge before it reaches you. The mountain path leads to the river."
         },
         "lose": {
           "1": "Your commander falls",
@@ -17211,7 +17211,7 @@
         },
         "hint": {
           "lineup": "Stell dich an Baum und Felsen auf. Stürmst du los, greifen ihre Flügel an.",
-          "charge": "Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss."
+          "charge": "Beschieß ihren Sturm, bevor er dich erreicht. Der Bergpfad führt zum Fluss."
         },
         "lose": {
           "1": "Dein Feldherr fällt",

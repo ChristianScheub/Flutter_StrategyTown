@@ -237,7 +237,7 @@ See section 5.
 - **Map**: a stream with two fords, a marshy flat, then a plateau edged with mountains with one broad and one narrow way up;
   the camp behind the line, the town at the far corner.
 - **Troops**: you 36 legionaries, 8 archers, 8 riders, 1 commander (53); allies Bogud 8 riders (spawn at act 3). Enemy 60
-  legionaries, 16 soldier troops, 8 archers, 6 riders (90).
+  legionaries, 16 soldier troops, 8 archers, 6 riders (90). Since D-122 the line has 6 more soldier troops, 3 at each end (auxiliaries), and the army breaks below half of 84.
 - **Tech**: Roman plus `ironworking`, `drill`. **Limit**: 90. **Food**: 14500 (start stock; the camp town adds farms).
 - **Stars**: see Texts.
 - **Briefing** en: "Cross the stream and climb to their line. Gnaeus, son of Pompey, holds the heights, and Labienus, once your best man, is with him. Here you fight for your life." / de: „Überquere den Bach und steig zu ihrer Linie. Gnaeus, Sohn des Pompeius, hält die Höhe, und Labienus, einst dein bester Mann, ist bei ihm. Hier kämpfst du um dein Leben.“

@@ -7,8 +7,8 @@ import 'life_kit.dart';
 /// The Pompeian army with everything that leaves with it when it breaks, and the place of its general.
 const _army = {'line', 'guard'}, _general = 'general';
 
-/// Half of the 78 fighters of the army.
-const _fleesBelow = 39;
+/// Half of the 84 fighters of the army.
+const _fleesBelow = 42;
 
 /// Munda, 45 BC: cross the stream, break the line on the plateau, take the camp.
 final caesarMunda = mission(
@@ -41,6 +41,8 @@ final caesarMunda = mission(
       ...block(UnitType.legionary, 27, 7, 16, width: 1, tag: 'line'), ...block(UnitType.legionary, 28, 7, 16, width: 1, tag: 'line'),
       ...block(UnitType.legionary, 29, 7, 16, width: 1, tag: 'line'), ...block(UnitType.soldierTroop, 30, 10, 10, tag: 'line'),
       ...block(UnitType.archer, 31, 10, 8, tag: 'line'), ...block(UnitType.rider, 32, 12, 6, tag: 'line'),
+      // Auxiliaries at both ends of the line.
+      ...block(UnitType.soldierTroop, 30, 7, 3, tag: 'line'), ...block(UnitType.soldierTroop, 30, 20, 3, tag: 'line'),
       // Gnaeus stays behind his camp; his guard holds the way in.
       unit(UnitType.commander, 44, 15, _general),
       ...block(UnitType.soldierTroop, 41, 14, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 42, 14, 3, tag: 'guard'),
