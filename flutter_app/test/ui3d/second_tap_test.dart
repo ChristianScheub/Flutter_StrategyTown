@@ -3,6 +3,8 @@
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,17 +17,10 @@ import '../screenshots/shot_tools.dart' show loadFonts;
 
 const at = Position(x: 13, y: 9);
 
-/// Drops the overflow of the "Self-repair" switch at twice the text size (it is there without this change, too).
-void dropSwitchOverflow(WidgetTester tester) {
-  final e = tester.takeException();
-  if (e != null && !'$e'.contains('overflowed') && !'$e'.contains('Multiple exceptions')) throw e as Object;
-}
-
 Future<void> frames(WidgetTester tester, [int n = 10]) async {
   for (var i = 0; i < n; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump(const Duration(milliseconds: 100));
-    if (tester.platformDispatcher.textScaleFactor > 1.5) dropSwitchOverflow(tester);
   }
 }
 
@@ -46,7 +41,8 @@ void main() {
       List<Tile> tiles = const [],
       String? selectBuilding,
       String? selectUnit,
-      double text = 1}) async {
+      double text = 1,
+      Size size = const Size(390, 844)}) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     SharedPreferences.setMockInitialValues({
       'setting_coach_slot': true,
@@ -66,7 +62,7 @@ void main() {
               if (!t.id.startsWith('agi')) t.id, // (that one would end the game)
           }),
         }));
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = text;
@@ -111,7 +107,6 @@ void main() {
     for (var i = 0; i < times; i++) {
       await tester.tapAt(finger);
       await tester.pump(const Duration(milliseconds: 100));
-      if (tester.platformDispatcher.textScaleFactor > 1.5) dropSwitchOverflow(tester);
     }
     await frames(tester);
     return finger;
@@ -247,6 +242,127 @@ void main() {
         units: [unitAt(UnitType.farmer, at.x, at.y, id: 'u')], tiles: [food(at.x, at.y, 5)], selectUnit: 'u');
     await tapQuickly(tester, tile('build:farm'));
     expect(c.read(selectionProvider), Selection.none);
+    await done(tester);
+  });
+
+  // What must not be held back --------------------------------------------
+
+  testWidgets('"Next turn" tapped again and again ends a round each time, also with a unit selected', (tester) async {
+    final c = await open(tester, units: [unitAt(UnitType.archer, at.x, at.y, id: 'u')], selectUnit: 'u');
+    final next = tester.getCenter(find.textContaining('Round 3'));
+    for (var i = 0; i < 3; i++) {
+      final turn = c.read(gameStateProvider).turn;
+      await tester.tapAt(next);
+      await frames(tester, 3); // (quicker than a resting spot lets go)
+      expect(c.read(gameStateProvider).turn, turn + 1, reason: 'tap ${i + 1}');
+    }
+    await done(tester);
+  });
+
+  testWidgets('a spot rests at most a second and a half, however fast the player taps on', (tester) async {
+    final c = await open(tester, units: [unitAt(UnitType.settler, at.x, at.y, id: 'u')], selectUnit: 'u', buildings: []);
+    final finger = tester.getRect(tile('city')).topLeft + const Offset(14, 14);
+    await tester.tapAt(finger);
+    final had = trained(c);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tapAt(finger);
+    }
+    expect(trained(c), had, reason: 'still resting after 1.2 s');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tapAt(finger);
+    await frames(tester);
+    expect(trained(c), had + 1);
+    await done(tester);
+  });
+
+  testWidgets('a resting mouse does not keep the spot', (tester) async {
+    final c = await open(tester, units: [unitAt(UnitType.settler, at.x, at.y, id: 'u')], selectUnit: 'u', buildings: []);
+    final finger = tester.getRect(tile('city')).topLeft + const Offset(14, 14);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: finger);
+    await mouse.down(finger);
+    await mouse.up();
+    final had = trained(c);
+    await frames(tester, 8);
+    await mouse.down(finger);
+    await mouse.up();
+    await frames(tester);
+    expect(trained(c), had + 1);
+    await mouse.removePointer();
+    await done(tester);
+  });
+
+  testWidgets('a screen reader is never held back', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final c = await open(tester, units: [unitAt(UnitType.settler, at.x, at.y, id: 'u')], selectUnit: 'u', buildings: []);
+    await tester.tap(tile('city'));
+    await tester.pump(const Duration(milliseconds: 50));
+    final had = trained(c);
+    final node = tester.getSemantics(tile('train:farmer'));
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    await frames(tester);
+    expect(trained(c), had + 1);
+    semantics.dispose();
+    await done(tester);
+  });
+
+  testWidgets('"Add all": a second tap does not reach what lies behind the button', (tester) async {
+    await open(tester,
+        units: [unitAt(UnitType.archer, at.x, at.y, id: 'a'), unitAt(UnitType.knight, at.x + 1, at.y, id: 'b')],
+        selectUnit: 'a');
+    await tapQuickly(tester, find.byKey(const ValueKey('addAll')), times: 5);
+    expect(find.byKey(const ValueKey('gatherTitle')), findsOneWidget);
+    await done(tester);
+  });
+
+  testWidgets('chips over the row (360 x 640, text 2.0): a second tap does not select the new unit', (tester) async {
+    final c = await open(tester,
+        buildings: [city(), building(BuildingType.barracks)], selectBuilding: 'x', text: 2, size: const Size(360, 640));
+    final unit = layout(tester).keys.map((k) => (k as ValueKey<String>).value).firstWhere((k) => k.startsWith('action:train:'));
+    final rect = tester.getRect(find.byKey(ValueKey(unit)));
+    for (var i = 0; i < 6; i++) {
+      await tester.tapAt(Offset(rect.center.dx.clamp(20, 340), rect.top + 10));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await frames(tester);
+    expect(c.read(selectionProvider).buildingId, 'x');
+    await done(tester);
+  });
+
+  testWidgets('opened anew, the tiles are in their own order again', (tester) async {
+    final c = await open(tester, buildings: [city(), building(BuildingType.farm, damage: 5)], selectBuilding: 'x');
+    await tester.tap(tile('repair'));
+    await frames(tester);
+    expect(tile('repair'), findsOneWidget);
+    c.read(gameControllerProvider).clearSelection();
+    await frames(tester);
+    c.read(gameControllerProvider).selectBuilding('x');
+    await frames(tester);
+    expect(tile('repair'), findsNothing);
+    await done(tester);
+  });
+
+  testWidgets('a small phone with large text (360 x 640, 2.0): grey tiles do not make the row higher', (tester) async {
+    await open(tester,
+        units: [unitAt(UnitType.architect, at.x, at.y, id: 'u')], selectUnit: 'u', text: 2, size: const Size(360, 640));
+    await scrollTo(tester, 'build:wall');
+    final before = tester.getRect(row);
+    await tester.tap(tile('build:wall'));
+    await frames(tester);
+    expect(tester.getRect(row).height, before.height);
+    await done(tester);
+  });
+
+  testWidgets('a reason with no room is a mark that screen readers read as the whole reason', (tester) async {
+    await open(tester,
+        units: [unitAt(UnitType.architect, at.x, at.y, id: 'u')], selectUnit: 'u', text: 2, size: const Size(360, 640));
+    await scrollTo(tester, 'build:wall');
+    await tester.tap(tile('build:wall'));
+    await frames(tester);
+    final mark = find.descendant(of: row, matching: find.byIcon(Icons.block));
+    expect(mark, findsWidgets);
+    expect(tester.widget<Icon>(mark.first).semanticLabel, isNotEmpty);
     await done(tester);
   });
 }

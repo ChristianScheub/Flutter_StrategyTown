@@ -5,6 +5,7 @@ import '../../l10n/app_texts.dart';
 import 'edge_fade.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
+import 'second_tap_guard.dart';
 import 'selection_bar.dart';
 import 'model_icon.dart';
 import '../../l10n/engine_texts.dart';
@@ -200,7 +201,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sel = item.selected;
-    return Material(
+    return TapTarget(name: item.key, child: Material(
       color: Colors.transparent,
       child: InkWell(
         key: item.key,
@@ -230,7 +231,7 @@ class _Chip extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 

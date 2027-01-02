@@ -21,6 +21,7 @@ import 'building_info.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'gather_panel_3d.dart';
 import 'scroll_hint.dart';
+import 'second_tap_guard.dart';
 import 'selection_bar.dart';
 import 'tile_strip_3d.dart';
 import 'edge_fade.dart';
@@ -980,6 +981,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       _opened = false;
       _wereOpen = false;
       _keepsSize = false;
+      // (also when nothing was selected in between: opened anew, the tiles are in their own order)
+      _kept.forget();
     }
   }
 
@@ -1876,7 +1879,7 @@ class _ActionTileState extends State<_ActionTile> {
     final artHeight =
         ActionPanel3D.largeText(context) ? math.max(24.0, art - (MediaQuery.textScalerOf(context).scale(12) - 12)) : art;
     final tip = HudStyle.hoverTip(context, [a.label, if (a.blocked != null) a.blocked!, if (a.help != null) a.help!].join('\n'));
-    return MouseRegion(
+    return TapTarget(name: a.id, child: MouseRegion(
       onEnter: (_) => _show(true),
       onExit: (_) => _show(false),
       child: _MaybeTooltip(
@@ -1956,7 +1959,7 @@ class _ActionTileState extends State<_ActionTile> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -1987,9 +1990,10 @@ class _TileLayout {
   /// The padding and the frame left and right of the text.
   static const double _sides = 10;
 
-  /// With [held] the tile keeps that width (it is on screen): the reason takes what fits into it, in up to three lines.
-  /// It only gets wider for a word of its name.
-  static _TileLayout of(BuildContext context, PanelAction a, bool big, {bool narrow = false, double? held}) {
+  /// With [held] the tile keeps that width (it is on screen): the reason takes what fits into it, in up to three lines
+  /// and into [room], the height the row has for name and reason. It only gets wider for a word of its name.
+  static _TileLayout of(BuildContext context, PanelAction a, bool big,
+      {bool narrow = false, double? held, double room = double.infinity}) {
     final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
     // (as the tile draws them: its Material sets the body style)
     final base = Theme.of(context).textTheme.bodyMedium ?? DefaultTextStyle.of(context).style;
@@ -2017,10 +2021,12 @@ class _TileLayout {
     if (held != null) {
       width = math.max(held, longestWord(a.label, label) + 12);
       if (reason != null) {
+        lay(a.label, label, width: width - _sides, maxLines: 2);
+        final left = room - painter.height;
         bool fits(String text) {
           if (longestWord(text, reasonStyle) > width - _sides) return false;
           lay(text, reasonStyle, width: width - _sides, maxLines: 3);
-          return !painter.didExceedMaxLines;
+          return !painter.didExceedMaxLines && painter.height <= left;
         }
 
         reason = [reason, a.blockedShort].nonNulls.where(fits).firstOrNull;
@@ -2073,6 +2079,9 @@ class _KeptTiles {
   /// unit keeps its place).
   Object? kind;
 
+  /// Lays out anew at the next [of].
+  void forget() => _of = null;
+
   /// Forgets all when [of] is another selection.
   void of(Object selection, Object kindNow) {
     final before = _of;
@@ -2113,7 +2122,11 @@ class _KeptTiles {
       _widths.clear();
       _height = 0;
     }
-    final layout = _TileLayout.of(context, a, big, narrow: narrow, held: _widths[a.id]);
+    final layout = _TileLayout.of(context, a, big,
+        narrow: narrow,
+        held: _widths[a.id],
+        // (what the row leaves beside the tile's padding and a small model)
+        room: _height == 0 ? double.infinity : _height - (flat ? 6 + 14 : 13 + 20));
     _widths[a.id] = layout.width;
     return layout;
   }
@@ -2297,19 +2310,19 @@ class _MiniSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         key: ValueKey(on ? 'switchOn' : 'switchOff'),
-        width: 46,
-        height: 24,
+        // (as wide and high as its word takes; never smaller than this)
+        constraints: const BoxConstraints(minWidth: 46, minHeight: 24),
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           color: on ? HudStyle.good.withValues(alpha: 0.9) : const Color(0x33FFFFFF),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: on ? HudStyle.good : HudStyle.muted),
         ),
-        child: Row(mainAxisAlignment: on ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
+        child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: on ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
           if (on)
             Padding(
                 padding: EdgeInsets.only(right: 4),
-                child: Text(context.t('actionPanel:switchOn'), style: TextStyle(color: Color(0xFF0E1A10), fontSize: 9, fontWeight: FontWeight.w800))),
+                child: Text(context.t('actionPanel:switchOn'), style: TextStyle(color: Color(0xFF0E1A10), fontSize: 12, fontWeight: FontWeight.w800))),
           Container(
               width: 16,
               height: 16,
@@ -2317,7 +2330,7 @@ class _MiniSwitch extends StatelessWidget {
           if (!on)
             Padding(
                 padding: EdgeInsets.only(left: 4),
-                child: Text(context.t('actionPanel:switchOff'), style: TextStyle(color: HudStyle.muted, fontSize: 9, fontWeight: FontWeight.w800))),
+                child: Text(context.t('actionPanel:switchOff'), style: TextStyle(color: HudStyle.muted, fontSize: 12, fontWeight: FontWeight.w800))),
         ]),
       );
 }

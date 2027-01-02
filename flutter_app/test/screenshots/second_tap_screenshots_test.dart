@@ -52,7 +52,8 @@ void main() {
       List<Tile> tiles = const [],
       String? selectBuilding,
       String? selectUnit,
-      double text = 1}) async {
+      double text = 1,
+      Size size = const Size(390, 844)}) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     SharedPreferences.setMockInitialValues({
       'setting_coach_slot': true,
@@ -72,7 +73,7 @@ void main() {
               if (!t.id.startsWith('agi')) t.id, // (that one would end the game)
           }),
         }));
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = text;
@@ -118,40 +119,62 @@ void main() {
     await frames(tester, 5);
   }
 
-  for (final text in [1.0, 1.3]) {
-    final t = text == 1.0 ? '' : '-13';
+  // Upright before and after the tap; sideways and on a small phone only after it.
+  for (final (suffix, size, text) in const [
+    ('', Size(390, 844), 1.0),
+    ('-13', Size(390, 844), 1.3),
+    ('-844', Size(844, 390), 1.0),
+    ('-844-13', Size(844, 390), 1.3),
+    ('-800', Size(800, 330), 1.0),
+    ('-800-13', Size(800, 330), 1.3),
+    ('-360-20', Size(360, 640), 2.0),
+  ]) {
+    final both = size.width == 390;
     Future<void> pair(WidgetTester tester, String name, String id) async {
       await scrollTo(tester, id);
-      await shoot(tester, 'second-tap-$name$t-before', ratio: 2);
-      tester.takeException(); // (the "Self-repair" switch is too narrow for its German word, as before this change)
+      if (both) await shoot(tester, 'second-tap-$name$suffix-before', ratio: 2);
       await tester.tap(tile(id));
       await frames(tester);
-      await shoot(tester, 'second-tap-$name$t-after', ratio: 2);
-      tester.takeException();
+      await shoot(tester, 'second-tap-$name$suffix-after', ratio: 2);
       await done(tester);
     }
 
-    testWidgets('repair $text', (tester) async {
-      await open(tester, buildings: [city(), building(BuildingType.barracks, damage: 5)], selectBuilding: 'x', text: text);
+    testWidgets('repair$suffix', (tester) async {
+      await open(tester,
+          buildings: [city(), building(BuildingType.barracks, damage: 5)], selectBuilding: 'x', text: text, size: size);
       await pair(tester, 'repair', 'repair');
     }, skip: !_enabled);
-    testWidgets('airfield $text', (tester) async {
+    testWidgets('airfield$suffix', (tester) async {
       await open(tester,
           buildings: [city(), building(BuildingType.airfield)],
           units: [for (var i = 0; i < 7; i++) unitAt(UnitType.fighter, at.x, at.y, id: 'f$i')],
           selectBuilding: 'x',
-          text: text);
-      await tester.tap(find.byKey(const ValueKey('panelFold')));
-      await frames(tester);
+          text: text,
+          size: size);
+      if (row.evaluate().isEmpty) {
+        await tester.tap(find.byKey(const ValueKey('panelFold')));
+        await frames(tester);
+      }
       await pair(tester, 'airfield', 'train:stealthFighter');
     }, skip: !_enabled);
-    testWidgets('harvest $text', (tester) async {
-      await open(tester, units: [unitAt(UnitType.farmer, at.x, at.y, id: 'u')], tiles: [food(at.x, at.y, 5)], selectUnit: 'u', text: text);
-      await pair(tester, 'harvest', 'harvest');
-    }, skip: !_enabled);
-    testWidgets('architect $text', (tester) async {
-      await open(tester, units: [unitAt(UnitType.architect, at.x, at.y, id: 'u')], selectUnit: 'u', text: text);
+    testWidgets('architect$suffix', (tester) async {
+      await open(tester, units: [unitAt(UnitType.architect, at.x, at.y, id: 'u')], selectUnit: 'u', text: text, size: size);
+      if (row.evaluate().isEmpty) {
+        await tester.tap(find.byKey(const ValueKey('panelFold')));
+        await frames(tester);
+      }
       await pair(tester, 'architect', 'build:wall');
     }, skip: !_enabled);
+    if (both) {
+      testWidgets('harvest$suffix', (tester) async {
+        await open(tester,
+            units: [unitAt(UnitType.farmer, at.x, at.y, id: 'u')],
+            tiles: [food(at.x, at.y, 5)],
+            selectUnit: 'u',
+            text: text,
+            size: size);
+        await pair(tester, 'harvest', 'harvest');
+      }, skip: !_enabled);
+    }
   }
 }
