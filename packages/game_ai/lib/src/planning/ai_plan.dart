@@ -570,6 +570,16 @@ class AiPlan {
 
   static const counterRatio = 1.3;
 
+  /// Whether infantry hired in a city while under siege can be paid. The first two come whatever they cost; the others
+  /// leave the iron that is saved for the barracks, without which no farm is built. Wood and stone they do not cost, so
+  /// a lack of those stops nobody.
+  bool canHire(AiView v, Map<ResourceType, int> cost) {
+    if (phase != AiPhase.defend) return canSpend(v, cost);
+    if (!v.canAfford(cost)) return false;
+    final saved = savingForBarracks ? baseBuildingCosts[BuildingType.barracks]![ResourceType.iron]! : 0;
+    return v.army.length < 2 || v.amount(ResourceType.iron) - (cost[ResourceType.iron] ?? 0) >= saved;
+  }
+
   /// Whether [cost] can be paid without eating into the barracks reserve.
   bool canSpend(AiView v, Map<ResourceType, int> cost, {String? against}) {
     if (!v.canAfford(cost)) return false;

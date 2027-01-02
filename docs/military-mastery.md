@@ -22,7 +22,7 @@ migrated. This change is game logic only; the screens follow later. All numbers 
 | Air | fighter, bomber, patrol bomber, paratrooper, attack helicopter, jet fighter, jet bomber, heavy bomber, strike fighter, ASW helicopter | 280 / 240 / 200 | Flight |
 
 The table unit type -> line is `MasteryRules.lineOf`. Two choices: the **musketeer is ranged** (it shoots with
-range 2; the technology Drill counts it as infantry and Sharpshooters as ranged, a unit can only have one
+range 3; the technology Drill counts it as infantry and Sharpshooters as ranged, a unit can only have one
 line), the **knight is cavalry** (it rides; Drill counts it as infantry). The commander and the civilians have
 no line. All eight lines can be bought. A row of the table can still be closed (`MasteryLineInfo.available`
 false, with a `lockedReason`), but none is at the moment; only units with a combat value belong to a line: the

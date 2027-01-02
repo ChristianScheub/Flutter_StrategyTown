@@ -66,7 +66,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (12) | — | 1 commander, 5 musketeers, 3 soldier troops, 3 cannons |
-| Fort (8) | guard: hold the fort | 6 musketeers, 2 cannons |
+| Fort (7) | guard: hold the fort | 5 musketeers, 2 cannons |
 | British landing (8) | guard: Spawn on the shore when the fort has fallen, then `Assault` | 6 musketeers, 2 dragoons |
 
 **Round limit:** 30 · **Food:** 1300
