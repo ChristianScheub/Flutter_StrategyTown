@@ -8,9 +8,11 @@ import '../../../l10n/app_texts.dart';
 import '../../../l10n/engine_texts.dart';
 import '../../../utils/amounts.dart';
 import '../../hud/hud_style.dart';
+import '../../hud/unit_counter_lines.dart';
 import '../codex_art.dart';
 import '../codex_section.dart';
 import '../codex_widgets.dart';
+import 'counter_types_widgets.dart';
 import 'rules_widgets.dart';
 
 /// The icon of an article, in the list and in links to it.
@@ -20,6 +22,7 @@ IconData ruleIcon(RuleArticle a) => switch (a) {
       RuleArticle.capital => Icons.workspace_premium_rounded,
       RuleArticle.borders => Icons.grid_on,
       RuleArticle.combat => Icons.shield_outlined,
+      RuleArticle.counterTypes => Icons.compare_arrows,
       RuleArticle.veterans => Icons.military_tech_outlined,
       RuleArticle.eras => Icons.science_outlined,
       RuleArticle.diplomacy => Icons.handshake_outlined,
@@ -53,6 +56,8 @@ class RuleDoc {
       RuleArticle.capital => ('codexRules:capital.title', 'codexRules:capital.subtitle', 'codexRules:capital.intro'),
       RuleArticle.borders => ('codexRules:borders.title', 'codexRules:borders.subtitle', 'codexRules:borders.intro'),
       RuleArticle.combat => ('codexRules:combat.title', 'codexRules:combat.subtitle', 'codexRules:combat.intro'),
+      RuleArticle.counterTypes =>
+        ('codexRules:counterTypes.title', 'codexRules:counterTypes.subtitle', 'codexRules:counterTypes.intro'),
       RuleArticle.veterans =>
         ('codexRules:veterans.title', 'codexRules:veterans.subtitle', 'codexRules:veterans.intro'),
       RuleArticle.eras => ('codexRules:eras.title', 'codexRules:eras.subtitle', 'codexRules:eras.intro'),
@@ -79,6 +84,8 @@ class RuleDoc {
         _borders();
       case RuleArticle.combat:
         _combat();
+      case RuleArticle.counterTypes:
+        _counterTypes();
       case RuleArticle.veterans:
         _veterans();
       case RuleArticle.eras:
@@ -296,6 +303,16 @@ class RuleDoc {
           (Icons.shield_outlined, _t('codexRules:combat.defence'), _t('codexRules:combat.defenceText')),
         ]));
     _block(
+        _t('codexRules:combat.counter'),
+        RuleChips([
+          (
+            const ValueKey('rule-counter-types'),
+            ruleIcon(RuleArticle.counterTypes),
+            _context.t(_titleKey(RuleArticle.counterTypes)),
+            () => codex.open(CodexRef.counterTypes()),
+          ),
+        ]));
+    _block(
         _t('codexRules:combat.rulesTitle'),
         RuleBullets([
           _t('codexRules:combat.rule1'),
@@ -309,7 +326,7 @@ class RuleDoc {
             RuleMatchupRow(
               attackerArt: _unitArt(m.attacker, 34),
               attacker: _name(m.attacker),
-              factor: _note('×${m.factor}'),
+              factor: _note('×${_f(m.factor)}'),
               defenderArt: _unitArt(m.defender, 34),
               defender: _name(m.defender),
               onAttacker: _goTo(CodexRef.unit(m.attacker)),
@@ -344,6 +361,129 @@ class RuleDoc {
         ]));
     _block(_t('codexRules:combat.towersTitle'),
         RuleBullets([_t('codexRules:combat.tower1'), _t('codexRules:combat.tower2')]));
+  }
+
+  // ---- counter types --------------------------------------------------------
+
+  String _role(CombatRole role) => _note(role.nameIn(_context));
+
+  /// "1.6" as the other screens write a factor.
+  static String _f(double factor) => UnitCounterLines.factorText(factor);
+
+  String _roles(Iterable<CombatRole> roles) => roles.map(_role).join(', ');
+
+  void _counterTypes() {
+    final example = [
+      for (final s in CounterCodex.example)
+        (
+          strike: s,
+          art: _unitArt(s.attacker, 34),
+          title: _t('codexRules:counterTypes.strike',
+              {'attacker': _name(s.attacker), 'defender': _name(s.defender)}),
+          calculation: _t('codexRules:counterTypes.calculation', {
+            'attack': s.attack,
+            'defence': s.defencePercent,
+            'raw': s.raw,
+            'factor': _f(s.factor),
+            'damage': s.damage,
+          }),
+          share: _t('codexRules:counterTypes.share',
+              {'share': s.healthPercent, 'health': s.health, 'strikes': s.strikesToFall}),
+        ),
+    ];
+    _block(
+        _t('codexRules:counterTypes.meleeTitle'),
+        MeleeCard(
+          text: _t('codexRules:counterTypes.meleeText'),
+          harder: _t('codexRules:counterTypes.meleeHarder', {
+            'types': [
+              for (final e in CounterCodex.meleeAgainstShooters) '${_role(e.role)} ×${_f(e.factor)}'
+            ].join(', '),
+          }),
+          strikes: example,
+          exceptions: [
+            for (final t in CounterCodex.shootingDownFoot)
+              _t('codexRules:counterTypes.meleeException', {
+                'type': _role(t.role),
+                'attackers': _roles(CounterCodex.meleeSofterAgainst(t.role)),
+              }),
+          ],
+        ));
+    for (final domain in CounterDomain.values) {
+      final types = [for (final t in CounterCodex.types) if (t.domain == domain) t];
+      if (types.isEmpty) continue;
+      _block(
+          _t('codexRules:counterTypes.${domain.name}'),
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (domain == CounterDomain.air)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: RuleBullets([
+                    _t('codexRules:counterTypes.parked', {'factor': _f(CounterTable.maxMatchup)})
+                  ])),
+            for (final type in types) _typeTile(type),
+          ]));
+    }
+    if (CounterCodex.untyped.isNotEmpty) {
+      _block(
+          _t('codexRules:counterTypes.untypedTitle'),
+          RuleBullets([
+            _t('codexRules:counterTypes.untyped', {'units': CounterCodex.untyped.map(_name).join(', ')})
+          ]));
+    }
+  }
+
+  /// "Ranged ×1.2", with what cannot be shot at in flight.
+  String _line(CounterLine l) => [
+        '${_role(l.role)} ×${_f(l.factor)}',
+        if (l.unreached.isNotEmpty)
+          _t('codexRules:counterTypes.unitsNotInFlight', {'units': l.unreached.map(_name).join(', ')}),
+      ].join(' ');
+
+  Widget _typeTile(CounterType type) {
+    final by = [
+      for (final l in type.hitHarderBy) _line(l),
+      for (final g in type.hitHarderByUnits) '${g.units.map(_name).join(', ')} ×${_f(g.factor)}',
+    ];
+    final sections = [
+      if (type.harder.isNotEmpty)
+        (_t('codexUnits:strongAgainst'), HudStyle.good, type.harder.map(_line).join(' · ')),
+      if (type.softer.isNotEmpty)
+        (_t('codexUnits:weakAgainst'), HudStyle.bad, type.softer.map(_line).join(' · ')),
+      if (by.isNotEmpty) (_t('codexUnits:counteredBy'), HudStyle.bad, by.join(' · ')),
+      if (type.extras.isNotEmpty)
+        (
+          _t('codexRules:counterTypes.extrasTitle'),
+          HudStyle.gold,
+          [
+            for (final x in type.extras)
+              _t('codexRules:counterTypes.extra', {
+                'units': x.units.map(_name).join(', '),
+                'factor': _f(x.factor),
+                'domain': _t('codexUnits:domain.${x.against.name}'),
+              }),
+            _t('codexRules:counterTypes.extraRule', {'cap': _f(CounterTable.maxMatchup)}),
+          ].join('\n'),
+        ),
+    ];
+    return CounterTypeTile(
+      key: ValueKey('counter-type-${type.role.name}'),
+      art: _unitArt(UnitProfile.exampleOf(type.role)!, 36),
+      title: _role(type.role),
+      subtitle: [
+        type.units.map(_name).join(', '),
+        if (type.shootsDownFoot)
+          _t('codexRules:counterTypes.hitsHarder', {'type': _role(CombatRole.footman)}),
+      ].join(' · '),
+      unitsTitle: _t('codexRules:counterTypes.units'),
+      units: [
+        for (final t in type.units)
+          (ValueKey('counter-unit-${t.name}'), _name(t), () => codex.open(CodexRef.unit(t))),
+      ],
+      sections: sections,
+      notes: [if (sections.isEmpty) _t('codexRules:counterTypes.noFactors')],
+      open: codex.part == type.role.name,
+    );
   }
 
   void _veterans() {
@@ -629,6 +769,7 @@ class RuleDoc {
         RuleArticle.capital => 'codexRules:capital.title',
         RuleArticle.borders => 'codexRules:borders.title',
         RuleArticle.combat => 'codexRules:combat.title',
+        RuleArticle.counterTypes => 'codexRules:counterTypes.title',
         RuleArticle.veterans => 'codexRules:veterans.title',
         RuleArticle.eras => 'codexRules:eras.title',
         RuleArticle.diplomacy => 'codexRules:diplomacy.title',

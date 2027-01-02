@@ -36,6 +36,7 @@ import 'package:flutter_city_frontend/ui3d/hud/battle_moments.dart';
 import 'package:flutter_city_frontend/ui3d/hud/battle_view.dart';
 import 'package:flutter_city_frontend/ui3d/hud/mission_panel.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_city_frontend/ui3d/codex/codex_section.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_window.dart';
 import 'package:flutter_city_frontend/ui3d/hud/autopilot_hub.dart';
 import 'package:flutter_city_frontend/ui3d/hud/cyber_panel.dart';
@@ -210,6 +211,8 @@ final _windows = <String, void Function(BuildContext)>{
       showDialog<void>(context: context, builder: (_) => Center(child: FleeMessage(generalFell: false, onClose: () {}))),
   'save of a rebuilt mission': RemovedMissionDialog.ask,
   'encyclopedia': CodexWindow.open,
+  'counter types': (context) => CodexWindow.open(context, target: CodexRef.counterTypes(CombatRole.footman)),
+  'type of a unit': (context) => CodexWindow.open(context, target: CodexRef.unit(UnitType.antiTankGun)),
   'about': AboutWindow.open,
   'report a problem': (context) => HudWindow.show(context,
       HudWindow(title: context.t('report:title'), child: const ReportProblemPage(round: 12, mission: 'alesia'))),

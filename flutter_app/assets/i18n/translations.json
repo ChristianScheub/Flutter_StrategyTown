@@ -1476,7 +1476,7 @@
         },
         "matchups": {
           "title": "The right unit for the job",
-          "text": "Each kind of unit is strong against some and weak against others. Its page shows which."
+          "text": "Each type of unit hits some harder and others softer. Its page shows which."
         },
         "upgrade": {
           "title": "Keep them modern",
@@ -1578,8 +1578,8 @@
       "level": "{{building}} level {{level}}",
       "withTech": "{{building}} (with {{tech}})",
       "matchups": "Matchups",
-      "strongAgainst": "Strong against",
-      "weakAgainst": "Weak against",
+      "strongAgainst": "Hits harder",
+      "weakAgainst": "Hits softer",
       "counteredBy": "Hit harder by",
       "factor": "×{{factor}}",
       "counter": "{{role}} ×{{factor}}",
@@ -1592,7 +1592,8 @@
       "unlockedBy": "Unlocked by research",
       "trainedIn": "Trained in",
       "requires": "Requires",
-      "builds": "Builds"
+      "builds": "Builds",
+      "type": "Type: {{type}}"
     },
     "codexBuildings": {
       "tab": "Buildings",
@@ -1823,6 +1824,31 @@
         "towersTitle": "Towers fire by themselves",
         "tower1": "At the end of every round towers and fortresses shoot enemies on the ground within {{towerRange}} tiles, one shot more from level {{shotFrom}}, another from level {{shotNext}} and so on.",
         "tower2": "Flak towers shoot aircraft within {{flakRange}} tiles."
+      },
+      "counterTypes": {
+        "title": "Counter types",
+        "subtitle": "Who hits whom harder, melee against ranged",
+        "intro": "Almost every combat unit has a type. When it attacks, the factor changes its damage: ×{{more}} means {{morePercent}} % more, ×{{less}} means {{lessPercent}} % less, no entry means normal. It counts for the attacker only. The unit that is hit does not strike back.",
+        "meleeTitle": "Melee against ranged",
+        "meleeText": "Melee units reach only the next tile. Shooters strike from a distance, and up close at no penalty. So: keep shooters back, bring melee units close.",
+        "meleeHarder": "Melee types that hit shooters harder: {{types}}.",
+        "strike": "{{attacker}} against {{defender}}",
+        "calculation": "Attack {{attack}} − {{defence}} % defence = {{raw}}, ×{{factor}} = {{damage}}",
+        "share": "{{share}} % of {{health}} health, falls after {{strikes}} such strikes",
+        "meleeException": "This does not hold against {{type}}: {{attackers}} hit it softer.",
+        "land": "On land",
+        "water": "At sea",
+        "air": "In the air",
+        "parked": "An aircraft parked on an airfield is hit with ×{{factor}} by every unit.",
+        "units": "Units",
+        "hitsHarder": "hits {{type}} harder",
+        "noFactors": "No special factors.",
+        "extrasTitle": "Own factors",
+        "extra": "{{units}}: ×{{factor}} against {{domain}}",
+        "extraRule": "They are taken times the factor of the type, together at most ×{{cap}}.",
+        "unitsNotInFlight": "({{units}} not in flight)",
+        "untypedTitle": "Without a type",
+        "untyped": "No factor of their own: {{units}}."
       },
       "veterans": {
         "title": "Veterans",
@@ -4685,13 +4711,13 @@
       "zoomOut": "Zoom out"
     },
     "unitCounterLines": {
-      "role": " Role: {{role}}",
+      "role": " Type: {{role}}",
       "shootsAir": " · shoots at aircraft",
       "successor": "Successor: {{name}}",
       "replaces": "Replaces: {{name}}",
       "gasOnly": "Hits enemy units only. Cannot damage buildings.",
-      "strong": "Strong against",
-      "weak": "Weak against",
+      "strong": "Hits harder",
+      "weak": "Hits softer",
       "entry": "{{role}} x{{factor}}"
     },
     "gameEnd": {
@@ -10991,7 +11017,7 @@
         },
         "matchups": {
           "title": "Die richtige Einheit für jede Aufgabe",
-          "text": "Jede Art von Einheit ist gegen manche stark und gegen andere schwach. Ihre Seite zeigt, gegen welche."
+          "text": "Jeder Typ trifft manche härter und andere schwächer. Die Seite der Einheit zeigt, welche."
         },
         "upgrade": {
           "title": "Halte sie modern",
@@ -11093,8 +11119,8 @@
       "level": "{{building}} Stufe {{level}}",
       "withTech": "{{building}} (mit {{tech}})",
       "matchups": "Duelle",
-      "strongAgainst": "Stark gegen",
-      "weakAgainst": "Schwach gegen",
+      "strongAgainst": "Trifft härter",
+      "weakAgainst": "Trifft schwächer",
       "counteredBy": "Härter getroffen von",
       "factor": "×{{factor}}",
       "counter": "{{role}} ×{{factor}}",
@@ -11107,7 +11133,8 @@
       "unlockedBy": "Durch Forschung freigeschaltet",
       "trainedIn": "Ausgebildet in",
       "requires": "Benötigt",
-      "builds": "Baut"
+      "builds": "Baut",
+      "type": "Typ: {{type}}"
     },
     "codexBuildings": {
       "tab": "Gebäude",
@@ -11338,6 +11365,31 @@
         "towersTitle": "Türme feuern von selbst",
         "tower1": "Am Ende jeder Runde beschießen Türme und Festungen Feinde am Boden im Umkreis von {{towerRange}} Feldern, ein Schuss mehr ab Stufe {{shotFrom}}, noch einer ab Stufe {{shotNext}} und so weiter.",
         "tower2": "Flaktürme beschießen Flugzeuge im Umkreis von {{flakRange}} Feldern."
+      },
+      "counterTypes": {
+        "title": "Kontertypen",
+        "subtitle": "Wer wen härter trifft, Nahkampf gegen Fernkampf",
+        "intro": "Fast jede Kampfeinheit hat einen Typ. Greift sie an, ändert der Faktor ihren Schaden: ×{{more}} heißt {{morePercent}} % mehr, ×{{less}} heißt {{lessPercent}} % weniger, ohne Eintrag normal. Er gilt nur für den Angreifer. Der Getroffene schlägt nicht zurück.",
+        "meleeTitle": "Nahkampf gegen Fernkampf",
+        "meleeText": "Nahkämpfer erreichen nur das Nachbarfeld. Schützen treffen aus der Ferne und auch direkt daneben ohne Nachteil. Also: Schützen hinten halten, Nahkämpfer nah heranbringen.",
+        "meleeHarder": "Diese Nahkämpfer treffen Schützen härter: {{types}}.",
+        "strike": "{{attacker}} gegen {{defender}}",
+        "calculation": "Angriff {{attack}} − {{defence}} % Abwehr = {{raw}}, ×{{factor}} = {{damage}}",
+        "share": "{{share}} % der {{health}} LP, fällt nach {{strikes}} solchen Treffern",
+        "meleeException": "Gegen {{type}} gilt das nicht: {{attackers}} treffen sie schwächer.",
+        "land": "Land",
+        "water": "See",
+        "air": "Luft",
+        "parked": "Jede Einheit trifft ein abgestelltes Flugzeug am Flugplatz mit ×{{factor}}.",
+        "units": "Einheiten",
+        "hitsHarder": "trifft {{type}} härter",
+        "noFactors": "Keine besonderen Faktoren.",
+        "extrasTitle": "Sonderfaktoren",
+        "extra": "{{units}}: ×{{factor}} gegen {{domain}}",
+        "extraRule": "Sie werden mit dem Faktor des Typs malgenommen, zusammen höchstens ×{{cap}}.",
+        "unitsNotInFlight": "({{units}} nicht im Flug)",
+        "untypedTitle": "Ohne Typ",
+        "untyped": "Ohne eigenen Faktor: {{units}}."
       },
       "veterans": {
         "title": "Veteranen",
@@ -14200,13 +14252,13 @@
       "zoomOut": "Verkleinern"
     },
     "unitCounterLines": {
-      "role": " Rolle: {{role}}",
+      "role": " Typ: {{role}}",
       "shootsAir": " · trifft Flugzeuge",
       "successor": "Nachfolger: {{name}}",
       "replaces": "Ersetzt: {{name}}",
       "gasOnly": "Trifft nur feindliche Einheiten. Gebäude bleiben unbeschädigt.",
-      "strong": "Stark gegen",
-      "weak": "Schwach gegen",
+      "strong": "Trifft härter",
+      "weak": "Trifft schwächer",
       "entry": "{{role}} x{{factor}}"
     },
     "gameEnd": {

@@ -44,8 +44,11 @@ void main() {
           expect(info, isNull, reason: t.name);
           continue;
         }
-        expect({for (final e in info!.strongAgainst) e.role}, CounterTable.strongAgainstOf(spec.role).toSet(), reason: t.name);
-        expect(info.counteredBy, CounterTable.counteredBy(spec.role), reason: t.name);
+        // A unit with factors of its own against a domain says what the fight does (game_core's counter_types_test).
+        if (spec.strongAgainst.isEmpty) {
+          expect({for (final e in info!.strongAgainst) e.role}, CounterTable.strongAgainstOf(spec.role).toSet(), reason: t.name);
+        }
+        expect(info!.counteredBy, CounterTable.counteredBy(spec.role), reason: t.name);
         for (var i = 1; i < info.strongAgainst.length; i++) {
           expect(info.strongAgainst[i - 1].factor, greaterThanOrEqualTo(info.strongAgainst[i].factor), reason: t.name);
         }
@@ -64,19 +67,19 @@ void main() {
   });
 
   group('UnitCounterLines (the widget)', () {
-    testWidgets('shows the role, "Strong against" and "Weak against" in words', (tester) async {
+    testWidgets('shows the role, "Hits harder" and "Hits softer" in words', (tester) async {
       await tester.pumpWidget(host(UnitCounterLines(spec: UnitSpecs.of(UnitType.pikeman))));
-      expect(textOf(tester, 'unitRole'), contains('Role: Pikeman'));
-      expect(textOf(tester, 'strongAgainst'), 'Strong against: Ranged x2, Cavalry x1.6');
-      expect(textOf(tester, 'weakAgainst'), 'Weak against: Armour x0.7, Machine gun x0.8');
+      expect(textOf(tester, 'unitRole'), contains('Type: Pikeman'));
+      expect(textOf(tester, 'strongAgainst'), 'Hits harder: Ranged x2, Cavalry x1.6');
+      expect(textOf(tester, 'weakAgainst'), 'Hits softer: Armour x0.7, Machine gun x0.8');
     });
 
-    testWidgets('the mobile flak says that it shoots at aircraft; a role with no weak entry shows no "Weak against" line', (tester) async {
+    testWidgets('the mobile flak says that it shoots at aircraft; a role with no weak entry shows no "Hits softer" line', (tester) async {
       await tester.pumpWidget(host(UnitCounterLines(spec: UnitSpecs.of(UnitType.mobileFlak))));
       expect(textOf(tester, 'unitRole'), contains('shoots at aircraft'));
       await tester.pumpWidget(host(UnitCounterLines(spec: UnitSpecs.of(UnitType.fighter))));
       expect(find.byKey(const ValueKey('weakAgainst')), findsNothing, reason: 'the fighter row has no factor below 1');
-      expect(textOf(tester, 'strongAgainst'), startsWith('Strong against: Bomber x1.5'));
+      expect(textOf(tester, 'strongAgainst'), 'Hits harder: Helicopter x2.5, Bomber x2.5, Drone x2.5');
     });
 
     testWidgets('a unit without a role shows nothing', (tester) async {
