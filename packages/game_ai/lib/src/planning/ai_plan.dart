@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:game_core/ai_support.dart';
 
-import '../analysis/farm_work.dart';
+import '../analysis/work_sites.dart';
 import '../dials/ai_levels.dart';
 import '../dials/ai_profile.dart';
 import '../memory/ai_memory.dart';
@@ -410,7 +410,7 @@ class AiPlan {
         cities < citiesTarget &&
         // Two farms or farmers first, unless there are no fields for them.
         (farms + v.unitCount(UnitType.farmer) >= 2 ||
-            FarmWork.fields(v, v.unitCount(UnitType.farmer) + 1) <= v.unitCount(UnitType.farmer)) &&
+            WorkSites.fields(v, v.unitCount(UnitType.farmer) + 1) <= v.unitCount(UnitType.farmer)) &&
         v.amount(ResourceType.food) >= 100 + foodReserve;
 
     final atDoorstep =

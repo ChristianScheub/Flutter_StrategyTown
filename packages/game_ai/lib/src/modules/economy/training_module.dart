@@ -4,7 +4,7 @@ import 'package:game_core/ai_support.dart';
 
 import '../../analysis/counter_picker.dart';
 import '../../analysis/event_outlook.dart';
-import '../../analysis/farm_work.dart';
+import '../../analysis/work_sites.dart';
 import '../../dials/ai_profile.dart';
 import '../../dials/fort_dials.dart';
 import '../../perception/ai_view.dart';
@@ -138,9 +138,12 @@ base class TrainingModule extends AiModule {
     // No more farmers than there are fields for: the others would only eat.
     final farmers = v.unitCount(UnitType.farmer);
     var farmsNeeded = _need(plan.farmsTarget - v.buildingCount(BuildingType.farm) - farmers);
-    if (farmsNeeded > 0) farmsNeeded = max(0, min(farmsNeeded, FarmWork.fields(v, farmers + farmsNeeded) - farmers));
-    final lumberNeeded = _need(plan.lumberTarget - v.buildingCount(BuildingType.lumberCamp) - v.unitCount(UnitType.lumberjack));
-    final minesNeeded = _need(plan.minesTarget - v.buildingCount(BuildingType.mine) - v.unitCount(UnitType.miner));
+    if (farmsNeeded > 0) farmsNeeded = max(0, min(farmsNeeded, WorkSites.fields(v, farmers + farmsNeeded) - farmers));
+    // The same for lumberjacks and miners.
+    final lumberNeeded = _withWork(v, UnitType.lumberjack,
+        _need(plan.lumberTarget - v.buildingCount(BuildingType.lumberCamp) - v.unitCount(UnitType.lumberjack)));
+    final minesNeeded = _withWork(v, UnitType.miner,
+        _need(plan.minesTarget - v.buildingCount(BuildingType.mine) - v.unitCount(UnitType.miner)));
     final workers = <UnitType>[
       ...List.filled(farmsNeeded, UnitType.farmer),
       ...List.filled(lumberNeeded, UnitType.lumberjack),
@@ -150,7 +153,8 @@ base class TrainingModule extends AiModule {
     // Iron is what soldiers are limited by: keep a few miners harvesting it.
     final ironShort = v.amount(ResourceType.iron) < 80 && (v.turn >= 10);
     final harvesterMiners = ironShort
-        ? _need(2 + v.myCities.length - v.unitCount(UnitType.miner) - minesNeeded)
+        ? _withWork(v, UnitType.miner, _need(2 + v.myCities.length - v.unitCount(UnitType.miner) - minesNeeded),
+            planned: minesNeeded)
         : 0;
     workers.addAll(List.filled(harvesterMiners, UnitType.miner));
 
@@ -160,10 +164,10 @@ base class TrainingModule extends AiModule {
         v.unitCount(UnitType.lumberjack) +
         v.unitCount(UnitType.miner);
     if (v.amount(ResourceType.food) >= 200 && civilians + workers.length < 1 + v.myCities.length) {
-      // A farmer only if there is still a field for one; nobody takes the place otherwise.
+      // Only if there is still work for one; nobody takes the place otherwise.
       if (civilians.isOdd) {
-        workers.add(UnitType.miner);
-      } else if (FarmWork.fields(v, farmers + farmsNeeded + 1) > farmers + farmsNeeded) {
+        if (_withWork(v, UnitType.miner, 1, planned: minesNeeded + harvesterMiners) > 0) workers.add(UnitType.miner);
+      } else if (WorkSites.fields(v, farmers + farmsNeeded + 1) > farmers + farmsNeeded) {
         workers.add(UnitType.farmer);
       }
     }
@@ -229,6 +233,32 @@ base class TrainingModule extends AiModule {
       _ => [...settler, ...workers, ...commander, ...military, ...architect],
     };
   }
+
+  /// How many of [wanted] more lumberjacks or miners find work, beside those there are and the [planned] ones: a tile
+  /// to harvest or a site to build on for each (see [WorkSites.count]).
+  int _withWork(AiView v, UnitType worker, int wanted, {int planned = 0}) {
+    if (wanted <= 0) return 0;
+    final taken = v.unitCount(worker) + planned;
+    final type = worker == UnitType.lumberjack ? BuildingType.lumberCamp : BuildingType.mine;
+    final target = worker == UnitType.lumberjack ? plan.lumberTarget : plan.minesTarget;
+    final work = WorkSites.count(v, worker, taken + wanted,
+        harvest: [
+          for (final e in WorkSites.harvestPerTurn(worker).entries)
+            if (!_leftToBuildings(e.key, e.value)) e.key,
+        ],
+        // The economy builds up to twice the target, see [EconomyModule].
+        sites: 2 * target - v.buildingCount(type));
+    return (work - taken).clamp(0, wanted);
+  }
+
+  bool _leftToBuildings(ResourceType resource, int perTurn) =>
+      plan.playsToWin &&
+      AiExperiment.onFor('leaveHarvest', s.playerId) &&
+      _income.getAmount(resource) >= WorkSites.handShare * perTurn;
+
+  /// What the buildings bring a round, looked up once a turn when first asked.
+  late final ResourcesCollection _income =
+      s.state.collectResourcesForPlayer(s.playerId, ResourcesCollection.empty());
 
   /// Improved logic: a war needs more architects for the siege towers.
   bool get _siegeCrew => plan.allFronts && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
