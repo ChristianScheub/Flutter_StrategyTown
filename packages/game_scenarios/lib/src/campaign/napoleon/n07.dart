@@ -23,10 +23,10 @@ final napoleonBorodino = mission(
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 9400)),
     directed('redoubts', 'Russian redoubts', [
       tower(24, 8), tower(24, 17), fortress(31, 12),
-      ...block(UnitType.musketeer, 25, 6, 6), ...block(UnitType.cannon, 26, 9, 2),
-      ...block(UnitType.musketeer, 25, 15, 6), ...block(UnitType.cannon, 26, 18, 2),
-      ...block(UnitType.musketeer, 32, 9, 6), ...block(UnitType.cannon, 33, 14, 2),
-    ], otherwise: const Stand()),
+      ...block(UnitType.musketeer, 25, 6, 6, tag: 'north'), ...block(UnitType.cannon, 26, 9, 2, tag: 'north'),
+      ...block(UnitType.musketeer, 25, 15, 6, tag: 'south'), ...block(UnitType.cannon, 26, 18, 2, tag: 'south'),
+      ...block(UnitType.musketeer, 32, 9, 6, tag: 'great'), ...block(UnitType.cannon, 33, 14, 2, tag: 'great'),
+    ]),
     directed('reserve', 'Russian reserve', [
       ...block(UnitType.musketeer, 35, 7, 15, width: 2, tag: 'reserve'), ...block(UnitType.dragoon, 37, 8, 7, width: 1, tag: 'reserve'),
       // The fresh infantry for a redoubt waits in sight between the two.
@@ -64,12 +64,16 @@ final napoleonBorodino = mission(
       Trigger('reserveStruck', GroupStruck({'reserve'}), []),
       Trigger('counter', AnyOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]), []),
     ],
-    orders: const [
+    orders: [
+      // Whoever comes near a redoubt or shoots at it meets its men.
+      garrison('redoubts', const Area(24, 6, 26, 11), groups: {'north'}),
+      garrison('redoubts', const Area(24, 15, 26, 20), groups: {'south'}),
+      garrison('redoubts', const Area(31, 9, 33, 15), groups: {'great'}),
       // Struck comes first: fresh infantry that was called to a redoubt does not stand there to be shot either.
-      Order('reserve', Assault(), groups: {'fresh'}, when: Fired('freshStruck')),
-      Order('reserve', Hold(Area(22, 6, 26, 10)), groups: {'fresh'}, when: Fired('freshNorth')),
-      Order('reserve', Hold(Area(22, 15, 26, 19)), groups: {'fresh'}, when: Fired('freshSouth')),
-      Order('reserve', Assault(), groups: {'reserve'}, when: AnyOf([Fired('counter'), Fired('reserveStruck')])),
+      const Order('reserve', Assault(), groups: {'fresh'}, when: Fired('freshStruck')),
+      const Order('reserve', Hold(Area(22, 6, 26, 10)), groups: {'fresh'}, when: Fired('freshNorth')),
+      const Order('reserve', Hold(Area(22, 15, 26, 19)), groups: {'fresh'}, when: Fired('freshSouth')),
+      const Order('reserve', Assault(), groups: {'reserve'}, when: AnyOf([Fired('counter'), Fired('reserveStruck')])),
     ],
     defeat: const [Not(HeldPlace(3, 12)), Not(Units(min: 12))],
     roundLimit: 60,

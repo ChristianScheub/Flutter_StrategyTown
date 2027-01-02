@@ -26,7 +26,6 @@ const _known = {
   'ike_04': _open,
   'hannibal_01': _open,
   'hannibal_06': _open,
-  'napoleon_07': _open,
   'alexander_05': _undecided,
   'foundations_06': _undecided,
   'foundations_08': _undecided,
