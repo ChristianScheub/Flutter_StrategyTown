@@ -97,11 +97,13 @@ class SecondTapGuardState extends State<SecondTapGuard> {
     _cap?.cancel();
   }
 
-  /// Whether [at] is the held spot: near the tap, and on what was tapped (a tap on the button beside it was meant).
-  bool _isHeld(Offset at) =>
-      _held != null &&
-      (at - _held!).distance <= SecondTapGuard.reach &&
-      (_heldFor?.area.inflate(6).contains(at) ?? true);
+  /// Whether [at] is the held spot: near the tap. While what was tapped is still there, only on it (a tap on the button
+  /// beside it was meant).
+  bool _isHeld(Offset at) {
+    if (_held == null || (at - _held!).distance > SecondTapGuard.reach) return false;
+    final tapped = _heldFor;
+    return tapped == null || !tapped.isThere || tapped.area.inflate(6).contains(at);
+  }
 
   void _down(Offset at) {
     // A tap somewhere else ends the series.
@@ -163,9 +165,13 @@ class _Guarded extends SingleChildRenderObjectWidget {
 /// What a tap hits: the name of its button, else the innermost thing that listens for taps, and where that lies.
 class _Hit {
   final Object what;
+  final RenderBox box;
   final Rect area;
 
-  const _Hit(this.what, this.area);
+  const _Hit(this.what, this.box, this.area);
+
+  /// Whether it is still where it was tapped.
+  bool get isThere => box.attached && box.hasSize && (box.localToGlobal(Offset.zero) & box.size) == area;
 
   static _Hit? of(HitTestResult result) {
     Object? what;
@@ -180,7 +186,7 @@ class _Hit {
       if (box == null && target is RenderPointerListener) box = target;
     }
     if (box == null) return null;
-    return _Hit(what ?? box, box.localToGlobal(Offset.zero) & box.size);
+    return _Hit(what ?? box, box, box.localToGlobal(Offset.zero) & box.size);
   }
 }
 

@@ -599,6 +599,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         focusTarget: _liftChosen ?? (selection.selectedUnit == null ? null : _focusTarget),
         attackTargets: _attackTargets(gameState, selection),
         onTroopTap: (at, type) {
+          _tapGuard.currentState?.mapTapped();
           if (!_rallyTapped(at) && !_gatherTap(at) && !_orderGroup(at)) _selectTroop(at, type);
         },
         concealed: {for (final u in map.units) if (u.spec.stealth != null && !StealthRules.isExposed(gameState, u)) u.id},

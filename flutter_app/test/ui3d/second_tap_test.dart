@@ -457,4 +457,40 @@ void main() {
     expect(trained(c), had + 1);
     await done(tester);
   });
+
+  testWidgets('a double tap on several units of one kind does not reach the panel that opens', (tester) async {
+    final c = await open(tester);
+    // (the panel of the two opens with its close button here)
+    const spot = Offset(365, 730);
+    await tester.tapAt(spot);
+    await frames(tester);
+    final under = c.read(selectionProvider).tile!;
+    c.read(gameControllerProvider).clearSelection();
+    final state = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).updateState(state.copyWith(units: [
+      ...state.units,
+      unitAt(UnitType.archer, under.x, under.y, id: 'a'),
+      unitAt(UnitType.archer, under.x, under.y, id: 'b'),
+    ]));
+    await frames(tester, 20);
+    await tester.tapAt(spot);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(c.read(selectionProvider).unitId, isNotNull);
+    await tester.tapAt(spot);
+    await frames(tester);
+    expect(c.read(selectionProvider).unitId, isNotNull, reason: 'the second tap did not close the panel');
+    await done(tester);
+  });
+
+  testWidgets('"Found city" tapped near its edge: a finger that drifts beside it trains nobody', (tester) async {
+    final c = await open(tester, units: [unitAt(UnitType.settler, at.x, at.y, id: 'u')], selectUnit: 'u', buildings: []);
+    final button = tester.getRect(tile('city'));
+    await tester.tapAt(Offset(button.right - 10, button.center.dy));
+    await tester.pump(const Duration(milliseconds: 120));
+    final had = trained(c);
+    await tester.tapAt(Offset(button.right + 10, button.center.dy));
+    await frames(tester);
+    expect(trained(c), had);
+    await done(tester);
+  });
 }
