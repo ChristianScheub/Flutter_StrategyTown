@@ -96,9 +96,9 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         }
       },
   // Stop the columns on this side of the marsh and beat the Guard with everything; then the army files over the middle
-  // causeway and storms the village.
+  // causeway and storms the village. Twelve turn back for the commander when horse rides for it.
   'foch_03': () => (bot) {
-        final army = guardHome(bot, fighters(bot));
+        final army = guardHome(bot, fighters(bot), reach: 10, size: 12);
         if (stageOf(bot) == 'guard') {
           final near = foes(bot, {'second', 'guard'}).where((p) => p.x <= 19).toList();
           final guard = foes(bot, {'guard'}).where((p) => p.x <= 19).toList();
@@ -133,10 +133,14 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
           hunt(bot, army, [for (final id in group(bot, 'dike')) bot.unit(id)!.position, ...foes(bot, {'dike'})]);
         }
       },
+  // The commander waits in the wood south of the army until their horse comes, then falls back on the army.
   'foch_05': () => (bot) {
         // The airship stays on its field: struck by it, the line would come out.
         bot.holdAir = true;
-        final army = guardHome(bot, fighters(bot).where((id) => !bot.unit(id)!.isAir).toList());
+        for (final c in bot.mine(UnitType.commander)) {
+          if (bot.state.turn < 21) bot.march(c.id, at(22, 22));
+        }
+        final army = guardHome(bot, fighters(bot).where((id) => !bot.unit(id)!.isAir).toList(), reach: 11);
         final stage = stageOf(bot);
         final targets = stage == 'guns'
             ? [for (final id in group(bot, 'battery')) bot.unit(id)!.position]
@@ -159,7 +163,7 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         bot.strike();
         final line = foes(bot, {'first'}).where((p) => p.x <= 19).toList();
         if (stageOf(bot) == 'reach') {
-          final close = foes(bot, {'first', 'second'}).where((p) => p.x <= 13).toList();
+          final close = foes(bot, {'first', 'second'}).where((p) => p.x <= 14).toList();
           if (close.isNotEmpty) {
             hunt(bot, army, close);
           } else if (line.length > 2 && bot.state.turn < 20) {
@@ -210,6 +214,7 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         final garrison = foes(bot, {'villages'}).where((p) => Bot.distance(p, target) <= 6).toList();
         hunt(bot, army, garrison.isEmpty ? [target] : garrison);
       },
+  // Behind the river the army meets whoever comes over, and goes for the gas guns only when the pursuit is broken.
   'foch_08': () => (bot) {
         final army = fighters(bot);
         if (stageOf(bot) == 'back') {
@@ -219,7 +224,9 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
           }
           bot.strike();
         } else {
-          final near = foes(bot, {'seventh'}).where((p) => p.x <= 24).toList();
+          final pursuit = foes(bot, {'seventh'});
+          final near = pursuit.where((p) => p.x <= 20).toList();
+          if (near.isEmpty && pursuit.length > 6) return bot.strike();
           hunt(bot, army, near.isNotEmpty ? near : [for (final id in group(bot, 'gas')) bot.unit(id)!.position]);
         }
       },

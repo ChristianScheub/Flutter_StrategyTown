@@ -33,8 +33,8 @@ final tunisPocket = mission(
     directed('hill', 'Hill garrison', [
       for (final (x, y) in _hills) fortress(x, y),
       ...block(UnitType.soldierTroop, 29, 6, 9, wide: 3, tag: 'north'), ...block(UnitType.soldierTroop, 29, 17, 9, wide: 3, tag: 'south'),
-      for (final y in const [5, 10]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'north'),
-      for (final y in const [16, 21]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'south'),
+      Piece.unit(UnitType.soldierTroop, 28, 5, tag: 'north'), Piece.unit(UnitType.machineGunTeam, 28, 10, tag: 'north'),
+      Piece.unit(UnitType.machineGunTeam, 28, 16, tag: 'south'), Piece.unit(UnitType.soldierTroop, 28, 21, tag: 'south'),
       Piece.unit(UnitType.antiTankGun, 26, 9, tag: 'north'), Piece.unit(UnitType.antiTankGun, 26, 17, tag: 'south'),
     ], techs: ww2Techs, otherwise: const Stand()),
     // The reserve attacks as soon as it is there.

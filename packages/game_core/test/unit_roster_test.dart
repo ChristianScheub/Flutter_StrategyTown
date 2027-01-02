@@ -25,6 +25,7 @@ const trainedAt = <UnitType, int>{
   UnitType.heavyTank: 2,
   UnitType.mainBattleTank: 2,
   UnitType.musketeer: 3,
+  UnitType.machineGunTeam: 2,
   UnitType.motorizedInfantry: 3,
   UnitType.mechanizedInfantry: 3,
 };

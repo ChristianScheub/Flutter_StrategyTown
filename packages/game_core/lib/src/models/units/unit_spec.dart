@@ -194,7 +194,7 @@ class UnitSpecs {
     // UnitType.ram
     UnitSpec(textKey: 'ram', successor: UnitType.cannon, name: 'Battering Ram', emoji: '🐏', color: 0xFF607D8B, foodCost: 80, upkeep: 3, buildingDamage: 5, captures: false, builtFromSpec: true, actions: 2, attack: 8, defense: 3, health: 120, role: CombatRole.siege),
     // UnitType.musketeer
-    UnitSpec(textKey: 'musketeer', name: 'Musketeer', emoji: '🔫', color: 0xFFFFC107, foodCost: 130, upkeep: 3, builtFromSpec: true, successor: UnitType.motorizedInfantry, actions: 2, attack: 14, defense: 7, health: 90, range: 3, role: CombatRole.ranged),
+    UnitSpec(textKey: 'musketeer', name: 'Musketeer', emoji: '🔫', color: 0xFFFFC107, foodCost: 130, upkeep: 3, builtFromSpec: true, successor: UnitType.machineGunTeam, actions: 2, attack: 14, defense: 7, health: 90, range: 3, role: CombatRole.ranged),
     // UnitType.dragoon
     UnitSpec(textKey: 'dragoon', successor: UnitType.armouredCar, name: 'Dragoon', emoji: '🏇', color: 0xFF8BC34A, foodCost: 140, upkeep: 3, builtFromSpec: true, actions: 3, attack: 12, defense: 6, health: 90, role: CombatRole.cavalry),
     // UnitType.cannon
@@ -236,7 +236,7 @@ class UnitSpecs {
     // UnitType.pikeman (arsenal concept, stage 1): holds off cavalry
     UnitSpec(textKey: 'pikeman', successor: UnitType.musketeer, retiresWith: UnitType.machineGunTeam, name: 'Pikeman', emoji: '🔱', color: 0xFF8D6E63, foodCost: 100, upkeep: 2, builtFromSpec: true, actions: 3, attack: 6, defense: 9, health: 90, role: CombatRole.pikeman),
     // UnitType.machineGunTeam: shreds infantry and cavalry, slow, weak against armour
-    UnitSpec(textKey: 'machineGunTeam', successor: UnitType.motorizedInfantry, retiresWith: UnitType.mechanizedInfantry, name: 'Machine-gun Team', emoji: '🔫', color: 0xFF6D4C41, foodCost: 150, upkeep: 3, builtFromSpec: true, actions: 2, attack: 13, defense: 5, health: 80, range: 3, role: CombatRole.machineGun),
+    UnitSpec(textKey: 'machineGunTeam', successor: UnitType.mechanizedInfantry, name: 'Machine-gun Team', emoji: '🔫', color: 0xFF6D4C41, foodCost: 160, upkeep: 3, builtFromSpec: true, actions: 2, attack: 18, defense: 7, health: 90, range: 4, role: CombatRole.machineGun),
     // UnitType.antiTankGun: x1.8 against armour, slow and fragile
     UnitSpec(textKey: 'antiTankGun', successor: UnitType.tankDestroyer, retiresWith: UnitType.mainBattleTank, name: 'Anti-tank Gun', emoji: '🎯', color: 0xFF546E7A, foodCost: 110, upkeep: 3, builtFromSpec: true, actions: 2, attack: 20, defense: 4, health: 70, range: 3, role: CombatRole.antiArmour),
     // UnitType.tankDestroyer: the mobile anti-armour specialist beside the slow gun

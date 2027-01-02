@@ -31,7 +31,7 @@ final nancy = mission(
       city(5, 12, level: 3), library(4, 12), barracks(5, 10), farm(2, 10), farm(2, 12), farm(3, 14),
       unit(UnitType.commander, 7, 12, 'army'),
       ...army(UnitType.soldierTroop, 8, 8, 14, wide: 2),
-      ...army(UnitType.machineGunTeam, 10, 11, 3, wide: 1),
+      ...army(UnitType.machineGunTeam, 10, 11, 2, wide: 1),
       ...army(UnitType.cannon, 6, 14, 4, wide: 2),
       // Guns of its own against theirs: the enemy hits harder than it used to.
       ...army(UnitType.howitzer, 6, 9, 2, wide: 2),
