@@ -192,6 +192,27 @@ void main() {
     expect(shown, [...original.where((t) => !locked(t)), ...original.where(locked)]);
   });
 
+  test('the upgrade of an archer says what it loses, and a city offers only its newest infantry', () {
+    const pos = Position(x: 1, y: 1);
+    final archer = UnitFactory.createUnit(UnitType.archer, pos, ownerID: 'player');
+    final city = CityCenter.create(pos, ownerID: 'player');
+    GameState at(Set<String> techs) => stateWith([archer], map: grass(), buildings: [Barracks(id: 'base', position: pos, ownerID: 'player'), city])
+        .copyWith(research: {'player': PlayerResearch(completed: techs)});
+    List<PanelAction> actions(GameState s, Selection of) =>
+        ActionPanel3D.actionsFor(s, ResolvedSelection(of, s), panel(s, Selection.none));
+    final s = at({'gunpowder', 'mercenaries'});
+    final help = actions(s, Selection(unitId: archer.id)).singleWhere((a) => a.id == 'upgradeUnit').help;
+    expect(help, contains('walks 4 → 2'));
+    expect(help, contains('Range 3 → ${UnitSpecs.of(UnitType.musketeer).range}'));
+    List<String> hired(GameState s) => [
+          for (final a in actions(s, Selection(buildingId: city.id)))
+            if (CityCenter.hired.any((t) => a.id == 'train:${t.name}')) a.id,
+        ];
+    expect(hired(at({})), ['train:mercenary']);
+    expect(hired(at({'mercenaries'})), ['train:mercenary']);
+    expect(hired(s), ['train:musketeer']);
+  });
+
   test('a rider upgrade shows exact price, movement and the reason it is blocked', () {
     const pos = Position(x: 1, y: 1);
     final rider = UnitFactory.createUnit(UnitType.rider, pos, ownerID: 'player');

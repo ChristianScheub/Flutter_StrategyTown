@@ -161,13 +161,16 @@ class TrainingRunner extends ChangeNotifier {
 
   // ---- planning (pure) -----------------------------------------------------------------
 
-  /// The building of [cityId] that trains [type] now (the first by id), or null.
+  /// The building of [cityId] that trains [type] now (the first by id, the dearer city centre last), or null.
   static Building? trainerFor(GameState state, String me, String cityId, UnitType type) {
     final area = CityArea.of(state);
     final candidates = [
       for (final b in state.buildings)
         if (b.ownerID == me && b is UnitTrainer && area.cityAt(b.position)?.id == cityId && (b as UnitTrainer).canTrainUnit(type)) b,
-    ]..sort((a, b) => a.id.compareTo(b.id));
+    ]..sort((a, b) {
+        final city = (a is CityCenter ? 1 : 0) - (b is CityCenter ? 1 : 0);
+        return city != 0 ? city : a.id.compareTo(b.id);
+      });
     return candidates.firstOrNull;
   }
 
@@ -183,10 +186,10 @@ class TrainingRunner extends ChangeNotifier {
     ]..sort((a, b) => a.id.compareTo(b.id));
     for (final b in buildings) {
       for (final t in (b as UnitTrainer).trainableUnits) {
-        if (UnitUpgradeRules.replacedIn(state, me, b as UnitTrainer, t)) continue;
-        if (seen.contains(t) || !ResearchRules.canTrain(state, me, t)) continue;
+        if (!UnitUpgradeRules.offeredIn(state, me, b as UnitTrainer, t)) continue;
+        if (seen.contains(t) || !ResearchRules.canTrainAt(state, me, b as UnitTrainer, t)) continue;
         seen.add(t);
-        out.add((t, b));
+        out.add((t, trainerFor(state, me, cityId, t)!));
       }
     }
     return out;
@@ -202,7 +205,7 @@ class TrainingRunner extends ChangeNotifier {
       for (final line in _lines[cityId]!) {
         if (line.count <= 0 || (line.untilCities != null && cities >= line.untilCities!)) continue;
         final trainer = trainerFor(state, me, cityId, line.type);
-        if (trainer == null || !ResearchRules.canTrain(state, me, line.type) || !_hasRoom(state, me, trainer, line.type)) {
+        if (trainer == null || !ResearchRules.canTrainAt(state, me, trainer as UnitTrainer, line.type) || !_hasRoom(state, me, trainer, line.type)) {
           continue;
         }
         return SavingTarget(
@@ -255,7 +258,7 @@ class TrainingRunner extends ChangeNotifier {
       for (final line in _lines[cityId]!) {
         if (line.untilCities != null && cities >= line.untilCities!) continue;
         final trainer = trainerFor(state, me, cityId, line.type);
-        if (trainer == null || !ResearchRules.canTrain(state, me, line.type)) continue;
+        if (trainer == null || !ResearchRules.canTrainAt(state, me, trainer as UnitTrainer, line.type)) continue;
         final cost = ResearchRules.trainingCost(state, me, trainer as UnitTrainer, line.type);
         var blocked = false;
         for (var i = 0; i < line.count; i++) {

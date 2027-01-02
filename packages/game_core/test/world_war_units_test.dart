@@ -102,7 +102,7 @@ void main() {
       }
     });
 
-    test('the barracks trains the six land units at level 1 and the harbour the carrier, each with a price above 0; the fortress trains none', () {
+    test('the barracks trains the six land units at level 1 and the harbour the carrier, each with a price above 0; the fortress only what follows its own soldiers and knights', () {
       final barracks = Barracks(id: 'b', position: const Position(x: 0, y: 0), level: 1, ownerID: 'a');
       final harbour = Building.create(BuildingType.harbour, const Position(x: 2, y: 0), ownerID: 'a') as UnitTrainer;
       final fortress = Building.create(BuildingType.fortress, const Position(x: 1, y: 0), ownerID: 'a') as UnitTrainer;
@@ -110,7 +110,8 @@ void main() {
         expect(barracks.trainableUnits, contains(t), reason: t.name);
         expect(barracks.getTrainingCost(t).values.every((v) => v > 0), isTrue, reason: t.name);
         expect(barracks.getTrainingCost(t)[ResourceType.food], UnitSpecs.of(t).foodCost, reason: '${t.name}: the food of the row is the food of the spec');
-        expect(fortress.trainableUnits, isNot(contains(t)), reason: '${t.name}: a fortress trains line soldiers, not machines');
+        final follows = t == UnitType.heavyTank || t == UnitType.mechanizedInfantry;
+        expect(fortress.trainableUnits.contains(t), follows, reason: t.name);
       }
       expect(harbour.trainableUnits, contains(UnitType.carrier));
       expect(harbour.getTrainingCost(UnitType.carrier)[ResourceType.food], UnitSpecs.of(UnitType.carrier).foodCost);

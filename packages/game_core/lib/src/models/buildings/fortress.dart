@@ -45,13 +45,18 @@ class Fortress extends Building implements UnitTrainer {
     );
   }
 
-  // UnitTrainer: the soldiers a barracks of level 3 can train
+  // UnitTrainer: line soldiers and knights of a barracks of level 3, and the generations that follow them
   @override
   List<UnitType> get trainableUnits => const [
         UnitType.archer,
         UnitType.soldierTroop,
         UnitType.musketeer,
         UnitType.knight,
+        UnitType.motorizedInfantry,
+        UnitType.mechanizedInfantry,
+        UnitType.tank,
+        UnitType.heavyTank,
+        UnitType.mainBattleTank,
       ];
 
   @override

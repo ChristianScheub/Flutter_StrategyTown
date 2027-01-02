@@ -169,6 +169,9 @@ class UnitProfile {
     this.gathers = const {},
   });
 
+  /// What can be upgraded to this unit.
+  List<UnitType> get predecessors => predecessorsOf(type);
+
   /// The unit after this one in its line.
   UnitType? get successor => UnitSpecs.of(type).successor;
 
@@ -232,12 +235,16 @@ class UnitProfile {
     return best;
   }
 
+  /// The types that become [type], in the order of the unit list.
+  static List<UnitType> predecessorsOf(UnitType type) =>
+      [for (final t in UnitCatalog.units) if (UnitSpecs.of(t).successor == type) t];
+
+  /// The way of [type] through the generations. Where several types become one, the line starts there: before it stand
+  /// several ways, none of them the way of [type] ([predecessorsOf] names them).
   static List<UnitType> upgradeLineOf(UnitType type) {
     var first = type;
-    while (true) {
-      final before = UnitCatalog.units.where((t) => UnitSpecs.of(t).successor == first).firstOrNull;
-      if (before == null) break;
-      first = before;
+    for (var before = predecessorsOf(first); before.length == 1; before = predecessorsOf(first)) {
+      first = before.single;
     }
     final line = [first];
     for (var next = UnitSpecs.of(first).successor; next != null; next = UnitSpecs.of(next).successor) {

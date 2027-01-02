@@ -57,6 +57,25 @@ void main() {
     expect(page(CodexRef.building(BuildingType.barracks)), findsOneWidget);
   });
 
+  for (final size in [const Size(360, 640), _desk]) {
+    testWidgets('the musketeer names what becomes it, and each of them shows its own way at ${size.width}', (tester) async {
+      await pumpPage(tester, size, UnitType.musketeer);
+      expect(inPage(UnitType.musketeer, find.text('Upgraded from')), findsOneWidget);
+      for (final t in UnitProfile.of(UnitType.musketeer).predecessors) {
+        expect(tester.getSize(find.byKey(ValueKey('codex-from-${t.name}'))).height, greaterThanOrEqualTo(HudStyle.touch));
+      }
+      await follow(tester, 'codex-from-archer');
+      expect(page(CodexRef.unit(UnitType.archer)), findsOneWidget);
+      expect(inPage(UnitType.archer, find.byKey(const ValueKey('codex-upgrade-musketeer'))), findsOneWidget);
+      expect(inPage(UnitType.archer, find.text('Upgraded from')), findsNothing);
+      // The longest line goes on in a second row.
+      await pumpPage(tester, size, UnitType.antiTankGun);
+      expect(tester.takeException(), isNull);
+      await pumpPage(tester, size, UnitType.airship);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('a knight names the barracks level it needs', (tester) async {
     await pumpPage(tester, _phone, UnitType.knight);
     expect(inPage(UnitType.knight, find.textContaining('Barracks level 3')), findsOneWidget);

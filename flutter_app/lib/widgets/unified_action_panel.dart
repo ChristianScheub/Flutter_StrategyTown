@@ -162,8 +162,10 @@ class ActionPanel extends StatelessWidget {
                 UnitType.miner,
                 UnitType.commander,
                 UnitType.architect,
-                if (ResearchRules.canTrain(gameState, cityCenter.ownerID, UnitType.mercenary))
-                  UnitType.mercenary,
+                for (final type in CityCenter.hired)
+                  if (ResearchRules.canTrainAt(gameState, cityCenter.ownerID, cityCenter, type) &&
+                      UnitUpgradeRules.offeredIn(gameState, cityCenter.ownerID, cityCenter, type))
+                    type,
               ].map((unitType) {
                 // Get the cost for this unit type
                 final costs = cityCenter.getTrainingCost(unitType);

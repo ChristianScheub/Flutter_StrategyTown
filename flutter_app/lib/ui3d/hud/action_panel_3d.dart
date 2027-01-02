@@ -525,6 +525,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
         UnitDomain.air => 'tileReason:needsAirfieldBase',
       };
       final delta = spec.upkeep - unit.spec.upkeep;
+      final range = unit.combatCapability?.attackRange ?? 0;
       out.add(PanelAction(
         id: 'upgradeUnit',
         emoji: '⬆',
@@ -532,11 +533,14 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
         label: _tr(context, 'actionCards:upgradeUnit', args: {'name': next.nameIn(context)}),
         cost: UnitUpgradeRules.price(unit.type, next),
         paid: true,
-        help: _tr(context, 'actionCards:upgradeHelp', args: {
-          'upkeep': '${delta >= 0 ? '+' : ''}$delta',
-          'from': unit.spec.actions,
-          'to': spec.actions,
-        }),
+        help: [
+          _tr(context, 'actionCards:upgradeHelp', args: {
+            'upkeep': '${delta >= 0 ? '+' : ''}$delta',
+            'from': unit.maxActions,
+            'to': spec.actions,
+          }),
+          if (range > spec.range) _tr(context, 'actionCards:upgradeRange', args: {'from': range, 'to': spec.range}),
+        ].join(' · '),
         blocked: error == ActionError.noUpgradeBase ? _tr(context, baseKey)
             : error == ActionError.actionsSpent && tired
                 ? _tr(context, 'actionCards:noActionsLeft')
@@ -738,7 +742,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
       // What needs research comes after what can be trained.
       final unresearched = <PanelAction>[];
       for (final type in trainer.trainableUnits) {
-        if (UnitUpgradeRules.replacedIn(state, me, trainer, type)) continue;
+        if (!UnitUpgradeRules.offeredIn(state, me, trainer, type)) continue;
         final r = TrainingRules.trainUnit(state, me, b.id, type);
         if (r.error == ActionError.cannotTrain) continue;
         final spec = UnitSpecs.of(type);

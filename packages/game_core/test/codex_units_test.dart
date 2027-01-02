@@ -40,13 +40,26 @@ void main() {
   });
 
   test('the upgrade line runs from the oldest to the newest', () {
-    const line = [UnitType.catapult, UnitType.cannon, UnitType.howitzer, UnitType.selfPropelledGun];
+    const line = [UnitType.galley, UnitType.warship, UnitType.galleon];
     for (final type in line) {
       expect(of(type).upgradeLine, line, reason: type.name);
     }
     expect(of(UnitType.cannon).successor, UnitType.howitzer);
     expect(of(UnitType.cannon).upgradeCost, UnitUpgradeRules.price(UnitType.cannon, UnitType.howitzer));
     expect(of(UnitType.settler).upgradeLine, [UnitType.settler]);
+  });
+
+  test('where several types become one the line starts there, and each of them shows its own way', () {
+    const line = [UnitType.cannon, UnitType.howitzer, UnitType.selfPropelledGun];
+    for (final type in line) {
+      expect(of(type).upgradeLine, line, reason: type.name);
+    }
+    expect(of(UnitType.cannon).predecessors, unorderedEquals([UnitType.catapult, UnitType.ram]));
+    expect(of(UnitType.catapult).upgradeLine, [UnitType.catapult, ...line]);
+    expect(of(UnitType.ram).upgradeLine, [UnitType.ram, ...line]);
+    expect(of(UnitType.musketeer).predecessors, unorderedEquals([
+      UnitType.soldierTroop, UnitType.archer, UnitType.legionary, UnitType.pikeman, UnitType.mercenary,
+    ]));
     expect(of(UnitType.selfPropelledGun).upgradeCost, isEmpty);
   });
 

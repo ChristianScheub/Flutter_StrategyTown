@@ -1,4 +1,5 @@
 import '../game_rng.dart';
+import 'barracks.dart';
 import 'building.dart';
 import 'building_abilities.dart';
 import '../map/position.dart';
@@ -7,6 +8,17 @@ import '../units/unit.dart';
 
 class CityCenter extends Building implements UnitTrainer {
   final Map<UnitType, int> unitCosts;
+
+  /// The infantry a city hires without a barracks, oldest first. All of it needs the technology of the mercenary
+  /// (`ResearchRules.canTrainAt`), and only the newest researched kind is offered (`UnitUpgradeRules.offeredIn`).
+  static const List<UnitType> hired = [
+    UnitType.mercenary,
+    UnitType.musketeer,
+    UnitType.motorizedInfantry,
+    UnitType.mechanizedInfantry,
+  ];
+
+  static const Map<ResourceType, int> mercenaryCost = {ResourceType.food: 60, ResourceType.iron: 80};
 
   /// The name the city got and keeps (see `CityNames`); null while a game is being set up.
   final String? cityName;
@@ -78,9 +90,10 @@ class CityCenter extends Building implements UnitTrainer {
   Map<ResourceType, int> getTrainingCost(UnitType unitType) {
     if (!canTrainUnit(unitType)) return {};
 
-    // Mercenaries are bought with iron as well
-    if (unitType == UnitType.mercenary) {
-      return {ResourceType.food: 60, ResourceType.iron: 80};
+    // Mercenaries are bought with iron as well; what follows them costs half as much again as in a barracks.
+    if (unitType == UnitType.mercenary) return mercenaryCost;
+    if (hired.contains(unitType)) {
+      return Barracks.unitTypeCosts[unitType]!.map((r, v) => MapEntry(r, (3 * v + 1) ~/ 2));
     }
     // Konvertiere die Kosten in ein ResourceType-Map
     return {ResourceType.food: unitCosts[unitType] ?? 0};
@@ -104,7 +117,7 @@ class CityCenter extends Building implements UnitTrainer {
         UnitType.commander,
         UnitType.architect,
         UnitType.spy,
-        UnitType.mercenary, // needs mercenaries (research)
+        ...hired, // needs mercenaries (research)
       ];
 
   @override

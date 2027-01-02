@@ -241,6 +241,12 @@ base class TrainingModule extends AiModule {
 
   (GameState, List<UnitType>, int)? _keptLine, _keptSiege;
 
+  /// The roster before the Arsenal and its later generations.
+  static final Set<UnitType> _classic = {
+    for (final t in UnitType.values.take(UnitType.virtualTower.index))
+      for (UnitType? next = t; next != null; next = UnitSpecs.of(next).successor) next,
+  };
+
   List<UnitType> _fightersNow(AiView v, {required bool siege}) {
     final trainers = _trainers(v);
     final options = <UnitType, double>{};
@@ -249,7 +255,8 @@ base class TrainingModule extends AiModule {
       for (final t in trainer.trainableUnits) {
         // The pre-Arsenal roster ends at virtualTower. Sorting the expanded
         // list by strength alone made elephants displace Easy's infantry.
-        if (plan.profile.arsenal == ArsenalSkill.none && t.index > UnitType.virtualTower.index) continue;
+        // What follows a unit of that roster belongs to it: the older one is no longer offered.
+        if (plan.profile.arsenal == ArsenalSkill.none && !_classic.contains(t)) continue;
         if (UnitUpgradeRules.replacedIn(s.state, s.playerId, trainer, t)) continue;
         if (!_isMilitary(t) || !ResearchRules.canTrain(s.state, s.playerId, t)) continue;
         // A partisan cannot capture. Only an army that plans covert moves recruits one.
