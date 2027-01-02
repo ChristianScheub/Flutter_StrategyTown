@@ -164,6 +164,21 @@ void main() {
     expect(work(s, UnitType.lumberjack), 2);
   });
 
+  test('one forest between two cities takes one lumberjack', () {
+    for (final x in [-16, -12]) {
+      final s = withForest(bare([city()]), [pos(x, 7)]);
+      expect(work(s, UnitType.lumberjack), 1);
+      final with1 = s.copyWith(units: [...s.units, UnitFactory.createUnit(UnitType.lumberjack, pos(x, 7), ownerID: me)]);
+      expect(work(with1, UnitType.lumberjack), 0);
+    }
+  });
+
+  test('workers that can walk to the sites of another city take them', () {
+    var s = withForest(bare([city()]), [pos(-30, 7), pos(-30, 8)]);
+    s = s.copyWith(units: [for (var i = 0; i < 2; i++) UnitFactory.createUnit(UnitType.lumberjack, pos(-6, 0), ownerID: me)]);
+    expect(work(s, UnitType.lumberjack), 0);
+  });
+
   test('a site is no work while its building cannot be paid for', () {
     var s = withForest(bare([city()]), [pos(-10, 0)]);
     s = s.copyWith(map: s.map.withTile(s.map.getTile(pos(-10, 0)).copyWith(resourceAmount: 0)));

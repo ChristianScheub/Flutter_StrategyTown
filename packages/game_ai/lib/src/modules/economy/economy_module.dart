@@ -177,20 +177,28 @@ base class EconomyModule extends AiModule {
   }
 
   /// Work that is not at hand: the other mineral near by, and only without any a resource round one of the cities. A
-  /// worker does not leave a deposit beside it for one far off, whichever mineral is short this round.
+  /// worker does not leave a deposit beside it for one far off, and of those it takes the nearest, so that it does not
+  /// turn back on the way when another mineral is the short one.
   Position? _workElsewhere(Unit unit, AiView v) {
     final resources = _resources(unit, v);
     for (final resource in resources.skip(1)) {
       final near = _nearResource(unit, unit.position, resource);
       if (near != null) return near;
     }
-    for (final resource in resources) {
-      for (final city in v.economyCities(unit.position)) {
+    Position? best;
+    var bestFar = 1 << 30;
+    for (final city in v.economyCities(unit.position)) {
+      for (final resource in resources) {
         final there = _nearResource(unit, city.position, resource, onlyOwnOrFree: true);
-        if (there != null) return there;
+        if (there == null) continue;
+        final far = unit.position.manhattanDistance(there);
+        if (far < bestFar || far == bestFar && (there.y < best!.y || there.y == best.y && there.x < best.x)) {
+          best = there;
+          bestFar = far;
+        }
       }
     }
-    return null;
+    return best;
   }
 
   /// Walk to [target] and harvest there. Returns false without one.

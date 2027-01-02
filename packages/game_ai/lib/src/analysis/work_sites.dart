@@ -43,65 +43,72 @@ abstract final class WorkSites {
   }
 
   /// Where more lumberjacks or miners ([worker]) find work: a city of [cities] for each, in their order, at most as many
-  /// as [limit] less the workers there are. The work of a city are the tiles round it that a worker standing there can walk
-  /// to: a resource of [harvest] to gather, or a site for its building, of which no more than [sites] are counted. Each
-  /// worker takes a tile of the city nearest to it, so one that is cut off takes none from the others. The search asks
-  /// for one thing at a time, as the worker does.
+  /// as [limit] less the workers there are. Work are the tiles round the cities that a worker standing there can walk to:
+  /// a resource of [harvest] to gather, or a site for its building, of which no more than [sites] are counted. The search
+  /// asks for one thing at a time, as the worker does. Each worker there is takes one of these tiles, where it can walk
+  /// to one: so a tile that two cities reach counts once, and a worker that is cut off takes none.
   static List<Position> openings(AiView v, UnitType worker, int limit,
       {required List<Building> cities, required Iterable<ResourceType> harvest, required int sites}) {
     final type = worker == UnitType.lumberjack ? BuildingType.lumberCamp : BuildingType.mine;
     var room = ResearchRules.canBuild(v.state, v.me, type) ? sites : 0;
-    final open = <Position>[];
     final there = v.unitsOf(worker);
-    var wanted = limit - there.length;
-    if (wanted <= 0 || cities.isEmpty || harvest.isEmpty && room <= 0) return open;
-    final near = List<int>.filled(cities.length, 0);
-    for (final u in there) {
-      var best = 0;
-      for (var i = 1; i < cities.length; i++) {
-        if (u.position.manhattanDistance(cities[i].position) < u.position.manhattanDistance(cities[best].position)) best = i;
-      }
-      near[best]++;
-    }
+    final wanted = limit - there.length;
+    if (wanted <= 0 || harvest.isEmpty && room <= 0) return const [];
     final scan = MapScan(v.state);
-    final seen = <Position>{};
-    for (var i = 0; i < cities.length && wanted > 0; i++) {
-      final at = cities[i].position;
+    // The tiles found with their cities.
+    final work = <Position, Position>{};
+    for (final city in cities) {
+      if (work.length >= limit) break;
+      final at = city.position;
       final probe = _probe(worker, at, v.me);
-      final need = near[i] + wanted;
-      var found = 0;
       for (final resource in harvest) {
-        if (found >= need) break;
+        if (work.length >= limit) break;
         scan.eachReachable(
             probe,
             at,
             harvestRadius,
-            (t) => !seen.contains(t.position) && canHarvest(scan, v.me, t, resource) && ownOrFree(v.state, v.me, t), (p) {
-          seen.add(p);
-          return ++found < need;
+            (t) => !work.containsKey(t.position) && canHarvest(scan, v.me, t, resource) && ownOrFree(v.state, v.me, t), (p) {
+          work[p] = at;
+          return work.length < limit;
         });
       }
       for (final resource in worker == UnitType.miner ? const [ResourceType.stone, ResourceType.iron] : const [null]) {
-        if (found >= need || room <= 0) break;
+        if (work.length >= limit || room <= 0) break;
         scan.eachReachable(
             probe,
             at,
             siteRadius,
             (t) =>
                 (resource == null ? t.type == TileType.forest : t.resourceType == resource) &&
-                !seen.contains(t.position) &&
+                !work.containsKey(t.position) &&
                 canBuild(scan, v.me, type, t), (p) {
-          seen.add(p);
-          found++;
-          return --room > 0 && found < need;
+          work[p] = at;
+          return --room > 0 && work.length < limit;
         });
       }
-      for (var k = near[i]; k < found; k++) {
-        open.add(at);
-        wanted--;
-      }
     }
-    return open;
+    for (final unit in there) {
+      if (work.isEmpty) break;
+      final taken = _nearestOf(v.state, unit, work.keys);
+      if (taken != null) work.remove(taken);
+    }
+    return work.values.take(wanted).toList();
+  }
+
+  /// The nearest of [tiles] that [unit] can walk to, of the few nearest; null without one.
+  static Position? _nearestOf(GameState state, Unit unit, Iterable<Position> tiles) {
+    final order = tiles.toList();
+    final far = [for (final p in order) unit.position.manhattanDistance(p)];
+    for (var tries = 0; tries < 6 && tries < order.length; tries++) {
+      var best = 0;
+      for (var i = 1; i < order.length; i++) {
+        if (far[i] < far[best]) best = i;
+      }
+      final p = order[best];
+      if (p == unit.position || PathFinder.path(state, unit, p, maxNodes: 1500) != null) return p;
+      far[best] = 1 << 30;
+    }
+    return null;
   }
 
   /// Whether the buildings bring so much of [resource] ([income] a round) that a worker who harvests [perTurn] of it in a
