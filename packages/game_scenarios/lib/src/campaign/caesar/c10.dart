@@ -62,7 +62,7 @@ final caesarMunda = mission(
     ],
     stages: const [
       Stage('stream', [Goal('stream', AnyOf([Units(min: 10, area: Area(17, 1, 25, 28)), Fired('break')]))]),
-      Stage('line', [Goal('line', AnyOf([GroupBroken({'line'}, fewerThan: 54), Fired('break')]))]),
+      Stage('line', [Goal('line', AnyOf([GroupBroken({'line'}, fewerThan: 60), Fired('break')]))]),
       Stage('camp', [Goal('camp', Not(HeldPlace(40, 15, side: 'pompeians')))]),
     ],
     triggers: const [
