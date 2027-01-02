@@ -1,0 +1,79 @@
+@Tags(['screenshots'])
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/l10n/app_texts.dart';
+import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
+import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../store/fake_shop.dart';
+import 'shot_tools.dart';
+
+void main() {
+  setUpAll(loadFonts);
+
+  Future<void> show(WidgetTester tester, String name, GameSetup setup, {bool hasLast = false, String? tap, double scroll = 0, Size size = const Size(390, 844)}) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      useSize(tester, size);
+      const insets = EdgeInsets.only(top: 30, bottom: 20);
+      await tester.pumpWidget(shootable(ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.lightTheme.copyWith(textTheme: AppTheme.lightTheme.textTheme.apply(fontFamily: 'Roboto', fontFamilyFallback: const ['DejaVuSans'])),
+          localizationsDelegates: AppTexts.delegates,
+          supportedLocales: AppTexts.locales,
+          locale: const Locale('de'),
+          debugShowCheckedModeBanner: false,
+          builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(padding: insets, viewPadding: insets), child: child!),
+          home: GameSetupScreen(initial: setup, hasLast: hasLast),
+        ),
+      )));
+      await settle(tester, frames: 4, realMs: 20);
+      if (scroll > 0) {
+        await tester.drag(find.byType(SingleChildScrollView).first, Offset(0, -scroll));
+        await settle(tester, frames: 3, realMs: 10);
+      }
+      if (tap != null) {
+        await tester.tap(find.byKey(ValueKey(tap)));
+        await settle(tester, frames: 8, realMs: 20);
+      }
+      await shoot(tester, name, ratio: 2);
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  }
+
+  testWidgets('free lock', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await lockFullVersion();
+    const one = GameSetup();
+    lockProposal = 'now';
+    await show(tester, 'now', one);
+    await show(tester, 'now-tap', one, tap: 'preset-first');
+    await show(tester, 'now-adaptive', const GameSetup(levels: ['hard']), hasLast: true);
+    for (final p in ['a', 'b', 'c']) {
+      lockProposal = p;
+      await show(tester, p, one);
+    }
+    lockProposal = 'a';
+    await show(tester, 'a-tap', one, tap: 'preset-mixed');
+    await show(tester, 'a-changed', const GameSetup(levels: ['medium']), hasLast: true);
+    lockProposal = 'b';
+    await show(tester, 'b-changed', const GameSetup(levels: ['medium']), hasLast: true);
+    await show(tester, 'bottom', one, scroll: 2000);
+    for (final p in ['d1', 'd2']) {
+      lockProposal = p;
+      await show(tester, p, one);
+    }
+    await show(tester, 'd2-unten', one, scroll: 560);
+    lockProposal = 'b';
+    await show(tester, 'b-adaptive', const GameSetup(levels: ['hard']), hasLast: true);
+    unlockFullVersion();
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}
