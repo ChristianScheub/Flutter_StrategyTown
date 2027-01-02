@@ -11,6 +11,7 @@ import 'package:game_scenarios/src/campaign/frederick/f09.dart';
 import 'package:game_scenarios/src/campaign/frederick/f10.dart';
 import 'package:test/test.dart';
 
+import 'support/army_plays.dart';
 import 'support/blunt.dart';
 import 'support/bot.dart';
 import 'support/ride_past.dart';
@@ -154,6 +155,7 @@ void main() {
     ('every unit at its own nearest enemy, the commander with them', withCommander(bluntEach)),
     ('the whole army at the nearest enemy, the commander behind it', withCommanderBehind(blunt)),
     ('every unit at its own nearest enemy, the commander behind them', withCommanderBehind(bluntEach)),
+    ('the army as one body at the nearest enemy', (bot) => huntAll(bot, const Position(x: 24, y: 12))),
   ]) {
     test('Prague gives no star for few losses for sending $name', () {
       for (final wait in const [0, 3, 6]) {
