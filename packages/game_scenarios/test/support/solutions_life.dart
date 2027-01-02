@@ -102,14 +102,31 @@ final Map<String, Policy Function()> lifeSolutions = {
           }
         }
       },
-  'caesar_03': () => (bot) {
+  'caesar_03': () {
+        var storm = false;
+        return (bot) {
         bot.strike();
         final stage = bot.state.scenario!.objectives!.stage;
         final all = fighters(bot);
         ferry(bot, at(13, 21), at(13, 22), at(11, 14), (u) => u.position.y <= 13 && !bot.state.isEmbarked(u.id));
+        // The ships further out come in to the shore as well, so that nobody stays aboard.
+        for (final (i, u) in bot.mine(UnitType.galley).indexed) {
+          final cargo = [...bot.state.cargo[u.id] ?? const <String>[]];
+          if (cargo.isEmpty || u.position.y <= 14) continue;
+          bot.march(u.id, at(9 + i, 14));
+          final here = bot.unit(u.id)!.position;
+          for (final id in cargo) {
+            for (final (dx, dy) in const [(0, -1), (-1, -1), (1, -1)]) {
+              if (bot.run(Disembark(bot.me, id, Position(x: here.x + dx, y: here.y + dy)))) break;
+            }
+          }
+        }
         final ashore = [for (final id in all) if (!bot.state.isEmbarked(id) && bot.unit(id)!.position.y <= 13) id];
         if (stage == 'fort') {
-          go(bot, at(24, 3), ashore);
+          // Their guard meets whoever comes up: the army gathers below the way in and storms it together.
+          final there = ashore.where((id) => Bot.distance(bot.unit(id)!.position, at(27, 10)) <= 3).length;
+          storm = storm || there * 4 >= ashore.length * 3;
+          go(bot, storm ? at(24, 3) : at(27, 10), ashore);
         } else {
           final foe = nearestFoe(bot, at(12, 11));
           final strong = ashore.length >= 12;
@@ -119,6 +136,7 @@ final Map<String, Policy Function()> lifeSolutions = {
           }
         }
         bot.strike();
+        };
       },
   'caesar_06': () => (bot) {
         final stage = bot.state.scenario!.objectives!.stage;
@@ -144,22 +162,26 @@ final Map<String, Policy Function()> lifeSolutions = {
         bot.strike();
       },
   'caesar_08': () => (bot) {
+        // Their ships come out to whoever sails up, so the harbour first builds a fleet that outnumbers them.
+        for (final h in bot.built(BuildingType.harbour)) {
+          if (bot.mine(UnitType.galley).length < 6 && bot.state.turn < 12) bot.run(TrainUnit(bot.me, h.id, UnitType.galley));
+        }
         bot.strike();
         final boats = [for (final u in bot.mine(UnitType.galley)) u.id];
         final stage = bot.state.scenario!.objectives!.stage;
         if (stage == 'sea') go(bot, member(bot, 'fleet') ?? at(16, 4), boats);
         final men = fighters(bot);
-        if (stage == 'light') {
-          go(bot, at(22, 4), men.take(8).toList());
-          go(bot, at(22, 4), boats);
+        // Their guard comes out to the causeway: the ships shoot at it, the men follow once the waves are beaten off.
+        if (stage == 'light') go(bot, at(22, 4), boats);
+        final foe = nearestFoe(bot, at(10, 13), where: (u) => u.position.y > 8);
+        final near = foe != null && Bot.distance(foe, at(10, 13)) <= 7;
+        if (stage == 'light' && !near && bot.state.turn >= 24) {
+          go(bot, at(22, 4), men);
+        } else if (near) {
+          go(bot, foe, men);
         } else {
-          final foe = nearestFoe(bot, at(10, 13), where: (u) => u.position.y > 8);
-          if (foe != null && Bot.distance(foe, at(10, 13)) <= 7) {
-            go(bot, foe, men);
-          } else {
-            for (final id in men) {
-              bot.march(id, at(11, 12));
-            }
+          for (final id in men) {
+            bot.march(id, at(11, 12));
           }
         }
         bot.strike();

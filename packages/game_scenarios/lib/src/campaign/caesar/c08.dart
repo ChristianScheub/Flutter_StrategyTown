@@ -27,7 +27,7 @@ final caesarAlexandria = mission(
     // The lighthouse has its garrison, and the fleet keeps its water: free, it is not sunk and the model solution is lost.
     directed('fleet', 'Egyptian fleet', [
       unit(UnitType.galley, 14, 3, 'fleet'), unit(UnitType.galley, 15, 3, 'fleet'), unit(UnitType.galley, 16, 4, 'fleet'), unit(UnitType.galley, 17, 4, 'fleet'),
-      tower(22, 4), ...block(UnitType.soldierTroop, 23, 5, 2, width: 2),
+      tower(22, 4), ...block(UnitType.soldierTroop, 23, 5, 2, width: 2, tag: 'light'),
     ]),
     // Every wave attacks as soon as it is there.
     directed('ptolemy', 'Army of Ptolemy', [], quietRounds: 0, otherwise: const Assault()),
@@ -65,8 +65,10 @@ final caesarAlexandria = mission(
           (UnitType.rider, 30, 22), (UnitType.rider, 29, 22), (UnitType.rider, 28, 22), (UnitType.rider, 27, 22), (UnitType.rider, 26, 22), (UnitType.rider, 25, 22)], tag: 'relief'),
       ], warning: 2),
     ],
-    orders: const [
-      Order('fleet', Stand()),
+    orders: [
+      // The ships keep their station, the guard its lighthouse.
+      garrison('fleet', const Area(14, 3, 17, 4), groups: {'fleet'}, leash: 2),
+      garrison('fleet', const Area(22, 4, 24, 5), groups: {'light'}),
     ],
     defeat: const [Not(HeldPlace(10, 13)), commanderLost],
     roundLimit: 70,

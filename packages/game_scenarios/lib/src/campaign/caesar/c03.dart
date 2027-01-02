@@ -51,10 +51,10 @@ final caesarCliffs = mission(
       ]),
       Stage('fort', [Goal('fort', Not(HeldPlace(24, 3, side: 'britons')))]),
     ],
-    orders: const [
-      Order('britons', Stand(), groups: {'fort'}),
+    orders: [
+      garrison('britons', const Area(22, 2, 26, 5), groups: {'fort'}),
       // Free they leave the beach, and the model solution never takes the fort.
-      Order('britons', Hold(Area(9, 5, 12, 6)), groups: {'beach'}, id: 'beachWaits', until: GroupStruck({'beach'})),
+      const Order('britons', Hold(Area(9, 5, 12, 6)), groups: {'beach'}, id: 'beachWaits', until: GroupStruck({'beach'})),
     ],
     defeat: const [Not(HeldPlace(12, 25)), commanderLost, Not(Units(min: 3))],
     roundLimit: 70,
