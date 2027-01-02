@@ -111,6 +111,7 @@ void main() {
     expect(merged([10, 20], [10, 5]), ['10 there', '5 old', '20 there'], reason: 'made after 10; a save in both is the one that is there');
     expect(merged([10, 20, 30], [10, 20, 30, 5]), ['10 there', '20 there', '30 there', '5 old'], reason: 'made last, the clock was set back');
     expect(merged([20, 30], [10, 30, 40, 40]), ['10 old', '20 there', '30 there', '40 old']);
+    expect(merged([20, 30], [40, 20]), ['40 old', '20 there', '30 there'], reason: 'made before 20, the clock was set back');
     expect(merged([10, 20], [20, 10]), ['10 there', '20 there'], reason: 'the lists disagree: as it is there');
     expect(merged([30, 12, 13], [20]), ['20 old', '30 there', '12 there', '13 there'], reason: 'made in this order, the clock was set back');
     expect(merged([], [3, 1]), ['3 old', '1 old']);
