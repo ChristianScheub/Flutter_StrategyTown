@@ -39,6 +39,7 @@ import '../buildings/flak_tower.dart';
 import '../buildings/fortress.dart';
 import '../buildings/missile_silo.dart';
 import '../buildings/wall.dart';
+import '../combat/combat_role.dart';
 import '../combat/combat_system.dart';
 import '../combat/counter_table.dart';
 import '../game/diplomacy.dart';
@@ -51,6 +52,8 @@ import '../units/stealth.dart';
 import '../units/unit.dart';
 import '../units/unit_spec.dart';
 import '../same_sort.dart';
+import 'counter_types.dart';
+import 'units.dart';
 
 /// The articles of the rules tab, in the order of its list.
 enum RuleArticle {
@@ -59,6 +62,7 @@ enum RuleArticle {
   capital,
   borders,
   combat,
+  counterTypes,
   veterans,
   eras,
   diplomacy,
@@ -215,8 +219,14 @@ abstract final class RuleCodex {
           (UnitType.antiTankGun, UnitType.tank),
           (UnitType.destroyer, UnitType.submarine),
         ])
-          RuleMatchup(a, d, CounterTable.matchup(UnitSpecs.of(a), UnitSpecs.of(d))),
+          _matchup(a, d),
+        // Melee against shooters, one for each type that wins it.
+        for (final e in CounterCodex.meleeAgainstShooters)
+          _matchup(UnitProfile.exampleOf(e.role)!, UnitProfile.exampleOf(CounterCodex.shooters)!),
       ];
+
+  static RuleMatchup _matchup(UnitType a, UnitType d) =>
+      RuleMatchup(a, d, CounterTable.matchup(UnitSpecs.of(a), UnitSpecs.of(d)));
 
   static List<RuleRank> get ranks => [
         for (final r in UnitRank.values)
@@ -288,6 +298,18 @@ abstract final class RuleCodex {
         for (var i = 0; i < CapitalRules.priceByEra.length; i++) RuleCapitalPrice(i + 1, CapitalRules.priceByEra[i]),
       ];
 
+  /// A factor above and one below 1 from the table, to explain what they mean.
+  static Map<String, Object> get _factorExamples {
+    final more = CounterTable.factor(CombatRole.footman, CombatRole.ranged);
+    final less = CounterTable.factor(CombatRole.footman, CombatRole.machineGun);
+    return {
+      'more': more,
+      'morePercent': _percent(more - 1),
+      'less': less,
+      'lessPercent': _percent(1 - less),
+    };
+  }
+
   // ---- links ----------------------------------------------------------------
 
   static RuleLinks links(RuleArticle article) => switch (article) {
@@ -326,6 +348,7 @@ abstract final class RuleCodex {
             buildings: [BuildingType.wall, BuildingType.defensiveTower, BuildingType.flakTower],
             related: [RuleArticle.veterans, RuleArticle.cities, RuleArticle.seaair],
           ),
+        RuleArticle.counterTypes => const RuleLinks(related: [RuleArticle.combat]),
         RuleArticle.veterans => const RuleLinks(
             buildings: [BuildingType.barracks],
             related: [RuleArticle.combat, RuleArticle.eras],
@@ -433,6 +456,7 @@ abstract final class RuleCodex {
             'shotNext': _towerShotFrom + towerShotEvery,
             'captureShare': _percent(TowerBalance.captureHealthShare),
           },
+        RuleArticle.counterTypes => _factorExamples,
         RuleArticle.veterans => {
             'hit': VeteranRules.hitXp,
             'kill': VeteranRules.killXp,

@@ -16,12 +16,19 @@ class CodexRef {
   final CodexTab tab;
   final String id;
 
-  const CodexRef(this.tab, this.id);
+  /// A place inside the entry to open at (null: its top). Not part of which
+  /// entry it is.
+  final String? part;
+
+  const CodexRef(this.tab, this.id, {this.part});
   CodexRef.unit(UnitType type) : this(CodexTab.units, type.name);
   CodexRef.building(BuildingType type) : this(CodexTab.buildings, type.name);
   const CodexRef.tech(String id) : this(CodexTab.research, id);
   const CodexRef.scenario(String id) : this(CodexTab.scenarios, id);
-  const CodexRef.rule(String id) : this(CodexTab.rules, id);
+  const CodexRef.rule(String id, {String? part}) : this(CodexTab.rules, id, part: part);
+
+  /// The article of the counter types, with [role] unfolded.
+  CodexRef.counterTypes([CombatRole? role]) : this.rule(RuleArticle.counterTypes.name, part: role?.name);
 
   @override
   bool operator ==(Object other) => other is CodexRef && other.tab == tab && other.id == id;
@@ -85,6 +92,9 @@ class CodexContext {
   /// Room for the list beside the page.
   final bool wide;
 
+  /// The place inside the shown entry that a link asked for.
+  final String? part;
+
   /// Goes to another entry, of this tab or another.
   final void Function(CodexRef ref) open;
 
@@ -95,6 +105,7 @@ class CodexContext {
     required this.state,
     required this.strings,
     required this.wide,
+    this.part,
     required this.open,
     required this.find,
   });
