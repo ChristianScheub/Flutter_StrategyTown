@@ -17,11 +17,12 @@ final depths = mission(
       .rows,
   sides: [
     player([
-      library(2, 11), airbase(2, 8),
+      // The airfield is on the islet: from the port the helicopters reach no submarine. More drone boats answer that.
+      library(2, 11), airbase(15, 8),
       unit(UnitType.commander, 2, 13, 'commander'),
       for (final y in const [6, 9, 12, 15]) Piece.unit(UnitType.destroyer, 7, y),
       for (final y in const [7, 10, 13, 16]) Piece.unit(UnitType.unmannedSubmarine, 8, y),
-      Piece.unit(UnitType.attackHelicopter, 2, 8), Piece.unit(UnitType.attackHelicopter, 2, 7), Piece.unit(UnitType.attackHelicopter, 2, 9),
+      for (var i = 0; i < 3; i++) Piece.unit(UnitType.attackHelicopter, 15, 8),
       Piece.unit(UnitType.cruiser, 6, 11),
       for (final y in const [8, 10, 12, 14]) Piece.unit(UnitType.fishingBoat, 5, y, tag: 'supply'),
       // The enemy hits harder than it used to: more men for the player.
@@ -50,7 +51,7 @@ final depths = mission(
       // The missile submarine comes in over the edge of the sea, and the drone boats with it.
       Trigger('surface', const RoundReached(16), [
         const Spawn('boomer', [(UnitType.missileSubmarine, 30, 1)], tag: 'boomer'),
-        Spawn('boats', wave(UnitType.seaDrone, 32, 3, 12, wide: 1), tag: 'drones'),
+        Spawn('boats', wave(UnitType.seaDrone, 32, 3, 16, wide: 1), tag: 'drones'),
       ], warning: 2),
     ],
     // It makes for the port; fired on, it goes after whoever shoots.

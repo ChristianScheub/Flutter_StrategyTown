@@ -6,8 +6,8 @@ import 'solutions_ww1.dart';
 /// Aircraft of the player fly from their base against the nearest of [targets] within their radius, else whatever they
 /// reach (with [only], nothing else). One with nothing in reach moves up to a base of its own that is nearer to the
 /// targets, [base] when hurt.
-void sortie(Bot bot, Iterable<Position> targets, Position base, {bool only = false}) {
-  for (final plane in [for (final u in bot.mine()) if (u.isAir && u.isCombatUnit) u]) {
+void sortie(Bot bot, Iterable<Position> targets, Position base, {bool only = false, Set<UnitType> hold = const {}}) {
+  for (final plane in [for (final u in bot.mine()) if (u.isAir && u.isCombatUnit && !hold.contains(u.type)) u]) {
     int near(Position from) => targets.fold(1 << 20, (best, t) => Bot.distance(t, from) < best ? Bot.distance(t, from) : best);
     bot.fly(plane.id, first: targets.toList()..sort((a, b) => Bot.distance(a, plane.position).compareTo(Bot.distance(b, plane.position))), only: only);
     final u = bot.unit(plane.id);

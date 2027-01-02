@@ -52,7 +52,8 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         ferry(bot, troops, load: 8, land: 12);
         final landed = ashore(bot, troops, 12);
         final enemies = foes(bot, stageOf(bot) == 'radar' ? {'garrison'} : {'korr'});
-        sortie(bot, enemies, at(4, 12));
+        // Hurt aircraft stay at the front once the engineers have laid the field there.
+        sortie(bot, enemies, AirBases.hasBaseAt(bot.state, bot.me, at(16, 11)) ? at(16, 11) : at(4, 12));
         hunt(bot, escorts(bot), enemies);
         hunt(bot, landed, stageOf(bot) == 'radar' ? [...enemies, ...buildingsAt(bot, [(28, 11)])] : enemies);
         for (final id in landed) {
@@ -63,7 +64,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         final enemies = foes(bot, {'ridge', 'ford', 'third'});
         // The flak comes first: without it the drones strike at their ease.
         final flak = [for (final u in bot.state.units) if (u.ownerID != bot.me && u.type == UnitType.mobileFlak && u.position.x <= 26) u.position];
-        sortie(bot, flak.isNotEmpty ? flak : enemies, at(7, 14));
+        sortie(bot, flak.isNotEmpty ? flak : enemies, at(10, 12));
         final raid = [for (final id in group(bot, 'raid')) bot.unit(id)!.position];
         final home = [
           if (stageOf(bot) == 'breakout')
@@ -83,7 +84,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         final boomer = [for (final p in foes(bot, {'boomer'})) if (p.x <= 20) p];
         final enemies = [...foes(bot, {'pack', 'boats'}), if (stageOf(bot) == 'missile') ...boomer];
         final near = enemies.where((p) => p.x <= 26).toList();
-        sortie(bot, near.isNotEmpty ? near : enemies, at(2, 8));
+        sortie(bot, near.isNotEmpty ? near : enemies, at(15, 8));
         hunt(bot, escorts(bot), near.isNotEmpty ? near : [at(12, 8)]);
         hunt(bot, ground(bot), near);
       },
@@ -98,10 +99,13 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         final column = foes(bot, {'flank'});
         final near = column.where((p) => p.x <= 14).toList();
         // The aircraft take the launchers one after the other, and the column once it comes close.
-        sortie(bot, near.isNotEmpty ? near : (launchers.isNotEmpty ? launchers : column), at(6, 12));
-        // The troops wait together by the airfield, and march only when the column is beaten.
+        // (first the air defence, so that the bombers are not shot out of the sky)
+        final defence = [for (final id in group(bot, 'airdefence')) bot.unit(id)!.position];
+        sortie(bot, near.isNotEmpty ? near : (defence.isNotEmpty ? defence : (launchers.isNotEmpty ? launchers : column)), at(10, 12),
+            hold: {if (defence.isNotEmpty) UnitType.stealthBomber});
+        // The troops wait together in front of the airfield, and march only when the column is beaten.
         final done = bot.state.scenario!.objectives!.fired.contains('flank') && column.isEmpty;
-        hunt(bot, ground(bot), near.isNotEmpty ? near : (done ? launchers : [at(7, 11)]));
+        hunt(bot, ground(bot), near.isNotEmpty ? near : (done ? launchers : [at(11, 11)]));
       },
   'varga_06': () => (bot) {
         final stage = stageOf(bot);

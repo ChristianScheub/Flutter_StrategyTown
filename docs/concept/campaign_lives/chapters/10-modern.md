@@ -124,7 +124,7 @@ Sizes are fighting units (allies counted on their side).
 
 **The enemy:** The garrison counter-attacks troops near the station; shot at from further off, it falls back around it. A ship with no way to its nearest targets sails to water it can shoot one from.
 
-**Map:** An island with flak and the radar station, your coast in the west, the carrier in the strait.
+**Map:** An island with flak and the radar station, your coast in the west, the carrier in the strait. Once 3 of your land fighters stand on the island, your engineers lay an airfield (level 6) at its western end (16,11) (`Lay`), so the aircraft reach the station and later the fleet.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -164,7 +164,7 @@ Sizes are fighting units (allies counted on their side).
 
 **The turn:** When both columns are beaten, a third one breaks out with mobile flak and howitzers, and a raiding party comes down the western edge for the headquarters (`Spawn` with warning).
 
-**Map:** A city with airfield in the west, two mountain ridges, three valleys.
+**Map:** A city in the west with two airfields well forward of it, at (10,12) and (10,15), two mountain ridges, three valleys.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -207,14 +207,14 @@ Sizes are fighting units (allies counted on their side).
 
 **The turn:** In round 16 comes the notice, two rounds later the missile submarine leaves its lair and makes for the port while drone boats rush your ships (`Spawn` with warning). Both have to be beaten.
 
-**Map:** A rocky sea with islands, your port at the western end.
+**Map:** A rocky sea with islands, your port at the western end, your airfield forward on the northern islet (15,8).
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (13) | — | 1 commander, 4 destroyers, 4 unmanned submarines, 3 attack helicopters, 1 cruiser; library, airfield |
 | Submarine pack (14) | assault: 7 from round 1, 7 by `Spawn` (notice in round 6) | 10 submarines, 4 unmanned submarines |
 | Missile submarine (1) | placed far out at sea: `Hold`, then towards the port | 1 missile submarine |
-| Drone boats (12) | assault: `Spawn` (notice in round 16) | 12 sea drones |
+| Drone boats (16) | assault: `Spawn` (notice in round 16) | 16 sea drones |
 
 Civilians: 4 fishing boats (supply ships).
 
@@ -251,7 +251,7 @@ Civilians: 4 fishing boats (supply ships).
 
 **The turn:** The drone finds civilians; the launchers stand in the hills with air defence, and a flank column comes for your airfield (`Spawn` with warning). It has to be beaten as well. If every drone is lost before the look at the town, any other fighter may go and look.
 
-**Map:** A town with civilians, two ridges in the east, the launchers north and south of the town, your airfield in the west.
+**Map:** A town with civilians, two ridges in the east, the launchers north and south of the town, your airfield in the west but forward, at (10,12): the troops have to screen it from the flank column.
 
 | Side | Order in the script | Troops |
 |---|---|---|

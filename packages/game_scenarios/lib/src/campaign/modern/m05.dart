@@ -19,7 +19,8 @@ final wrongStrike = mission(
       .rows,
   sides: [
     player([
-      library(2, 12), Piece.building(BuildingType.airfield, 6, 12, level: 10),
+      // The airfield is forward, within reach of the launchers: the troops have to screen it.
+      library(2, 12), Piece.building(BuildingType.airfield, 10, 12, level: 10),
       unit(UnitType.commander, 3, 12, 'commander'),
       ...block(UnitType.reconDrone, 6, 8, 4, wide: 4, tag: 'eyes'),
       ...block(UnitType.combatDrone, 6, 15, 6, wide: 3, tag: 'eyes'),

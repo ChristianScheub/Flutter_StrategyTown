@@ -7,6 +7,7 @@ import 'kit.dart';
 
 const _station = (28, 11);
 const _nearStation = Area(22, 6, 32, 17);
+const _island = Area(13, 6, 32, 17);
 
 /// 2. The radar island: land by boat, take the station, then sink the fleet that turns for the island.
 final radarIsland = mission(
@@ -44,7 +45,11 @@ final radarIsland = mission(
       NamedPlace('radar_station', 28, 11, stages: {'radar'}),
     ],
     stages: [
-      Stage('radar', [Goal('radar', Not(HeldPlace(_station.$1, _station.$2, side: 'garrison')))]),
+      Stage('radar', [Goal('radar', Not(HeldPlace(_station.$1, _station.$2, side: 'garrison')))], triggers: [
+        // Once men stand on the island the engineers lay a field there, out of reach of the garrison: from the
+        // mainland the aircraft can hardly get anywhere.
+        Trigger('strip', Units(types: landFighters, min: 3, area: _island), const [Lay(16, 11, level: 6)]),
+      ]),
       Stage('fleet', const [Goal('fleet', GroupBeaten('fleet'))], triggers: [
         Trigger('turn', const InStage('fleet'), [
           Spawn('korr', [
