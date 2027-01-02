@@ -7,6 +7,7 @@ import 'support/bot.dart';
 import 'support/garrison_probe.dart';
 import 'support/sensible.dart';
 import 'support/solutions.dart';
+import 'support/step_back.dart';
 
 const _open = 'open: pull request 2 of "garrisons react"';
 const _undecided = 'open: found by this test, not decided yet';
@@ -111,6 +112,18 @@ void main() {
       final before = bot.unit(archer)!.currentHealth;
       bot.play((_) {}, rounds: 2);
       expect(bot.unit(archer)?.currentHealth ?? 0, lessThan(before));
+    });
+
+    test('archers who step back after each shot pay for it', () {
+      for (final level in const ['veryEasy', 'easy', 'medium', 'hardRules', 'mediumEnhanced']) {
+        GameRng.seed(5);
+        final bot = Bot('alexander_02');
+        bot.state = bot.state.copyWith(aiLevels: {for (final k in bot.state.aiLevels.keys) k: level});
+        final tags = bot.state.scenario!.objectives!.tags;
+        final got = stepBack(bot, tags['camp']!.toSet(), tags['horse']!.toSet(), const Position(x: 30, y: 11));
+        // A third of them, or too long for the star for speed (round 25): the camp is not reached before round 9.
+        expect(got.lost >= 2 || got.rounds >= 17, isTrue, reason: '$level: $got');
+      }
     });
 
     test('a rider that comes and goes does not draw the camp away', () {

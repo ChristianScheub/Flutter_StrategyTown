@@ -19,32 +19,16 @@ final Map<String, Policy Function()> alexanderSolutions = {
           army(bot, member(bot, 'band') ?? at(26, 6));
         }
       },
-  'alexander_02': () {
-        var formed = false;
-        return (bot) {
-          final stage = _stage(bot);
-          final radius = tactics.engageRadius;
-          tactics.engageRadius = 4;
-          if (stage != 'camp') {
-            // Deep over the middle ford, then after their horse.
-            tactics.army(bot, stage == 'cross' ? at(20, 10) : (tactics.nearest(tactics.group(bot, 'horse'), at(19, 6)) ?? at(19, 6)));
-          } else {
-            // The army draws up before the middle of their line and then falls on it in one body.
-            const muster = Position(x: 25, y: 11), end = Position(x: 30, y: 11);
-            bot.strike(tactics.fighters(bot));
-            final men = tactics.fighters(bot);
-            final there = men.where((id) => Bot.distance(bot.unit(id)!.position, muster) <= 4).length;
-            formed = formed || there >= 10 || there >= men.length - 1;
-            final target = formed ? (tactics.nearest(tactics.group(bot, 'camp'), end) ?? at(30, 11)) : muster;
-            for (final id in men) {
-              final u = bot.unit(id);
-              if (u == null || (formed && u.type == UnitType.archer && Bot.distance(u.position, target) <= 3)) continue;
-              bot.march(id, target);
-            }
-            bot.strike(tactics.fighters(bot));
-          }
-          tactics.engageRadius = radius;
-        };
+  'alexander_02': () => (bot) {
+        final stage = _stage(bot);
+        // Deep over the middle ford, after their horse, then all on the camp.
+        tactics.army(
+            bot,
+            stage == 'cross'
+                ? at(17, 10)
+                : stage == 'horse'
+                    ? (tactics.nearest(tactics.group(bot, 'horse'), at(19, 6)) ?? at(19, 6))
+                    : at(30, 11));
       },
   'alexander_03': () => (bot) {
         // The army waits before the narrows for the first rounds, so that their line has to come through to it.
