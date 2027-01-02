@@ -926,7 +926,7 @@ packages/game_ai/
       perception/     ai_view  unit_places
         grid/         cell_index  (the grids out of ai_view and the military)
         land/         land_field  land_parts  land_set  land_reach
-      analysis/       tactics  counter_picker  ring_planner  farm_work  (event_outlook)
+      analysis/       tactics  counter_picker  ring_planner  work_sites  (event_outlook)
       memory/         ai_memory  air_intel  fort_memory  (hunt, planner, stealth sightings)
       planning/       ai_threat  idle_army  doctrine -> doctrine_chooser  ai_plan  (purchase_guard)
       session/        combat_session  player_agent  ai_timing  (turn_context, ai_directive)

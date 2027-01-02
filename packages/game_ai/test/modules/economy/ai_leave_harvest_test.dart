@@ -82,7 +82,7 @@ void main() {
       map: s.map.withTiles([s.map.getTile(at).copyWith(resourceType: ResourceType.food, resourceAmount: 500)]),
     );
     final income = s.collectResourcesForPlayer(me, ResourcesCollection.empty()).getAmount(ResourceType.food);
-    expect(income, greaterThanOrEqualTo(EconomyModule.handShare * 45), reason: 'the field is not worth a harvest');
+    expect(income, greaterThanOrEqualTo(WorkSites.handShare * 45), reason: 'the field is not worth a harvest');
     final session = PlayerSession(s, me);
     final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.hardRules.profile);
     expect(plan.farmsTarget * 2, greaterThan(4), reason: 'another farm is allowed');

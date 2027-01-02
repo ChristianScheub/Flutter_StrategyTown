@@ -104,7 +104,7 @@ settler autopilot is `SettlerPilot`.
 |---|---|
 | `dials/` | `AiProfile`, `AiLevels`, `AiDials`, `DoctrineDials`, `ArsenalDials`, `FortDials`, `DealPolicy`, `StrategyKnobs` |
 | `perception/` (`grid/`, `land/`) | `AiView`, `UnitPlaces`, `CellIndex`, `LandField` |
-| `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `FarmWork`, `EventOutlook`, `ResearchWishes` |
+| `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `WorkSites`, `EventOutlook`, `ResearchWishes` |
 | `memory/` | `AiMemory` (one per player) with its parts `PlannerMemory`, `HuntMemory`, `FortMemory`, `AirIntel` |
 | `planning/` | `AiPlan`, `ThreatModel`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |

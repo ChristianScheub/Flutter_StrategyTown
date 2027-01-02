@@ -19,6 +19,8 @@ export 'src/models/engine_log.dart';
 export 'src/models/game/type_counts.dart';
 export 'src/models/list_changes.dart';
 export 'src/models/same_entry.dart';
+export 'src/models/units/civilian/lumberjack.dart';
+export 'src/models/units/civilian/miner.dart';
 export 'src/rules/army_strengths.dart';
 export 'src/rules/event_report.dart';
 export 'src/rules/map_scan.dart';
