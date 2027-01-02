@@ -20,7 +20,7 @@ final alexanderGranicus = mission(
     player([
       library(2, 10),
       unit(UnitType.commander, 8, 11), ...block(UnitType.pikeman, 11, 5, 10), ...block(UnitType.rider, 10, 7, 8),
-      ...block(UnitType.archer, 9, 9, 4),
+      ...block(UnitType.archer, 9, 9, 4), ...block(UnitType.archer, 7, 5, 2),
     ], techs: macedonTechs, stock: stock(wood: 200, stone: 100, iron: 100, food: 3800)),
     // The horse waits behind the river until it is hit; the camp's guard stays at the camp.
     directed('persians', 'Persian satraps', [
@@ -45,10 +45,10 @@ final alexanderGranicus = mission(
       Stage('camp', [Goal('camp', Not(HeldPlace(30, 11, side: 'persians')))]),
     ],
     triggers: const [Trigger('across', Units(area: Area(16, 1, 32, 20)), [])],
-    orders: const [
-      Order('persians', Assault(), groups: {'horse'}, when: Fired('across')),
-      Order('persians', Hold(Area(18, 4, 19, 18)), groups: {'horse'}, id: 'horseStands', until: GroupStruck({'horse'})),
-      Order('persians', Stand(), groups: {'camp'}),
+    orders: [
+      const Order('persians', Assault(), groups: {'horse'}, when: Fired('across')),
+      const Order('persians', Hold(Area(18, 4, 19, 18)), groups: {'horse'}, id: 'horseStands', until: GroupStruck({'horse'})),
+      garrison('persians', Area(28, 6, 31, 16), groups: {'camp'}),
     ],
     defeat: const [commanderLost, Not(Units(min: 8))],
     roundLimit: 60,

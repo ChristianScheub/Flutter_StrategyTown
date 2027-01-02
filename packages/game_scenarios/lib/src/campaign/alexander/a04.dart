@@ -22,14 +22,14 @@ final alexanderTyre = mission(
       ...block(UnitType.galley, 15, 6, 4),
     ], techs: {...macedonTechs, 'sawmilling', 'seafaring', 'siege_engineering', 'siege_crews'},
         stock: stock(wood: 800, stone: 400, iron: 300, food: 2000)),
-    // An island that holds out: nobody marches down the mole. Its galleys keep their water too: free, or holding it only
-    // until hit, they leave the player no way to sink them and the model solution is lost after 80 rounds.
+    // An island that holds out: its galleys row out to whoever comes into their waters, and its men meet whoever comes
+    // to the island. Nobody runs down the mole.
     directed('tyre', 'Tyre', [
       city(28, 12, level: 2), wall(26, 10), wall(26, 11), wall(26, 13), wall(26, 14),
       ...block(UnitType.soldierTroop, 27, 9, 3), ...block(UnitType.soldierTroop, 27, 13, 3),
       ...block(UnitType.archer, 29, 10, 2), ...block(UnitType.archer, 29, 13, 2),
       ...block(UnitType.galley, 22, 6, 4, tag: 'navy'),
-    ], otherwise: const Stand()),
+    ]),
   ],
   wars: warWith(['tyre']),
   objectives: Objectives(
@@ -39,6 +39,11 @@ final alexanderTyre = mission(
     stages: const [
       Stage('sea', [Goal('sea', GroupBeaten('navy'))]),
       Stage('city', [Goal('city', Not(HeldPlace(28, 12, side: 'tyre')))]),
+    ],
+    orders: [
+      // The station of the galleys, then the town: the wall with its gap and what lies behind it.
+      garrison('tyre', const Area(22, 6, 23, 9), groups: {'navy'}, leash: 2),
+      garrison('tyre', const Area(27, 9, 30, 15)),
     ],
     defeat: const [Not(HeldPlace(7, 12)), commanderLost],
     roundLimit: 80,
