@@ -5,7 +5,7 @@ void main() {
   test('the upgrade table has these links', () {
     final links = <UnitType, UnitType>{
       UnitType.legionary: UnitType.musketeer,
-      UnitType.musketeer: UnitType.motorizedInfantry,
+      UnitType.musketeer: UnitType.machineGunTeam,
       UnitType.motorizedInfantry: UnitType.mechanizedInfantry,
       UnitType.catapult: UnitType.cannon,
       UnitType.cannon: UnitType.howitzer,
@@ -24,7 +24,7 @@ void main() {
       UnitType.archer: UnitType.musketeer,
       UnitType.mercenary: UnitType.musketeer,
       UnitType.pikeman: UnitType.musketeer,
-      UnitType.machineGunTeam: UnitType.motorizedInfantry,
+      UnitType.machineGunTeam: UnitType.mechanizedInfantry,
       UnitType.knight: UnitType.tank,
       UnitType.warElephant: UnitType.tank,
       UnitType.dragoon: UnitType.armouredCar,
@@ -92,7 +92,6 @@ void main() {
   test('a type that is trained beside its successor retires with a later one', () {
     expect({for (final t in UnitType.values) if (UnitSpecs.of(t).retiresWith != null) t: UnitSpecs.of(t).retiresWith}, {
       UnitType.pikeman: UnitType.machineGunTeam,
-      UnitType.machineGunTeam: UnitType.mechanizedInfantry,
       UnitType.antiTankGun: UnitType.mainBattleTank,
     });
   });

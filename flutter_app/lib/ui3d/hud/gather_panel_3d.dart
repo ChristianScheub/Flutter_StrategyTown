@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_texts.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
+import 'second_tap_guard.dart';
 import 'scroll_hint.dart';
 
 /// "Add all (+7)": everyone who stands together joins the selection.
@@ -15,7 +16,7 @@ class AddAllButton extends StatelessWidget {
   const AddAllButton({super.key, required this.count, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
+  Widget build(BuildContext context) => TapTarget(name: 'addAll', child: OutlinedButton.icon(
         key: const ValueKey('addAll'),
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
@@ -27,7 +28,7 @@ class AddAllButton extends StatelessWidget {
         ),
         icon: const Icon(Icons.group_add_rounded, size: 18),
         label: Text(context.t('gather:addAll', args: {'count': count}), style: const TextStyle(fontWeight: FontWeight.w700)),
-      );
+      ));
 }
 
 /// One unit is selected and others stand with it: says how to take them along.

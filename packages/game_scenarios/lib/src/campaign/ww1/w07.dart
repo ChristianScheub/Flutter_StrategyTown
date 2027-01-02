@@ -39,7 +39,10 @@ final amiens = mission(
     directed('villages', 'Village garrisons', [
       for (final (x, y) in _villages) house(x, y),
       ...block(UnitType.soldierTroop, 23, 6, 5, wide: 1, tag: 'garrisons'), ...block(UnitType.soldierTroop, 23, 18, 5, wide: 1, tag: 'garrisons'),
-      for (final (x, y) in _villages) ...[Piece.unit(UnitType.machineGunTeam, x + 2, y - 1, tag: 'garrisons'), Piece.unit(UnitType.machineGunTeam, x + 2, y + 1, tag: 'garrisons')],
+      for (final (x, y) in _villages) ...[
+        Piece.unit(UnitType.machineGunTeam, x + 2, y - 1, tag: 'garrisons'), Piece.unit(UnitType.machineGunTeam, x + 2, y + 1, tag: 'garrisons'),
+        Piece.unit(UnitType.cannon, x + 2, y, tag: 'garrisons'),
+      ],
     ], techs: ww1Techs, near: 2, otherwise: const Stand()),
     // Every wave attacks as soon as it is there.
     directed('eighteenth', 'Eighteenth Army', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),

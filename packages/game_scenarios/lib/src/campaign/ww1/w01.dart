@@ -51,7 +51,7 @@ final lorraine = mission(
       ...wallLine(29, 5, 18, gaps: {11, 12}),
       for (final y in const [8, 10, 13, 15]) Piece.unit(UnitType.machineGunTeam, 31, y, tag: 'mg'),
       ...block(UnitType.soldierTroop, 32, 7, 5, wide: 2, tag: 'ridge'),
-      ...block(UnitType.soldierTroop, 32, 14, 5, wide: 2, tag: 'sortie'),
+      ...block(UnitType.soldierTroop, 32, 14, 4, wide: 2, tag: 'sortie'),
       Piece.unit(UnitType.cannon, 34, 10, tag: 'ridge'), Piece.unit(UnitType.cannon, 34, 13, tag: 'ridge'),
     ], techs: ww1Techs, otherwise: const Stand()),
     // The corps attacks as soon as it is there.
@@ -67,7 +67,7 @@ final lorraine = mission(
       Stage('guns', const [Goal('guns', GroupBeaten('mg'))], triggers: [
         // The corps comes through the wood, over the northern edge.
         Trigger('flank', const GroupBroken({'mg'}, fewerThan: 3), warning: 2, [
-          Spawn('flank', [...wave(UnitType.soldierTroop, 17, 1, 10, wide: 5), ...wave(UnitType.dragoon, 25, 1, 3, wide: 2)], tag: 'corps'),
+          Spawn('flank', [...wave(UnitType.soldierTroop, 17, 1, 10, wide: 5), ...wave(UnitType.dragoon, 25, 1, 2, wide: 2)], tag: 'corps'),
         ]),
       ]),
       const Stage('out', [Goal('out', GroupIn({'army'}, _home, min: 12))]),

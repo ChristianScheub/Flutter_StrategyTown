@@ -27,7 +27,7 @@ final forest = mission(
       unit(UnitType.commander, 4, 14, 'army'),
       ...army(UnitType.tank, 10, 5, 6, wide: 2),
       ...army(UnitType.soldierTroop, 6, 5, 24, wide: 3),
-      ...army(UnitType.machineGunTeam, 9, 11, 4, wide: 1),
+      ...army(UnitType.machineGunTeam, 9, 11, 3, wide: 1),
       ...army(UnitType.cannon, 4, 16, 5, wide: 1),
       ...army(UnitType.dragoon, 7, 17, 3, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
@@ -38,7 +38,7 @@ final forest = mission(
     // The spearhead has an order in every stage: it presses south, and turns back when it is trapped.
     directed('spear', 'Spearhead', [
       ...block(UnitType.soldierTroop, 20, 6, 28, wide: 4, tag: 'spear'),
-      ...block(UnitType.machineGunTeam, 24, 8, 4, wide: 1, tag: 'spear'),
+      ...block(UnitType.machineGunTeam, 24, 8, 3, wide: 1, tag: 'spear'),
       ...block(UnitType.cannon, 25, 16, 3, wide: 1, tag: 'spear'),
     ], techs: ww1Techs, otherwise: const Stand()),
     // The guard stays at the airfield but for its sortie.

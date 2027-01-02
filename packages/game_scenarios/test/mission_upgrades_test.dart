@@ -52,7 +52,7 @@ void main() {
           units: [unit],
           buildings: [base],
           playerManager: PlayerManager(players: {'p': Player.human(id: 'p', name: 'P', resources: ResourcesCollection.initial())}),
-          research: const {'p': PlayerResearch(completed: {'gunpowder', 'motorisation'})},
+          research: const {'p': PlayerResearch(completed: {'gunpowder', 'machine_guns'})},
         );
     final free = ready(GameState.empty());
     expect(UnitUpgradeRules.check(free, 'p', unit.id), isNull);
