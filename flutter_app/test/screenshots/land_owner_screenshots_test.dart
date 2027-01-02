@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/l10n/player_names.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
-import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameControllerProvider, gameMapControllerProvider;
+import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +23,7 @@ import 'shot_tools.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 
-enum Case { plain, city, thirdTroops }
+enum Case { plain, city, thirdTroops, longName }
 
 const shots = [
   // name, size, text size, language, case, relation, diplomacy opened
@@ -41,6 +41,9 @@ const shots = [
   ('war', Size(390, 844), 1.0, 'de', Case.plain, DiplomaticStatus.war, false),
   ('third-troops', Size(390, 844), 1.0, 'de', Case.thirdTroops, null, false),
   ('third-troops', Size(844, 390), 1.0, 'de', Case.thirdTroops, null, false),
+  ('plain', Size(800, 330), 1.0, 'en', Case.plain, null, false),
+  ('long-name', Size(844, 390), 1.0, 'de', Case.longName, null, false),
+  ('long-name', Size(800, 330), 1.0, 'de', Case.longName, null, false),
 ];
 
 void main() {
@@ -63,7 +66,11 @@ void main() {
       addTearDown(container.dispose);
       var state = ScenarioStart.build(europeMedieval.resolve(const GameSetup()), worldSeed: 1).state;
       final me = state.currentPlayerId;
-      final other = state.playerManager.playerIds.firstWhere((id) => playerNameIn(state, id).startsWith('Pol'));
+      // The Holy Roman Empire has the longest name of this map.
+      // (the name is in the language of the test before: either will do)
+      final starts = what == Case.longName ? ['Holy', 'Heilig'] : ['Pol'];
+      final other =
+          state.playerManager.playerIds.firstWhere((id) => starts.any((start) => playerNameIn(state, id).startsWith(start)));
       final land = Territory.of(state);
       final capital = state.buildings.whereType<CityCenter>().firstWhere((c) => c.ownerID == other).position;
       bool empty(Position p) =>

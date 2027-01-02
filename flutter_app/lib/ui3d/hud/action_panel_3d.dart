@@ -1519,86 +1519,122 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         Text(land, key: const ValueKey('landLine'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
       ],
     ];
+    final title = type != null && amount > 0
+        ? '${_tileName(context, tile.type)} · ${type.wordIn(context)}'
+        : tile.type == TileType.forest
+            ? context.t('actionPanel:forestWithoutWood')
+            : _tileName(context, tile.type);
+    final titleStyle = TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5);
+    final left = type != null && amount > 0 ? context.t('actionPanel:amountLeft', args: {'amount': amount}) : null;
+    const leftStyle = TextStyle(color: HudStyle.muted, fontSize: 12.5);
+    final heading = <Widget>[
+      // Beside the owner line the name of the tile is never cut.
+      Text(title, maxLines: owner == null ? 1 : null, overflow: owner == null ? TextOverflow.ellipsis : null, style: titleStyle),
+      if (left != null) ...[
+        const SizedBox(height: 5),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: 110,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: share,
+                minHeight: 7,
+                backgroundColor: const Color(0x22FFFFFF),
+                color: HudStyle.gold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(left, style: leftStyle),
+        ]),
+      ],
+    ];
+    final picture = Container(
+      width: portrait,
+      height: portrait,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0x22FFFFFF),
+        border: Border.all(color: HudStyle.rim, width: 2),
+      ),
+      child: type != null && amount > 0
+          ? ResourceIcon(type, size: portrait * 0.6)
+          : Icon(_terrainIcon(tile.type), color: const Color(0xFFB9C7A8), size: portrait * 0.52),
+    );
+    final close = IconButton(
+      tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
+      icon: const Icon(Icons.close, color: HudStyle.text),
+      style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+      onPressed: widget.onClose,
+    );
+    // The picture, the name of the tile and the close button; [line] stands between the last two when there is room.
+    Widget head({Widget? line}) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          picture,
+          const SizedBox(width: 12),
+          if (line == null)
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [...heading, if (owner == null) ...notes]),
+            )
+          else ...[
+            Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: heading),
+            const SizedBox(width: 12),
+            Expanded(child: line),
+            const SizedBox(width: 8),
+          ],
+          close,
+        ]);
+    Widget body() {
+      if (owner == null) return head();
+      final state = widget.known ?? widget.gameState;
+      final line =
+          OwnerLine(state: state, owner: owner, aiLevel: widget.aiLevelOf?.call(owner), onOpen: _openDiplomacy(owner), big: big);
+      return LayoutBuilder(builder: (context, box) {
+        // On a low screen the line stands beside the name, where it fits there: the card must leave the map its room.
+        double width(String text, TextStyle style) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final w = painter.width;
+          painter.dispose();
+          return w;
+        }
+
+        final headingWidth = math.max(width(title, titleStyle), left == null ? 0.0 : 118 + width(left, leftStyle));
+        // Picture, the gaps and the close button take the rest.
+        final room = box.maxWidth - portrait - 12 - headingWidth - 12 - 8 - kMinInteractiveDimension;
+        final beside = MediaQuery.sizeOf(context).height < _lowScreen &&
+            room >= OwnerLine.oneRowWidth(context, state, owner, big: big);
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (beside)
+            head(line: line)
+          else ...[
+            head(),
+            const SizedBox(height: 8),
+            Padding(padding: const EdgeInsets.only(right: 6), child: line),
+          ],
+          const SizedBox(height: 2),
+          ...notes,
+        ]);
+      });
+    }
+
     return Container(
       key: const ValueKey('tileCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
       padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
-      child: _withOwner(owner, big: big, notes: notes, head: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Container(
-          width: portrait,
-          height: portrait,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: const Color(0x22FFFFFF),
-            border: Border.all(color: HudStyle.rim, width: 2),
-          ),
-          child: type != null && amount > 0
-              ? ResourceIcon(type, size: portrait * 0.6)
-              : Icon(_terrainIcon(tile.type), color: const Color(0xFFB9C7A8), size: portrait * 0.52),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              type != null && amount > 0
-                  ? '${_tileName(context, tile.type)} · ${type.wordIn(context)}'
-                  : tile.type == TileType.forest
-                      ? context.t('actionPanel:forestWithoutWood')
-                      : _tileName(context, tile.type),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5),
-            ),
-            if (type != null && amount > 0) ...[
-              const SizedBox(height: 5),
-              Row(children: [
-                SizedBox(
-                  width: 110,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: share,
-                      minHeight: 7,
-                      backgroundColor: const Color(0x22FFFFFF),
-                      color: HudStyle.gold,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(context.t('actionPanel:amountLeft', args: {'amount': amount}),
-                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-              ]),
-            ],
-            if (owner == null) ...notes,
-          ]),
-        ),
-        IconButton(
-          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
-          icon: const Icon(Icons.close, color: HudStyle.text),
-          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-          onPressed: widget.onClose,
-        ),
-      ])),
+      child: body(),
     );
   }
 
-  /// [head] of the tile card; on another player's land [owner]'s line and the [notes] follow below it.
-  Widget _withOwner(String? owner, {required Widget head, required List<Widget> notes, required bool big}) {
-    if (owner == null) return head;
-    final state = widget.known ?? widget.gameState;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      head,
-      const SizedBox(height: 8),
-      Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: OwnerLine(
-            state: state, owner: owner, aiLevel: widget.aiLevelOf?.call(owner), onOpen: _openDiplomacy(owner), big: big),
-      ),
-      const SizedBox(height: 2),
-      ...notes,
-    ]);
-  }
+  /// Screens lower than this get the owner line beside the name of the tile.
+  static const double _lowScreen = 500;
 
   /// [a]'s building on the selected unit's tile, or null.
   PlacementGhost? _ghostFor(PanelAction a) {

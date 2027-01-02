@@ -65,6 +65,7 @@ void main() {
     Locale locale = const Locale('en'),
     bool Function(int x, int y)? seen,
     List<String>? closed,
+    AiDifficulty? ai,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -99,6 +100,7 @@ void main() {
                 onClose: () => closed?.add('close'),
                 onDiplomacy: (id) => Diplomacy3D.show(context, country: id),
                 landSeen: seen,
+                aiLevelOf: (id) => ai,
               ),
             ),
           ),
@@ -148,6 +150,74 @@ void main() {
     expect(find.text('Polen-Litauen'), findsOneWidget);
     expect(find.textContaining('Foreign land, closed to your troops'), findsOneWidget);
     expect(find.textContaining('Free land'), findsNothing);
+  });
+
+  testWidgets('one row of name and state: still high enough for a finger, and room beside the close button', (tester) async {
+    // (a short name: the test font is wide)
+    final s = world();
+    final players = {
+      for (final e in s.playerManager.players.entries)
+        e.key: e.key == poland ? Player.ai(id: poland, name: 'Po', resources: ResourcesCollection.initial()) : e.value
+    };
+    await show(tester, s.copyWith(playerManager: PlayerManager(players: players)), farm, size: const Size(844, 390));
+    expect(tester.getSize(line(poland)).height, 48);
+    final close = tester.getRect(find.ancestor(of: find.byIcon(Icons.close), matching: find.byType(IconButton)));
+    expect(close.left - tester.getRect(line(poland)).right, greaterThanOrEqualTo(8));
+  });
+
+  for (final size in [const Size(844, 390), const Size(800, 330)]) {
+    for (final language in ['en', 'de']) {
+      testWidgets('on a low screen the line stands beside the name of the tile: $language $size', (tester) async {
+        await show(tester, world(), plain, size: size, locale: Locale(language), ai: AiDifficulty.easy);
+        final name = find.text(language == 'en' ? 'Grassland' : 'Grasland');
+        expect(tester.getRect(line(poland)).left, greaterThan(tester.getRect(name).right));
+        expect(tester.getRect(line(poland)).top, lessThan(tester.getRect(name).bottom));
+        expect(tester.getSize(line(poland)).height, greaterThanOrEqualTo(48));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('a name too long for the row beside the tile goes below it, whole', (tester) async {
+    final s = world();
+    final long = 'The Most Serene and Everlasting Commonwealth of Poland and Lithuania';
+    final players = {
+      for (final e in s.playerManager.players.entries)
+        e.key: e.key == poland ? Player.ai(id: poland, name: long, resources: ResourcesCollection.initial()) : e.value
+    };
+    await show(tester, s.copyWith(playerManager: PlayerManager(players: players)), plain, size: const Size(844, 390), scale: 1.5);
+    expect(tester.getRect(line(poland)).top, greaterThanOrEqualTo(tester.getRect(find.text('Grassland')).bottom));
+    expect(tester.widget<Text>(find.text(long)).maxLines, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (status, word) in [
+    (DiplomaticStatus.war, 'At war'),
+    (DiplomaticStatus.pact, 'Pact'),
+    (DiplomaticStatus.alliance, 'Allied'),
+  ]) {
+    testWidgets('the line says how the country stands to me: $word', (tester) async {
+      final s = world();
+      await show(tester, s.copyWith(diplomacy: s.diplomacy.withRelation(me, poland, Relation(status, since: 9))), plain);
+      expect(find.descendant(of: line(poland), matching: find.textContaining(word)), findsOneWidget);
+    });
+  }
+
+  testWidgets('a waiting offer does not keep the window from opening on the country', (tester) async {
+    final s = world();
+    final offer = Proposal(third, me, ProposalKind.pact, 9, null);
+    await show(tester, s.copyWith(diplomacy: s.diplomacy.copyWith(proposals: [offer])), plain);
+    await tester.tap(line(poland));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('country-card-$poland')), findsOneWidget);
+  });
+
+  testWidgets('the land owner with troops of its own comes before a guest that the game lists first', (tester) async {
+    final s = world();
+    final at = pos(home.x, home.y + 1);
+    final guest = UnitFactory.createUnit(UnitType.knight, at, ownerID: third);
+    await show(tester, s.copyWith(units: [guest, ...s.units]), at);
+    expect(tester.getTopLeft(line(poland)).dy, lessThan(tester.getTopLeft(line(third)).dy));
   });
 
   testWidgets('troops of one country on the land of another: both lines, the land on top', (tester) async {

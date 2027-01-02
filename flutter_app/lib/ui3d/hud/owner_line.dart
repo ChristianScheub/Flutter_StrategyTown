@@ -30,6 +30,27 @@ class OwnerLine extends StatelessWidget {
   static bool listed(GameState game, String id) =>
       id != game.currentPlayerId && game.playerManager.playerIds.contains(id) && !game.isEliminated(id);
 
+  /// How wide the line is with the name and the relation in one row (the level of a computer player may go below).
+  static double oneRowWidth(BuildContext context, GameState state, String owner, {bool big = false}) {
+    double text(String value, double size, FontWeight weight) {
+      final painter = TextPainter(
+        text: TextSpan(text: value, style: DefaultTextStyle.of(context).style.merge(TextStyle(fontSize: size, fontWeight: weight))),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final (relation, _, _, _) = ForeignCard3D.relation(state, owner, context: context);
+    // Frame, padding and flag; name; the chip with its icon; the arrow.
+    return 55 + text(playerNameIn(state, owner), big ? 16 : 15, FontWeight.w800) + 6 + 32 + text(relation, 12, FontWeight.w700) + 26;
+  }
+
+  /// At least this high, for a finger.
+  static const double minHeight = 48;
+
   @override
   Widget build(BuildContext context) {
     final color = ForeignCard3D.colorOf(state, owner);
@@ -61,7 +82,7 @@ class OwnerLine extends StatelessWidget {
       child: InkWell(
         onTap: onOpen,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: HudStyle.touch),
+          constraints: const BoxConstraints(minHeight: minHeight),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
             child: Row(children: [

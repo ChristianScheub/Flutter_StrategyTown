@@ -215,7 +215,10 @@ class ForeignCard3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final groups = objectsAt(state, tile);
+    var groups = objectsAt(state, tile);
+    // Whoever's land it is comes first, so that troops of another are not taken for its owner.
+    final landGroup = groups[landOwner];
+    if (landGroup != null) groups = {landOwner!: landGroup, ...groups};
     final grouped = {for (final e in groups.entries) e.key: _grouped(e.value)};
     // With fog of war a building out of sight is shown as it was last seen.
     final sight = state.fogOfWar ? Vision.of(state, state.currentPlayerId, reveal: true) : null;
@@ -260,14 +263,16 @@ class ForeignCard3D extends StatelessWidget {
         builder: (context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
               child: OwnerLine(state: state, owner: id, aiLevel: aiLevelOf?.call(id), onOpen: openDiplomacy?.call(id), big: big)),
-          if (close)
+          // (room between the two targets)
+          if (close) ...[
+            const SizedBox(width: 8),
             IconButton(
               tooltip: context.t('common:close'),
               onPressed: onClose,
               icon: const Icon(Icons.close, color: HudStyle.text),
               style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-            )
-          else
+            ),
+          ] else
             const SizedBox(width: 6),
         ]),
       );
