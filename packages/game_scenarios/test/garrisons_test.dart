@@ -121,8 +121,8 @@ void main() {
         bot.state = bot.state.copyWith(aiLevels: {for (final k in bot.state.aiLevels.keys) k: level});
         final tags = bot.state.scenario!.objectives!.tags;
         final got = stepBack(bot, tags['camp']!.toSet(), tags['horse']!.toSet(), const Position(x: 30, y: 11));
-        // A third of them, or too long for the star for speed (round 25): the camp is not reached before round 9.
-        expect(got.lost >= 2 || got.rounds >= 17, isTrue, reason: '$level: $got');
+        // A third of them, or more rounds than without the camp's archers (19): too long for the star for speed.
+        expect(got.lost >= 2 || got.rounds >= 21, isTrue, reason: '$level: $got');
       }
     });
 
