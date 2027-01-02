@@ -9,8 +9,6 @@ import 'support/sensible.dart';
 import 'support/solutions.dart';
 import 'support/step_back.dart';
 
-const _open = 'open: a later pull request of "garrisons react"';
-const _undecided = 'open: found by this test, not decided yet';
 
 /// Missions whose guards can still be shot, or watch what they guard being shot. The list only shrinks: a mission
 /// that no longer fails has to leave it.
@@ -20,14 +18,11 @@ const _known = {
   'foundations_08': 'stays: one islander who guards nothing',
   'ike_02': 'one man of the airfield guard who has stepped out can be shot from farther than the others reach',
   'varga_08': 'the tower can be shot once from farther than the guards reach in one turn',
-  'alexander_06': _open,
-  'caesar_05': _open,
-  'hannibal_01': _open,
-  'hannibal_06': _open,
-  'alexander_05': _undecided,
-  'caesar_01': _undecided,
-  'caesar_02': _undecided,
-  'foundations_06': _undecided,
+  'hannibal_06': 'stays: the foot guards the ford',
+  'hannibal_01': 'stays: archers who step back take the village guard with or without coming out',
+  'caesar_01': 'stays: the pirates hold their island haven',
+  'caesar_02': 'stays: the cart camp is guarded; men who come out cost the test play two stars',
+  'foundations_06': 'stays: the robbers hold their tower; men who come out cost the test play a star',
 };
 
 /// A garrison comes out to whoever comes near or shoots at it, strikes and goes back.

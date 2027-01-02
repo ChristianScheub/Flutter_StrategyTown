@@ -72,6 +72,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
   in front of a stone fort.
 - **Troops**: you 6 pikemen, 4 soldier troops, 4 riders, 1 commander (15); allied (your father's) 6 pikemen. Greeks 14
   soldier troops, 4 archers, 6 Sacred Band (24).
+- Built with 2 more riders: the Sacred Band comes out of its fort to whoever comes near.
 - **Limit**: 50. **Food**: 2400. **Stars**: see Texts.
 - **Briefing** en: "Your father leads the right wing; the left is yours. There stands the Sacred Band, who have never run. Beat them. If you fall, it is over." / de: „Dein Vater führt den rechten Flügel; der linke ist deiner. Dort steht die Heilige Schar, die nie geflohen ist. Schlag sie. Fällst du, ist alles aus.“
 - **Hint** en: "Riders beat archers; pikes beat riders." / de: „Reiter schlagen Bogenschützen, Piken schlagen Reiter.“
@@ -142,6 +143,7 @@ See the three acts in section 5.
 - **Twist**: chariots (riders) charge at round 3; a gap opens in the Persian centre at round 8.
 - **Map**: a wide flat plain, two low ridges as landmarks, the royal tent (fortress) behind the Persian centre.
 - **Troops**: you 18 pikemen, 10 soldier troops, 8 riders (Companions), 6 archers, 1 commander (43); Parmenion's wing, led by your general (a side of its own in the game): 8 soldier troops, 6 riders. Persians 36 soldier troops, 28 riders, 16 archers, guard 8 mercenaries (88).
+- Built with 2 more archers beside the guard at the tent: on foot alone it was worn down by archers who step back.
 - **Limit**: 80. **Food**: 10500. **Stars**: see Texts.
 - **Briefing** en: "Darius has a wider army than yours. Parmenion holds your other side. Wait for the gap, then ride straight at the Great King's tent. If Parmenion's wing falls too soon, all is lost." / de: „Darius hat ein breiteres Heer als du. Parmenion hält deine andere Seite. Warte auf die Lücke und reite dann geradewegs auf das Zelt des Großkönigs zu. Fällt Parmenions Flügel zu früh, ist alles verloren.“
 - **Hint** en: "Parmenion holds one side. Do not ride before the gap is there." / de: „Parmenion hält eine Seite. Reite erst los, wenn die Lücke da ist.“
