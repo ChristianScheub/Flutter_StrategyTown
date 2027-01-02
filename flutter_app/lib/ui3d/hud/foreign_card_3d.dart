@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
-import '../../l10n/engine_labels.dart';
 import '../../l10n/engine_texts.dart';
 import '../../widgets/building_level_text.dart';
 import '../render/defense_view.dart';
@@ -15,7 +14,7 @@ import 'hud_style.dart';
 import 'stealth_lines.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
-import '../../l10n/player_names.dart';
+import 'owner_line.dart';
 
 /// A text of this card. With a [context] it is shown in the language of the app; without one (the static
 /// helpers the tests call) it is the English of the file.
@@ -37,6 +36,13 @@ class ForeignCard3D extends StatelessWidget {
 
   final bool big;
 
+  /// Whose land the tile is (null: nobody's, mine, or not explored). Troops may stand on a third country's land:
+  /// it gets its own line on top.
+  final String? landOwner;
+
+  /// What a tap on the owner line of [id] does (null: nothing to open).
+  final VoidCallback? Function(String id)? openDiplomacy;
+
   const ForeignCard3D({
     super.key,
     required this.state,
@@ -44,6 +50,8 @@ class ForeignCard3D extends StatelessWidget {
     required this.onClose,
     this.aiLevelOf,
     this.big = false,
+    this.landOwner,
+    this.openDiplomacy,
   });
 
   /// Rows shown per owner before "+ n more".
@@ -55,9 +63,6 @@ class ForeignCard3D extends StatelessWidget {
 
   /// The card is not wider than this (on a wide screen it is centred).
   static const double maxWidth = 480;
-
-  /// [owner]'s colour lightened for text on the dark panel.
-  static Color textColor(Color owner) => Color.lerp(owner, Colors.white, 0.3)!;
 
   /// The buildings and units of others on [tile], grouped by owner (the
   /// owner of the building first), buildings before units.
@@ -217,6 +222,7 @@ class ForeignCard3D extends StatelessWidget {
     int? lastSeen(Object o) => o is Building && sight != null && !sight.sees(o.position)
         ? Perception.lastSeen(state, state.currentPlayerId, o.id) ?? state.turn
         : null;
+    final land = groups.containsKey(landOwner) ? null : landOwner;
     final card = Container(
       key: const ValueKey('foreignCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -225,9 +231,10 @@ class ForeignCard3D extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (land != null) ...[_owner(land, close: true), const SizedBox(height: 8)],
           for (final (i, e) in groups.entries.indexed) ...[
             if (i > 0) const Divider(height: 16, thickness: 1, color: HudStyle.rim),
-            _owner(context, e.key, close: i == 0),
+            _owner(e.key, close: i == 0 && land == null),
             const SizedBox(height: 6),
             for (final o in grouped[e.key]!.take(maxRows))
               _row(context, o.$1, colorOf(state, e.key), group: o.$2, lastSeen: lastSeen(o.$1)),
@@ -248,67 +255,22 @@ class ForeignCard3D extends StatelessWidget {
     );
   }
 
-  Widget _owner(BuildContext context, String id, {required bool close}) {
-    final color = colorOf(state, id);
-    final name = playerNameIn(state, id);
-    final (rel, relColor, relIcon, relTip) = relation(state, id, context: context);
-    final ai = aiLevelOf?.call(id);
-    Widget chip(String text, Color c, {Key? key, String? tip, IconData? icon}) {
-      final box = Container(
-        key: key,
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(
-          color: c.withValues(alpha: 0.22),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: c.withValues(alpha: 0.7)),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 12, color: c), const SizedBox(width: 4)],
-          Text(text, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
+  /// The owner line of [id]; the first on the card has the close button at its top right.
+  Widget _owner(String id, {required bool close}) => Builder(
+        builder: (context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: OwnerLine(state: state, owner: id, aiLevel: aiLevelOf?.call(id), onOpen: openDiplomacy?.call(id), big: big)),
+          if (close)
+            IconButton(
+              tooltip: context.t('common:close'),
+              onPressed: onClose,
+              icon: const Icon(Icons.close, color: HudStyle.text),
+              style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+            )
+          else
+            const SizedBox(width: 6),
         ]),
       );
-      return tip == null ? box : Tooltip(message: tip, child: box);
-    }
-
-    return Row(children: [
-      // The owner's colour as on the map: a pennant on a dark disc.
-      Container(
-        key: ValueKey('owner-$id'),
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFF1A2230),
-          border: Border.all(color: color, width: 2.2),
-        ),
-        child: Icon(Icons.flag_rounded, size: 18, color: color),
-      ),
-      const SizedBox(width: 9),
-      Expanded(
-        child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 3, children: [
-          Text(name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: textColor(color),
-                fontWeight: FontWeight.w800,
-                fontSize: big ? 16 : 15,
-                shadows: const [Shadow(color: Color(0x99000000), blurRadius: 2)],
-              )),
-          chip(rel, relColor, key: ValueKey('relation-$id'), tip: relTip, icon: relIcon),
-          if (ai != null)
-            chip(context.t('foreign:aiLevel', args: {'level': ai.nameIn(context)}), HudStyle.gold, key: ValueKey('ai-$id'), tip: aiDifficultyDescription(ai)),
-        ]),
-      ),
-      if (close)
-        IconButton(
-          tooltip: context.t('common:close'),
-          onPressed: onClose,
-          icon: const Icon(Icons.close, color: HudStyle.text),
-          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-        ),
-    ]);
-  }
 
   /// One row per building and per kind of unit: a troop of many units of
   /// one kind is one row with their number, not a row for each.
