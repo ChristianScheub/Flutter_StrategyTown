@@ -148,6 +148,8 @@ final Map<String, Policy Function()> solutions = {
           // The nearest raider, from either side; without one the guard stands in the east.
           final raiders = [for (final o in bot.state.units) if (o.ownerID != bot.me) o.position]
             ..sort((a, b) => Bot.distance(a, u.position).compareTo(Bot.distance(b, u.position)));
+          // An archer waits once a raider is near: the soldiers go first.
+          if (u.type == UnitType.archer && raiders.isNotEmpty && Bot.distance(raiders.first, u.position) <= 4) continue;
           bot.march(u.id, raiders.firstOrNull ?? at(24, 9));
         }
         bot.strike();

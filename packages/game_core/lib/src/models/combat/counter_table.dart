@@ -35,7 +35,9 @@ class CounterTable {
     (CombatRole.footman, CombatRole.antiArmour, 1.3),
     (CombatRole.footman, CombatRole.armour, 0.8),
     (CombatRole.footman, CombatRole.machineGun, 0.7),
-    // pikeman: holds off cavalry
+    (CombatRole.footman, CombatRole.ranged, 1.6),
+    // pikeman: holds off cavalry, and cuts down shooters it has reached
+    (CombatRole.pikeman, CombatRole.ranged, 2.0),
     (CombatRole.pikeman, CombatRole.cavalry, 1.6),
     (CombatRole.pikeman, CombatRole.armour, 0.7),
     (CombatRole.pikeman, CombatRole.machineGun, 0.8),

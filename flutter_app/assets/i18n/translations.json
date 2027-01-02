@@ -3511,6 +3511,7 @@
       "roleSpaceCentre": "Reveals the map to its owner every 20 rounds",
       "roleDataCentre": "Hacks research",
       "moreHere": "+ {{count}} more here",
+      "openDiplomacy": "Open diplomacy with {{name}}",
       "aiLevel": "AI: {{level}}",
       "level": "Lv {{level}}",
       "remembered": "Remembered",
@@ -4822,10 +4823,10 @@
       "countrysideBonus": "Countryside of {{city}}: farms, camps and mines +{{bonus}} %",
       "countrysideGrows": "Countryside of {{city}}: farms, camps and mines get a bonus as it grows",
       "landYours": "Your land",
-      "landClosed": "Land of {{name}}, closed to your troops (war or a right of passage opens it); nobody builds or founds here",
-      "landWar": "Land of {{name}}, at war: open to your troops; nobody builds or founds here",
-      "landAllied": "Land of {{name}}, allied: open to your troops; nobody builds or founds here",
-      "landPassage": "Land of {{name}}, right of passage: open to your troops; nobody builds or founds here",
+      "landClosed": "Foreign land, closed to your troops (war or a right of passage opens it); nobody builds or founds here",
+      "landWar": "Foreign land, at war: open to your troops; nobody builds or founds here",
+      "landAllied": "Foreign land, allied: open to your troops; nobody builds or founds here",
+      "landPassage": "Foreign land, right of passage: open to your troops; nobody builds or founds here",
       "noActionsLeft": "No actions left",
       "needsOpenWater": "Needs open water",
       "limitReached": "Limit reached",
@@ -7701,7 +7702,7 @@
         },
         "hint": {
           "lineup": "Draw up at tree and rocks. Rush them, and their wings join in.",
-          "charge": "Let their charge run into your archers. The mountain path leads to the river."
+          "charge": "Shoot their charge before it reaches you. The mountain path leads to the river."
         },
         "lose": {
           "1": "Your commander falls",
@@ -13029,6 +13030,7 @@
       "roleSpaceCentre": "Deckt dem Besitzer alle 20 Runden die Karte auf",
       "roleDataCentre": "Hackt Forschung",
       "moreHere": "+ {{count}} weitere hier",
+      "openDiplomacy": "Diplomatie mit {{name}} öffnen",
       "aiLevel": "KI: {{level}}",
       "level": "St. {{level}}",
       "remembered": "Aus Erinnerung",
@@ -14340,10 +14342,10 @@
       "countrysideBonus": "Umland von {{city}}: Farmen, Lager und Minen +{{bonus}} %",
       "countrysideGrows": "Umland von {{city}}: Farmen, Lager und Minen erhalten beim Wachsen einen Bonus",
       "landYours": "Dein Land",
-      "landClosed": "Fremdes Land ({{name}}), für deine Truppen gesperrt (Krieg oder Durchmarschrecht öffnet es); niemand baut oder gründet hier",
-      "landWar": "Fremdes Land ({{name}}), im Krieg: offen für deine Truppen; niemand baut oder gründet hier",
-      "landAllied": "Fremdes Land ({{name}}), verbündet: offen für deine Truppen; niemand baut oder gründet hier",
-      "landPassage": "Fremdes Land ({{name}}), Durchmarschrecht: offen für deine Truppen; niemand baut oder gründet hier",
+      "landClosed": "Fremdes Land, für deine Truppen gesperrt (Krieg oder Durchmarschrecht öffnet es); niemand baut oder gründet hier",
+      "landWar": "Fremdes Land, im Krieg: offen für deine Truppen; niemand baut oder gründet hier",
+      "landAllied": "Fremdes Land, verbündet: offen für deine Truppen; niemand baut oder gründet hier",
+      "landPassage": "Fremdes Land, Durchmarschrecht: offen für deine Truppen; niemand baut oder gründet hier",
       "noActionsLeft": "Keine Aktionen mehr",
       "needsOpenWater": "Braucht offenes Wasser",
       "limitReached": "Limit erreicht",
@@ -17219,7 +17221,7 @@
         },
         "hint": {
           "lineup": "Stell dich an Baum und Felsen auf. Stürmst du los, greifen ihre Flügel an.",
-          "charge": "Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss."
+          "charge": "Beschieß ihren Sturm, bevor er dich erreicht. Der Bergpfad führt zum Fluss."
         },
         "lose": {
           "1": "Dein Feldherr fällt",

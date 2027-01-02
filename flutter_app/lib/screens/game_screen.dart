@@ -1047,8 +1047,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   // The diplomacy screen
-  void _showDiplomacy() {
-    Diplomacy3D.show(context);
+  void _showDiplomacy([String? country]) {
+    Diplomacy3D.show(context, country: country);
   }
 
   // The research tree screen
@@ -2093,6 +2093,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onPickWater: (type) => _startWaterPick(selection.selectedUnit, type),
               onDemolish: () => _demolish(gameState, selection),
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
+              onDiplomacy: _showDiplomacy,
+              landSeen: _explored.mask,
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
               onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),

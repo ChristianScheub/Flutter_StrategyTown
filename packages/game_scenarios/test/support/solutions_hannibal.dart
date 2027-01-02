@@ -19,7 +19,11 @@ final Map<String, Policy Function()> hannibalSolutions = {
         if (near.isNotEmpty || bot.state.buildings.any((b) => b.position == at(12, 5) && b.ownerID != bot.me)) {
           go(bot, at(12, 5));
         } else if (group(bot, 'far').isNotEmpty) {
+          // The far warriors cut riders down: the foot takes their village, the riders stay back.
+          final riders = [for (final u in bot.mine(UnitType.rider)) u.id];
+          detached.addAll(riders);
           huntArmy(bot, group(bot, 'far'), at(27, 14));
+          detached.removeAll(riders);
         } else {
           go(bot, at(27, 14));
         }
@@ -107,8 +111,15 @@ final Map<String, Policy Function()> hannibalSolutions = {
             stand(bot, at(10, 9));
           }
         } else {
+          // Wounded riders fall back and leave the ford to the others.
+          final hurt = [for (final u in bot.mine(UnitType.rider)) if (u.currentHealth < u.maxHealth ~/ 2) u.id];
+          detached.addAll(hurt);
+          for (final id in hurt) {
+            bot.march(id, at(16, 10));
+          }
           huntArmy(bot, group(bot, 'foot'), at(26, 9));
           if (group(bot, 'foot').length < 3) walk(bot, at(26, 10));
+          detached.removeAll(hurt);
         }
       },
   'hannibal_07': () => (bot) {
@@ -187,6 +198,9 @@ final Map<String, Policy Function()> hannibalSolutions = {
           final foe = nearest(horse.where((p) => (p.y < 14) == north), u.position);
           if (foe != null) {
             if (Bot.distance(foe, u.position) <= 9) bot.march(id, foe);
+          } else if (u.currentHealth < u.maxHealth ~/ 2) {
+            // A wounded rider gets out to the flank: dead ones cannot hold the ring.
+            bot.march(id, at(40, north ? 3 : 24));
           } else if (stage == 'destroy') {
             bot.march(id, group(bot, 'rome.consul').firstOrNull ?? nearestFoe(bot, u.position) ?? at(36, 13));
           } else {
