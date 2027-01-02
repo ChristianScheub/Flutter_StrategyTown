@@ -873,16 +873,19 @@ class _RivalRow extends StatelessWidget {
   final bool locked;
   const _RivalRow({required this.index, required this.setup, required this.onTap, this.locked = false});
 
+  // By the width of the row and not of the window: the middle of three columns is narrow in a wide window.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) => _row(context, c.maxWidth));
+
+  Widget _row(BuildContext context, double width) {
     final level = AiDifficulty.byName(setup.levels[index]);
     final info = LevelInfo.of(setup.levels[index]);
     final allows = level?.allowsPlaystyle ?? false;
     final style = PlayStyle.of(setup.styleOf(index));
     final lockedText = context.t(info.different ? 'rivalSheet:adapts' : 'rivalSheet:standard');
-    final narrow = MediaQuery.of(context).size.width < 520;
+    final narrow = width < 470;
     final ink = locked ? HudStyle.muted : null;
-    final stacked = narrow && MediaQuery.textScalerOf(context).scale(100) > 110;
+    final stacked = width < 290 || narrow && MediaQuery.textScalerOf(context).scale(100) > 110;
     final levelBox = Container(
       constraints: const BoxConstraints(minHeight: 40),
       padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 8, vertical: 2),

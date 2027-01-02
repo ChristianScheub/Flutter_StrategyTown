@@ -71,6 +71,9 @@ void main() {
       await show(tester, 'free-de-360x640-$scale', const Size(360, 640), scale, 'de');
     }
     await show(tester, 'free-adaptive-360x640-1.0', const Size(360, 640), 1, 'de', setup: const GameSetup(levels: ['hard']));
+    for (final language in ['de', 'en']) {
+      await show(tester, 'free-$language-1024x768-1.0', const Size(1024, 768), 1, language);
+    }
     unlockFullVersion();
     // The rival rows of the full version, with the longest names of a playstyle.
     const rivals = GameSetup(levels: ['hard', 'medium', 'hardRules', 'mediumEnhanced'], styles: [null, 'rusher', 'turtle', 'skyAndSea']);

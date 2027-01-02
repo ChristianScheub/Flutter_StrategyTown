@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/about/about_window.dart';
 import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
+import 'package:flutter_city_frontend/screens/start/game_options_panel.dart';
 import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
@@ -143,6 +144,11 @@ void main() {
       expect(find.byKey(ValueKey(gone)), findsNothing, reason: gone);
     }
     expect(find.text('Full version: up to 8 rivals, each with its own difficulty and playstyle'), findsOneWidget);
+    // The start distance is only shown: greyed, and no value looks chosen.
+    final distance = tester.widget<OptionSeg<StartDistance>>(
+        find.descendant(of: find.byKey(const ValueKey('locked-distance')), matching: find.byType(OptionSeg<StartDistance>)));
+    expect(distance.value, isNull);
+    expect(distance.muted, isTrue);
     final semantics = tester.ensureSemantics();
     for (final lock in locked) {
       await tester.ensureVisible(find.byKey(ValueKey(lock)));
