@@ -1,4 +1,5 @@
 import '../air/air_report.dart';
+import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_events.dart';
 import '../../models/game/game_state.dart';
@@ -122,6 +123,11 @@ Position _freePlace(GameState state, Unit unit, Set<Position> taken) {
     return unit.isNaval ? tile.type == TileType.water : tile.isWalkable;
   }
 
+  return _nearest(from, fits) ?? from;
+}
+
+/// [from], or the nearest tile that [fits], in rings around it; null when none within six steps does.
+Position? _nearest(Position from, bool Function(Position) fits) {
   for (var r = 0; r <= 6; r++) {
     for (var dy = -r; dy <= r; dy++) {
       final dx = r - dy.abs();
@@ -131,7 +137,39 @@ Position _freePlace(GameState state, Unit unit, Set<Position> taken) {
       }
     }
   }
-  return from;
+  return null;
+}
+
+/// The engineers of the side [side] (the mission side when null) lay a finished airfield of [level] at [x],[y], or on
+/// the nearest tile that is open ground without a building and without a unit of anybody else.
+final class Lay implements Effect {
+  const Lay(this.x, this.y, {this.level = 1, this.side});
+  final int x, y, level;
+  final String? side;
+
+  Position get at => Position(x: x, y: y);
+
+  @override
+  GameState apply(ObjectiveView view) {
+    final state = view.state;
+    final owner = playerOfSide(view, side);
+    bool fits(Position p) =>
+        state.map.isValidPosition(p) &&
+        state.map.getTile(p).isWalkable &&
+        !state.map.getTile(p).hasBuilding &&
+        state.getBuildingAt(p) == null &&
+        state.units.every((u) => u.position != p || u.ownerID == owner);
+    final place = _nearest(at, fits);
+    if (place == null) return state;
+    var field = state.createBuilding(BuildingType.airfield, place, ownerID: owner);
+    while (field.level < level) {
+      field = field.upgrade();
+    }
+    field = ResearchRules.shapeNewBuilding(state, owner, field);
+    return state.copyWith(
+        map: state.map.withTile(state.map.getTile(place).copyWith(hasBuilding: true)),
+        buildings: [...state.buildings, field]);
+  }
 }
 
 /// War or peace between the mission side and [side].
