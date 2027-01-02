@@ -11,6 +11,27 @@ String _stage(Bot bot) => bot.state.scenario!.objectives!.stage;
 /// The army hunts the foe nearest to [from], or marches on [otherwise].
 void _hunt(Bot bot, Position from, Position otherwise) => army(bot, nearestFoe(bot, from) ?? otherwise);
 
+/// The army turns on what is near it, else marches on [place]: shooters stop at their range, the others close in.
+void _volley(Bot bot, Position place, {int radius = 7}) {
+  final men = tactics.fighters(bot);
+  bot.strike(men);
+  if (men.isEmpty) return;
+  final centre = tactics.centreOf([for (final id in men) bot.unit(id)!.position], place);
+  final foe = nearestFoe(bot, centre);
+  final target = foe != null && Bot.distance(foe, centre) <= radius ? foe : place;
+  for (final id in men) {
+    final u = bot.unit(id);
+    if (u == null) continue;
+    final range = u.combatCapability!.attackRange;
+    if (range == 1 || Bot.distance(u.position, target) > range) bot.march(id, target);
+  }
+  bot.strike(tactics.fighters(bot));
+}
+
+/// Issus on Hard and above: no waiting and no chasing, the shooters do the work.
+void issusOnHard(Bot bot) =>
+    _volley(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9), radius: 3);
+
 final Map<String, Policy Function()> alexanderSolutions = {
   'alexander_01': () => (bot) {
         if (_stage(bot) == 'wing') {
@@ -31,12 +52,16 @@ final Map<String, Policy Function()> alexanderSolutions = {
                     : at(30, 11));
       },
   'alexander_03': () => (bot) {
-        // The army waits before the narrows for the first rounds, so that their line has to come through to it.
-        if (_stage(bot) == 'narrows' && bot.state.turn < 5) {
-          stand(bot, at(16, 9));
-        } else {
-          army(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9));
+        // The army waits in a tight block before the narrows, so that their line has to come through to it, and
+        // turns only on what is close; then all on the tent, whose guard comes out to meet it.
+        if (_stage(bot) == 'narrows' && bot.state.turn < 3) {
+          stand(bot, at(15, 9));
+          return;
         }
+        final before = tactics.engageRadius;
+        tactics.engageRadius = 3;
+        tactics.army(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9));
+        tactics.engageRadius = before;
       },
   'alexander_04': () {
         var built = 0;
@@ -87,21 +112,28 @@ final Map<String, Policy Function()> alexanderSolutions = {
   'alexander_07': () => (bot) {
         bot.strike();
         final guns = [for (final u in bot.mine(UnitType.catapult)) u.id];
-        if (_stage(bot) == 'guns') {
-          for (final (i, id) in guns.indexed) {
-            bot.march(id, at(14, 7 + i * 2));
+        final stage = _stage(bot);
+        // Their archers come down to the water and shoot back.
+        final atWater = bot.state.units.any((u) => u.ownerID != bot.me && u.position.x == 17);
+        if (stage == 'guns' || (stage == 'bank' && atWater)) {
+          // Guns and archers on one tile of the bank: only one tile over the river is in reach of it, so they fight
+          // their archers together. A hurt one steps back. The others meet the riders who go for the guns.
+          final shooters = [for (final u in bot.mine(UnitType.archer)) u.id, ...guns];
+          for (final id in shooters) {
+            final u = bot.unit(id);
+            if (u == null) continue;
+            bot.march(id, at(u.currentHealth * 2 < u.maxHealth ? 11 : 14, 11));
+            bot.strike([id]);
           }
-          // The others meet the riders who go for the guns.
-          final gun = guns.isEmpty ? null : bot.unit(guns.last)?.position;
-          final raider = gun == null ? null : nearestFoe(bot, gun, where: (u) => u.position.x < 15);
+          final raider = nearestFoe(bot, at(12, 10), where: (u) => u.position.x < 15);
           for (final id in fighters(bot)) {
-            if (!guns.contains(id)) bot.march(id, raider ?? at(12, 10));
+            if (!shooters.contains(id)) bot.march(id, raider ?? at(12, 10));
           }
         } else {
           final foe = nearestFoe(bot, at(14, 14));
           for (final id in fighters(bot)) {
             final near = foe != null && Bot.distance(foe, at(14, 14)) <= 9;
-            bot.march(id, guns.contains(id) ? at(14, 10) : (near ? foe : at(13, 17)));
+            bot.march(id, guns.contains(id) ? at(11, 10) : (near ? foe : at(13, 17)));
           }
         }
         bot.strike();
@@ -122,11 +154,12 @@ final Map<String, Policy Function()> alexanderSolutions = {
         bot.strike();
       },
   'alexander_09': () => (bot) {
+        // The north fort first, shooters at their range: its garrison comes out to meet the army.
         if (_stage(bot) == 'forts') {
           final first = bot.state.buildings.any((b) => b.position == at(20, 5) && b.ownerID != bot.me);
-          army(bot, first ? at(20, 5) : at(20, 16));
+          _volley(bot, first ? at(20, 5) : at(20, 16));
         } else {
-          army(bot, at(36, 10));
+          _volley(bot, at(36, 10));
         }
       },
   'alexander_10': () => (bot) {

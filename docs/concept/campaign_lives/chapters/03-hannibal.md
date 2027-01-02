@@ -120,6 +120,8 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Map**: a broad river with one upstream ford and one crossing point (the raft crossing is a narrow ford).
 - **Troops**: you 8 soldier troops, 4 riders, 3 archers, 4 elephants, 1 commander (20). Volcae 20 soldier troops, 4
   archers (24).
+- **Bank guard**: the spearmen at the ford stand and strike who reaches them; their 4 archers, two at each end, go
+  along the water's edge to shoot back and never cross.
 - **Limit**: 60. **Food**: 4600. **Stars**: "Lose no elephant"; "Win by round 25".
 - **Briefing** en: "The Gauls wait across the Rhône, and elephants do not like rafts. Send Hanno upstream first, then strike, then bring the elephants over." / de: „Die Gallier warten jenseits der Rhône, und Elefanten mögen keine Flöße. Schick zuerst Hanno flussaufwärts, greif dann an und hol zuletzt die Elefanten.“
 - **Texts**: Ziele de: (1) „Bring die Elefanten hinüber“ (2) „Schlage die Volcae am anderen Ufer“. Sterne de: „Verliere keinen Elefanten“; „Siege bis Runde 25“. Hinweis en: "Send men up to the upper ford first." / de: „Schick zuerst Männer zur oberen Furt.“

@@ -24,7 +24,7 @@ final hannibalRhone = mission(
     ], techs: punicTechs, stock: stock(food: 4600)),
     directed('volcae', 'Volcae', [
       house(28, 13),
-      ...block(UnitType.soldierTroop, 21, 11, 14, width: 2, tag: 'bank'), ...block(UnitType.archer, 23, 12, 4, tag: 'bank'),
+      ...block(UnitType.soldierTroop, 21, 11, 14, width: 2, tag: 'bank'), ...block(UnitType.archer, 23, 11, 2, tag: 'shore'), ...block(UnitType.archer, 23, 16, 2, tag: 'shore'),
       ...block(UnitType.soldierTroop, 25, 10, 6, tag: 'rear'),
     ]),
   ],
@@ -40,18 +40,20 @@ final hannibalRhone = mission(
           Units(types: {UnitType.warElephant}, area: Area(20, 1, 34, 22)),
           Not(Units(types: {UnitType.warElephant}, area: Area(1, 1, 19, 22))),
         ])),
-        Goal('volcae', AnyOf([GroupBroken({'bank', 'rear'}, fewerThan: 8), Fired('gone')])),
+        Goal('volcae', AnyOf([GroupBroken({'bank', 'shore', 'rear'}, fewerThan: 8), Fired('gone')])),
       ]),
     ],
     triggers: const [
       // Hanno is over: the rear turns on them.
       Trigger('flank', Units(min: 2, area: Area(20, 1, 34, 8)), []),
-      Trigger('gone', GroupBroken({'bank', 'rear'}, fewerThan: 8), [Rout({'bank', 'rear'})]),
+      Trigger('gone', GroupBroken({'bank', 'shore', 'rear'}, fewerThan: 8), [Rout({'bank', 'shore', 'rear'})]),
     ],
-    orders: const [
-      Order('volcae', Assault(), groups: {'rear'}, when: Fired('flank')),
-      // The bank guards the ford: free, holding until hit or sallying, it comes to the water and the model solution loses.
-      Order('volcae', Stand(), groups: {'bank'}),
+    orders: [
+      const Order('volcae', Assault(), groups: {'rear'}, when: Fired('flank')),
+      // The spearmen hold the bank where they stand: when they all move, they pile up at the ford and the model
+      // solution loses. Their archers, at both ends of the line, answer for them along the water's edge, no further.
+      const Order('volcae', Stand(), groups: {'bank'}),
+      garrison('volcae', const Area(21, 10, 23, 18), groups: {'shore'}, leash: 0),
     ],
     defeat: const [commanderLost, Not(Units(types: {UnitType.warElephant}))],
     roundLimit: 60,

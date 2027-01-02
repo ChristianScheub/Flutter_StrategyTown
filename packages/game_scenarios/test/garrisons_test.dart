@@ -20,27 +20,19 @@ const _known = {
   'foundations_08': 'stays: one islander who guards nothing',
   'ike_02': 'one man of the airfield guard who has stepped out can be shot from farther than the others reach',
   'varga_08': 'the tower can be shot once from farther than the guards reach in one turn',
-  'alexander_03': _open,
   'alexander_06': _open,
-  'alexander_09': _open,
-  'caesar_03': _open,
   'caesar_05': _open,
   'foch_04': _open,
   'foch_05': _open,
   'ike_04': _open,
   'ike_10': _open,
   'hannibal_01': _open,
-  'hannibal_04': _open,
   'hannibal_06': _open,
-  'napoleon_07': _open,
   'alexander_05': _undecided,
-  'alexander_07': _undecided,
   'caesar_01': _undecided,
   'caesar_02': _undecided,
-  'caesar_08': _undecided,
   'foch_03': _undecided,
   'foundations_06': _undecided,
-  'genghis_06': _undecided,
   'ike_07': _undecided,
   'varga_10': _undecided,
 };
@@ -81,6 +73,25 @@ void main() {
         expect(bot.play(sensible, rounds: 90)?.won, isTrue, reason: level);
       }
     });
+  }
+
+  // One shooter alone: no other shooter draws the guards out for them (the probe above counts that as an answer).
+  const lone = {
+    'caesar_08': [((23, 8), (23, 5)), ((24, 7), (24, 5))],
+    'hannibal_04': [((21, 20), (21, 17)), ((23, 19), (22, 17)), ((22, 8), (22, 11)), ((23, 9), (22, 11))],
+  };
+  for (final MapEntry(key: id, value: shots) in lone.entries) {
+    for (final (from, at) in shots) {
+      test('$id: a lone archer at $from who shoots at $at is answered', () {
+        final bot = Bot(id);
+        final archer = bot.mine(UnitType.archer).first.id;
+        _put(bot, archer, Position(x: from.$1, y: from.$2));
+        expect(bot.run(Attack(bot.me, archer, Position(x: at.$1, y: at.$2))), isTrue);
+        final before = bot.unit(archer)!.currentHealth;
+        bot.play((_) {}, rounds: 2);
+        expect(bot.unit(archer)?.currentHealth ?? 0, lessThan(before));
+      });
+    }
   }
 
   group('alexander_02', () {

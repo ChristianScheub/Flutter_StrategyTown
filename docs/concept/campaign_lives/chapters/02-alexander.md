@@ -95,7 +95,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist**: Darius flees when his guard is beaten; the war goes on (no chase).
 - **Map**: a narrow plain between sea and mountains with a river across; the Persians behind it, too many for the room.
-- **Troops**: you 14 pikemen, 6 soldier troops, 8 riders, 4 archers, 1 commander (33). Persians 24 soldier troops, 12
+- **Troops**: you 14 pikemen, 6 soldier troops, 8 riders, 7 archers, 1 commander (36). Persians 24 soldier troops, 12
   riders, 12 archers, royal guard 6 mercenaries (54); only a part can reach at once.
 - **Limit**: 60. **Food**: 5000. **Stars**: see Texts.
 - **Briefing** en: "Darius has cut your road home. But the valley is narrow, and his numbers get in their own way. Break through and take his tent." / de: „Darius hat dir den Rückweg abgeschnitten. Doch das Tal ist eng, und seine Massen stehen sich selbst im Weg. Brich durch und nimm sein Zelt ein.“
@@ -154,7 +154,7 @@ See the three acts in section 5.
   left; the round limit passes.
 - **Twist**: the Scythians pretend to flee (`Flee`), then turn and come over the ford (`Assault`). You need not cross.
 - **Map**: a broad river with one ford, open steppe on the far side.
-- **Troops**: you 8 pikemen, 6 riders, 6 archers, 4 catapults, 1 commander (25). Scythians 20 riders, 10 archers.
+- **Troops**: you 8 pikemen, 6 riders, 9 archers, 4 catapults, 1 commander (28). Scythians 20 riders, 10 archers.
 - **Tech**: plus `siege_engineering`, `siege_crews`. **Limit**: 60. **Food**: 4200. **Stars**: "Lose no catapult"; "Win by
   round 30".
 - **Briefing** en: "They jeer from the other bank that you dare not cross. Bring your catapults to the river, answer them, then beat their riders when they turn back. Lose your catapults on the way and it is over." / de: „Vom anderen Ufer spotten sie, du würdest dich nicht hinübertrauen. Bring deine Katapulte ans Ufer, antworte ihnen und schlag ihre Reiter, wenn sie umkehren. Verlierst du unterwegs deine Katapulte, ist alles aus.“
@@ -262,7 +262,10 @@ the nearest enemy wins without it (`naive_player_test.dart`).
 
 Garrisons react (2027): the camp at the Granicus comes out to whoever comes near it, so you have 4 more pikemen, 2 more
 riders and 2 more archers there, and 2 archers stand with the mercenaries. At Tyre the galleys row out to meet yours and the men of the island meet whoever lands; nobody runs
-down the mole (`garrisons_test.dart`).
+down the mole (`garrisons_test.dart`). At Issus the guard of the tent comes out to whoever comes near, and you have 3
+more archers. At the Jaxartes the riders and archers of the bank come to the water and shoot back, never across it, and
+you have 3 more archers: put them beside the catapults. At the Hill Forts each garrison comes out a short way from its
+fort.
 
 ## 10. After the history review
 

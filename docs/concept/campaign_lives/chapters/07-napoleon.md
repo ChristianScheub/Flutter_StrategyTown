@@ -341,13 +341,13 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (45) | — | 1 commander, 24 musketeers, 8 soldier troops, 6 dragoons, 6 cannons |
-| Russian redoubts (24) | guard: hold | 18 musketeers, 6 cannons |
+| You (51) | — | 1 commander, 27 musketeers, 8 soldier troops, 9 dragoons, 6 cannons |
+| Russian redoubts (24) | garrison: hold their redoubt, go up to who comes to it or shoots at it, never outside it (a cannon 4 tiles north stays unanswered) | 18 musketeers, 6 cannons |
 | Russian reserve (24) | guard: one group `Assault` when a redoubt has fallen | 16 musketeers, 8 dragoons |
 | Platov and Uvarov (18) | guard: Spawn on the flank when the small redoubts have fallen, `Advance(your camp)` | 12 riders, 6 dragoons |
 | Fresh infantry (8) | guard: Spawn into a small redoubt that has been taken and left empty (one-time trigger), `Hold` | 8 musketeers |
 
-**Round limit:** 55 · **Food:** 8800
+**Round limit:** 55 · **Food:** 10800
 
 **Bonus stars**
 
