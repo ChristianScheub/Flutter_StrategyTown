@@ -169,6 +169,16 @@ extension _ArmyCommand on _GameScreenState {
                         close();
                         ref.read(gameControllerProvider).jumpToFirstCity();
                       },
+                onUpgrade: state.isCurrentPlayerHuman && !state.isGameOver && !ref.watch(turnRunningProvider)
+                    ? (need) {
+                        final controller = ref.read(gameControllerProvider);
+                        var done = 0;
+                        for (final id in need.unitIds) {
+                          if (controller.dispatch(UpgradeUnit(state.currentPlayerId, id)).ok) done++;
+                        }
+                        if (done > 0) _say(context.t('gameScreenArmy:upgraded', count: done));
+                      }
+                    : null,
                 onGuard: (need) async {
                   final id = need.guardId;
                   final unit = id == null ? null : GameState.unitById(state.units, id);

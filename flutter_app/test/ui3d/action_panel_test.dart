@@ -223,8 +223,7 @@ void main() {
         .where((a) => a.id == 'upgradeUnit').toList();
     expect(upgrades(s), isEmpty);
     final learned = s.copyWith(research: {'player': const PlayerResearch(completed: {'horseback_riding', 'cavalry_tactics'})});
-    expect(ArmyOverview.of(learned).needs.any((n) => n.kind == ArmyNeedKind.upgradeable), isFalse);
-    final reminder = ArmyOverview.of(learned, reminders: const ArmyReminders(upgradeable: true));
+    final reminder = ArmyOverview.of(learned);
     expect(reminder.needs.singleWhere((n) => n.kind == ArmyNeedKind.upgradeable).unitIds, [rider.id]);
     final tile = upgrades(learned).single;
     expect(tile.cost, {ResourceType.food: 25, ResourceType.iron: 18});

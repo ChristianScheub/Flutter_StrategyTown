@@ -151,6 +151,55 @@ void main() {
       expect(told.needs.map((n) => n.title), ['2 new this round']);
     });
 
+    /// [units] beside a barracks of a player who knows gunpowder and holds [food] food and [iron] iron.
+    GameState drill(List<Unit> units, {int food = 1000, int iron = 1000}) => world(testMap(), units, buildings: [
+          city,
+          Barracks(id: 'base', position: const Position(x: 5, y: 5), ownerID: 'player'),
+        ]).copyWith(research: {
+          'player': const PlayerResearch(completed: {'gunpowder'}),
+        }).updatePlayerResources('player', ResourcesCollection.empty().add(ResourceType.food, food).add(ResourceType.iron, iron));
+
+    test('an upgrade names how many, the whole price and all that follows, and stands last', () {
+      final s = drill([...squad(UnitType.archer, 3, 5, 5, 'a'), ...squad(UnitType.soldierTroop, 2, 5, 5, 's')]);
+      final o = ArmyOverview.of(s);
+      expect(o.needs.map((n) => n.kind), [ArmyNeedKind.idleWorkers, ArmyNeedKind.upgradeable, ArmyNeedKind.upgradeable]);
+      final archers = o.needs[1];
+      final price = UnitUpgradeRules.price(UnitType.archer, UnitType.musketeer);
+      expect(archers.title, '3 Archers → Musketeers');
+      expect(archers.detail, contains('${3 * price[ResourceType.food]!} food'));
+      expect(archers.detail, contains('then done for this round'));
+      expect(archers.detail.contains('Range 3 → '), UnitSpecs.of(UnitType.musketeer).range < 3);
+      expect(o.needs[2].detail, isNot(contains('Range')));
+      expect(archers.all, isTrue);
+      // All upgrades together are one of the things the buttons of the map count.
+      expect(o.alerts, 2);
+    });
+
+    test('with too little for all, the row is about those it pays for, the most experienced first', () {
+      final price = UnitUpgradeRules.price(UnitType.archer, UnitType.musketeer);
+      final archers = squad(UnitType.archer, 3, 5, 5, 'a');
+      archers[2] = archers[2].copyWith(combatCapability: archers[2].combatCapability!.copyWith(xp: VeteranRules.eliteXp));
+      final food = price[ResourceType.food]!;
+      final need = ArmyOverview.of(drill(archers, food: 2 * food)).needs.singleWhere((n) => n.kind == ArmyNeedKind.upgradeable);
+      expect(need.unitIds, ['a2', 'a0']);
+      expect(need.all, isFalse);
+      expect(need.title, '2 Archers → Musketeers');
+      expect(need.detail, contains('${2 * food} food'));
+      // For none of them: nothing to tell.
+      expect(ArmyOverview.of(drill(archers, food: food - 1)).needs.map((n) => n.kind), isNot(contains(ArmyNeedKind.upgradeable)));
+    });
+
+    test('a unit with an order, and the switch turned off, offer no upgrade', () {
+      final s = drill(squad(UnitType.archer, 1, 5, 5, 'a'));
+      bool offered(ArmyOverview o) => o.needs.any((n) => n.kind == ArmyNeedKind.upgradeable);
+      expect(offered(ArmyOverview.of(s)), isTrue);
+      expect(offered(ArmyOverview.of(s, orders: {'a0': const AutoOrder.travel(Position(x: 20, y: 20))})), isFalse);
+      expect(offered(ArmyOverview.of(s, reminders: const ArmyReminders(upgradeable: false))), isFalse);
+      // A choice of their own stays.
+      expect(ArmyReminders.decode('{"upgradeable":false}').upgradeable, isFalse);
+      expect(ArmyReminders.decode('{"newTroops":true}').upgradeable, isTrue);
+    });
+
     test('the reminders are kept as text and read back', () {
       const r = ArmyReminders(idleWorkers: false, newTroops: true, readyField: true);
       expect(ArmyReminders.decode(r.encode()), r);
@@ -170,6 +219,7 @@ void main() {
             void Function(int)? onNeed,
             void Function(String)? onCancel,
             VoidCallback? onAll,
+            void Function(ArmyNeed)? onUpgrade,
             VoidCallback? onEndTurn}) =>
         ArmyOverviewSheet(
           overview: o,
@@ -190,6 +240,7 @@ void main() {
           onStopWall: (_) {},
           onClose: () {},
           onEndTurn: onEndTurn,
+          onUpgrade: onUpgrade,
         );
 
     testWidgets('in peace the overview says nothing needs the player', (tester) async {
@@ -207,6 +258,41 @@ void main() {
       expect(find.text('Near (15, 15)'), findsOneWidget);
       expect(find.text('Send to…'), findsWidgets);
     });
+
+    for (final (size, scale, below) in const [
+      (Size(390, 844), 1.0, true),
+      (Size(360, 640), 2.0, true),
+      (Size(844, 390), 1.0, false),
+      (Size(800, 330), 1.3, true),
+    ]) {
+      testWidgets('the upgrade has its own button at ${size.width}, font $scale', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final s = world(testMap(), squad(UnitType.archer, 3, 5, 5, 'a'), buildings: [
+          city,
+          Barracks(id: 'base', position: const Position(x: 5, y: 5), ownerID: 'player'),
+        ]).copyWith(research: {'player': const PlayerResearch(completed: {'gunpowder'})});
+        final o = ArmyOverview.of(s, reminders: const ArmyReminders(idleWorkers: false));
+        final upgraded = <ArmyNeed>[], looked = <int>[];
+        await tester.pumpWidget(host(sheet(o, onUpgrade: upgraded.add, onNeed: looked.add)));
+        final button = find.byKey(const ValueKey('upgrade-0')), row = find.byKey(const ValueKey('need-0'));
+        // (near the lower edge of the list: the row may be taller than what shows of it)
+        await Scrollable.ensureVisible(tester.element(button), alignment: 0.5);
+        await tester.pumpAndSettle();
+        final box = tester.getRect(button);
+        expect(box.height, greaterThanOrEqualTo(HudStyle.touch));
+        final text = tester.getRect(find.descendant(of: row, matching: find.text(o.needs.single.title)));
+        expect(box.top >= text.bottom, below);
+        if (below) expect(box.width, greaterThan(tester.getSize(row).width * 0.8));
+        await tester.tap(button);
+        expect(upgraded.single.unitIds, hasLength(3));
+        expect(looked, isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('with something waiting, the round can be ended all the same', (tester) async {
       tester.view.physicalSize = const Size(900, 1800);

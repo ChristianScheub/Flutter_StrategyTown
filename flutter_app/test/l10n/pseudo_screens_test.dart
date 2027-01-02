@@ -51,6 +51,8 @@ import 'package:flutter_city_frontend/ui3d/hud/mastery_panel.dart';
 import 'package:flutter_city_frontend/ui3d/hud/save_load_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/stats_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/tech_tree_3d.dart';
+import 'package:flutter_city_frontend/ui3d/army/army_overview.dart';
+import 'package:flutter_city_frontend/ui3d/army/army_sheet.dart';
 import 'package:flutter_city_frontend/widgets/architect_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/auto_upgrade_sheet.dart';
 import 'package:flutter_city_frontend/widgets/combat_autopilot_sheet.dart';
@@ -71,6 +73,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ui3d/alesia_world.dart';
 import '../ui3d/era_world.dart';
+import '../ui3d/upgrade_world.dart';
 import 'pseudo_language.dart';
 import '../store/fake_shop.dart';
 
@@ -179,6 +182,29 @@ final _pages = <String, Widget Function()>{
 final _windows = <String, void Function(BuildContext)>{
   'new act': (context) => showDialog<void>(
       context: context, builder: (_) => ActStamp(battle: BattleView.of(alesiaRelief(alesiaStart()))!, onDone: () {})),
+  'army overview': (context) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ArmyOverviewSheet(
+          overview: ArmyOverview.of(upgradeWorld()),
+          round: 3,
+          marches: const [],
+          harvest: const {},
+          walls: const [],
+          sentToBuild: 0,
+          reminders: const ArmyReminders(),
+          onReminders: (_) {},
+          onNeed: (_) {},
+          onPlace: (_) {},
+          onSendPlace: (_) {},
+          onMarch: (_) {},
+          onCancelMarch: (_) {},
+          onCancelAllMarches: () {},
+          onStopHarvest: (_) {},
+          onStopWall: (_) {},
+          onUpgrade: (_) {},
+          onEndTurn: () {},
+          onClose: () {})),
   'army flees': (context) => showDialog<void>(context: context, builder: (_) => Center(child: FleeMessage(generalFell: true, onClose: () {}))),
   'army flees, too few': (context) =>
       showDialog<void>(context: context, builder: (_) => Center(child: FleeMessage(generalFell: false, onClose: () {}))),

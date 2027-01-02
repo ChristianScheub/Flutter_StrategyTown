@@ -24,10 +24,10 @@ class ArmyReminders {
   /// Soldiers in the field without a task (off: in peace they just stand).
   final bool readyField;
 
-  /// Units that can be renewed into their direct successor (off by default).
+  /// Units that can be turned into their successor right now.
   final bool upgradeable;
 
-  const ArmyReminders({this.idleWorkers = true, this.newTroops = false, this.readyField = false, this.upgradeable = false});
+  const ArmyReminders({this.idleWorkers = true, this.newTroops = false, this.readyField = false, this.upgradeable = true});
 
   ArmyReminders copyWith({bool? idleWorkers, bool? newTroops, bool? readyField, bool? upgradeable}) => ArmyReminders(
         idleWorkers: idleWorkers ?? this.idleWorkers,
@@ -49,7 +49,7 @@ class ArmyReminders {
         idleWorkers: flag('idleWorkers', true),
         newTroops: flag('newTroops', false),
         readyField: flag('readyField', false),
-        upgradeable: flag('upgradeable', false),
+        upgradeable: flag('upgradeable', true),
       );
     } catch (_) {
       return const ArmyReminders();
@@ -91,7 +91,7 @@ enum ArmyNeedKind {
   /// Aircraft on their bases that can still be given an order.
   readyAir,
 
-  /// Units that can be upgraded now, or only lack the resources.
+  /// Units of one kind that can be upgraded now, as many as the store pays for.
   upgradeable,
 }
 
@@ -124,8 +124,11 @@ class ArmyNeed {
   final String? guardId;
   final int? guardRounds;
 
+  /// For an upgrade: whether [unitIds] are all that can be upgraded (false: the store pays for no more).
+  final bool all;
+
   const ArmyNeed(this.kind, this.title, this.detail, this.focus, this.focusType, this.unitIds,
-      {this.group, this.strength, this.guardId, this.guardRounds});
+      {this.group, this.strength, this.guardId, this.guardRounds, this.all = true});
 }
 
 /// Units without a task near each other.
@@ -207,6 +210,12 @@ class ArmyOverview {
     required this.total,
     required this.atWar,
   });
+
+  /// How many things the map's buttons tell of: all upgrades together count as one, they can wait.
+  int get alerts {
+    final upgrades = needs.where((n) => n.kind == ArmyNeedKind.upgradeable).length;
+    return needs.length - upgrades + (upgrades > 0 ? 1 : 0);
+  }
 
   int get busy => harvesting + marching + building;
   int get readyCount => ready.fold(0, (n, p) => n + p.units.length);
@@ -316,9 +325,9 @@ class ArmyOverview {
 
     if (reminders.upgradeable) {
       for (final u in own) {
-        if (u.spec.successor == null) continue;
-        final reason = UnitUpgradeRules.check(state, me, u.id);
-        if (reason == null || reason == ActionError.notEnoughResources) upgradeable.add(u);
+        // (who has an order keeps to it)
+        if (u.spec.successor == null || orders.containsKey(u.id) || builders.contains(u.id)) continue;
+        if (UnitUpgradeRules.canUpgrade(state, me, u.id)) upgradeable.add(u);
       }
     }
 
@@ -332,7 +341,6 @@ class ArmyOverview {
         _group(
             ArmyNeedKind.newTroops, fresh, tr('armyOverview:newThisRound', args: {'count': fresh.length}),
             tr('armyOverview:trainedThisRound', args: {'units': armyName(fresh, state)})),
-      for (final group in _upgradeGroups(upgradeable)) _upgradeable(group, state),
     ];
     final ready = _places(state, field);
     final free = [for (final u in field) if (ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
@@ -350,6 +358,10 @@ class ArmyOverview {
       // (the view goes to the base where most can still fly)
       needs.add(_group(ArmyNeedKind.readyAir, freeFlyers, tr('armyOverview:airReady', args: {'count': freeFlyers.length}),
           armyName(freeFlyers, state)));
+    }
+    // Last: an upgrade can wait, a front cannot.
+    for (final group in _upgradeGroups(upgradeable)) {
+      needs.add(_upgradeable(group, state));
     }
     return ArmyOverview(
       state: state,
@@ -371,18 +383,33 @@ class ArmyOverview {
     );
   }
 
+  /// The units of one kind that the store pays for, the most experienced first. All that follows from the upgrade stands
+  /// in the row, as the button asks nothing more.
   static ArmyNeed _upgradeable(List<Unit> units, GameState state) {
-    final next = UnitSpecs.of(units.first.type).successor!;
-    final costs = UnitUpgradeRules.price(units.first.type, next);
-    final costText = costs.entries.map((e) => '${e.value * units.length} ${e.key.wordIn(null)}').join(tr('armyOverview:costAnd'));
-    return _group(ArmyNeedKind.upgradeable, units,
+    final old = units.first;
+    final next = UnitSpecs.of(old.type).successor!;
+    final price = UnitUpgradeRules.price(old.type, next);
+    final store = state.getPlayerResources(state.currentPlayerId);
+    final paid = price.entries.map((e) => store.getAmount(e.key) ~/ e.value).fold(units.length, (a, b) => b < a ? b : a);
+    final ranked = [...units]..sort((a, b) {
+        final xp = (b.combatCapability?.xp ?? 0).compareTo(a.combatCapability?.xp ?? 0);
+        return xp != 0 ? xp : a.id.compareTo(b.id);
+      });
+    final chosen = ranked.take(paid).toList();
+    final cost = price.entries.map((e) => '${e.value * chosen.length} ${e.key.wordIn(null)}').join(tr('armyOverview:costAnd'));
+    final range = old.combatCapability?.attackRange, nextRange = UnitSpecs.of(next).range;
+    final need = _group(ArmyNeedKind.upgradeable, chosen,
         tr('armyOverview:upgradeable', args: {
-          'count': units.length,
-          'from': troopName(units.first.type, units.length),
-          'to': troopName(next, units.length),
-          'cost': costText,
+          'count': chosen.length,
+          'from': nameOfUnits(null, state, old.type, chosen, count: chosen.length),
+          'to': troopName(next, chosen.length),
         }),
-        tr('armyOverview:upgradeAvailable', args: {'units': armyName(units, state)}));
+        [
+          cost,
+          tr('armyOverview:upgradeRests'),
+          if (range != null && nextRange < range) tr('actionCards:upgradeRange', args: {'from': range, 'to': nextRange}),
+        ].join(' · '));
+    return ArmyNeed(need.kind, need.title, need.detail, need.focus, need.focusType, need.unitIds, all: paid >= units.length);
   }
 
   static List<List<Unit>> _upgradeGroups(List<Unit> units) {
