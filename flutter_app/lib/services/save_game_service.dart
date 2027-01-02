@@ -142,8 +142,8 @@ class SaveGameService {
     }
   }
 
-  /// All saved games with their metadata, oldest first: in the order they were made. That order is the list's own, never
-  /// worked out from the times in it: the clock of a phone can be set back.
+  /// All saved games with their metadata, oldest first: in the order they were made. That order is the list's own and not
+  /// to be worked out from the times in it: the clock of a phone can be set back.
   static Future<List<Map<String, dynamic>>> getSaveList() async {
     final saveListJson = await (await SaveStore.instance()).readList(_saveListKey);
     

@@ -83,20 +83,23 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
 }
 
 /// The entries of two lists of saves as one list, oldest first, each save once (as [there] has it). Each list keeps its
-/// own order, which is that of the making of its saves; only how the two lie between each other is told by the time, which
-/// is in the key of a save.
+/// own order, which is that of the making of its saves, and a save in both holds the two together. Only where that says
+/// nothing the time decides: the world time in the key of a save, so a journey or the end of summer time does not matter.
 List<String> mergeSaveLists(List<String> there, List<String> old) {
   String key(String entry) => (jsonDecode(entry) as Map<String, dynamic>)['key'] as String;
-  int time(String entry) => int.tryParse(key(entry).split('_').last) ?? 0;
-  final known = there.map(key).toSet();
+  int time(String key) => int.tryParse(key.split('_').last) ?? 0;
+  final keys = there.map(key).toList();
+  final ahead = old.map(key).toSet(); // what of [old] is still to come
   final merged = <String>[];
   var next = 0;
   for (final entry in old) {
-    if (!known.add(key(entry))) continue;
-    while (next < there.length && time(there[next]) <= time(entry)) {
+    final own = key(entry);
+    if (!ahead.remove(own)) continue; // (twice in [old])
+    final at = keys.indexOf(own);
+    while (next < there.length && (at >= 0 ? next <= at : !ahead.contains(keys[next]) && time(keys[next]) <= time(own))) {
       merged.add(there[next++]);
     }
-    merged.add(entry);
+    if (at < 0) merged.add(entry);
   }
   return [...merged, ...there.skip(next)];
 }
