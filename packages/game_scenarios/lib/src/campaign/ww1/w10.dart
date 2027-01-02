@@ -41,7 +41,7 @@ final lastOffensive = mission(
       Piece.unit(UnitType.airship, 4, 17, tag: 'airship'),
       ...block(UnitType.tank, 8, 10, 8, wide: 2, tag: 'tanks'),
       ...army(UnitType.soldierTroop, 8, 17, 28, wide: 4),
-      ...army(UnitType.machineGunTeam, 6, 10, 6, wide: 2),
+      ...army(UnitType.machineGunTeam, 6, 10, 5, wide: 2),
       ...army(UnitType.cannon, 6, 19, 6, wide: 2),
       ...army(UnitType.howitzer, 6, 22, 4, wide: 2),
       ...army(UnitType.dragoon, 8, 24, 4),
@@ -73,7 +73,7 @@ final lastOffensive = mission(
       // The reserve hidden in the Argonne.
       ...block(UnitType.soldierTroop, 30, 1, 16, wide: 4, tag: 'argonne'),
       ...block(UnitType.machineGunTeam, 31, 6, 3, wide: 3, tag: 'argonne'),
-      ...block(UnitType.dragoon, 30, 7, 4, tag: 'argonne'),
+      ...block(UnitType.dragoon, 30, 7, 6, tag: 'argonne'),
     ], techs: ww1Techs, otherwise: const Stand()),
   ],
   wars: const [War([you, 'army']), War(['british', 'army']), War(['americans', 'army'])],

@@ -39,7 +39,7 @@ final somme = mission(
     directed('first', 'First line', [
       tower(15, 9), tower(15, 17),
       ...wallLine(14, 4, 22, gaps: {11, 15}),
-      for (final y in const [7, 10, 16, 19]) Piece.unit(UnitType.machineGunTeam, 16, y, tag: 'first'),
+      for (final y in const [10, 16]) Piece.unit(UnitType.machineGunTeam, 16, y, tag: 'first'),
       ...block(UnitType.soldierTroop, 17, 8, 7, wide: 1, tag: 'first'), ...block(UnitType.soldierTroop, 18, 13, 7, wide: 1, tag: 'first'),
     ], techs: ww1Techs, near: 3, otherwise: const Stand()),
     // The ring presses the village from the first round; whatever comes later attacks as soon as it is there.
@@ -67,7 +67,7 @@ final somme = mission(
         // The counter-attack comes in behind the army, from the north, on the way it has just taken.
         Trigger('counter', const InStage('back'), warning: 2, [
           Spawn('second', [
-            ...wave(UnitType.soldierTroop, 12, 1, 14, wide: 8),
+            ...wave(UnitType.soldierTroop, 12, 1, 12, wide: 8),
             ...wave(UnitType.machineGunTeam, 42, 17, 1),
             ...wave(UnitType.cannon, 42, 20, 1),
           ], tag: 'counter'),
