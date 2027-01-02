@@ -41,6 +41,7 @@ import '../widgets/unified_action_panel.dart';
 import '../widgets/map_controller.dart';
 import '../widgets/map_description.dart';
 import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/hud/second_tap_guard.dart';
 import '../ui3d/hud/border_prompt.dart';
 import '../ui3d/hud/gather_panel_3d.dart';
 import '../services/blueprint/blueprint_runner.dart';
@@ -1656,6 +1657,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       });
     });
   }
+
+  final _tapGuard = GlobalKey<SecondTapGuardState>();
+  bool _forcesChanged = false;
 
   /// A tap on a waiting unit's tile asks about it. With a unit or troop selected the tap is their order (the caller
   /// sees to that); whatever else was selected makes way for the card.
@@ -3989,7 +3993,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
     // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
     // states of the start, so the screen reads the finished game.)
-    ref.listen(selectionProvider, (_, next) {
+    ref.listen(selectionProvider, (before, next) {
+      // Units or buildings changed and with them what is selected: the game chose, not a tap on the map or a chip. The
+      // same spot takes no tap for a moment.
+      if (_forcesChanged && (before?.unitId != next.unitId || before?.buildingId != next.buildingId)) {
+        _tapGuard.currentState?.selectionTaken();
+      }
       if (_askedWaiting != null && (next.unitId != null || next.buildingId != null || next.tile != null)) {
         _askedWaiting = null;
       }
@@ -4002,6 +4011,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _onNewGame(ref.read(gameStateProvider));
     });
     ref.listen<GameState>(gameStateProvider, (previous, next) {
+      if (previous != null && (!identical(previous.units, next.units) || !identical(previous.buildings, next.buildings))) {
+        // (until the code that gave the command is through: it may select something next)
+        _forcesChanged = true;
+        scheduleMicrotask(() => _forcesChanged = false);
+      }
       if (next.isGameOver && !(previous?.isGameOver ?? false)) _showGameOverSoon();
       _trackExplored(previous, next);
       // The rounds recorded so far are packed, so that a long game does not fill the memory with them.
@@ -4029,7 +4043,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         _endPicks();
       }
     });
-    return _build3d(gameState, selection);
+    return SecondTapGuard(key: _tapGuard, child: _build3d(gameState, selection));
   }
 }
 

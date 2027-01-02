@@ -4800,7 +4800,9 @@
       "noFreeWater": "No water",
       "maxLevel": "Max level",
       "nextRound": "Next round",
-      "tooClose": "Too close"
+      "tooClose": "Too close",
+      "airfieldFull": "Full",
+      "done": "Done"
     },
     "actionCards": {
       "aircraftAboard": "There are still aircraft here. Relocate them first.",
@@ -4830,6 +4832,8 @@
       "researchNeeded": "Research needed",
       "notInMission": "Not in this mission",
       "noFreeTile": "No free tile",
+      "airfieldFull": "Airfield full",
+      "done": "Done",
       "undamaged": "Undamaged",
       "repairedThisRound": "Repaired this round",
       "nothingHere": "Nothing here",
@@ -14314,7 +14318,9 @@
       "noFreeWater": "Kein Wasser",
       "maxLevel": "Max. Stufe",
       "nextRound": "Nächste Runde",
-      "tooClose": "Zu nah"
+      "tooClose": "Zu nah",
+      "airfieldFull": "Voll",
+      "done": "Erledigt"
     },
     "actionCards": {
       "aircraftAboard": "Hier stehen noch Flieger. Verlege sie erst.",
@@ -14344,6 +14350,8 @@
       "researchNeeded": "Forschung nötig",
       "notInMission": "Nicht in dieser Mission",
       "noFreeTile": "Kein freies Feld",
+      "airfieldFull": "Flugfeld voll",
+      "done": "Erledigt",
       "undamaged": "Unbeschädigt",
       "repairedThisRound": "Schon repariert",
       "nothingHere": "Hier ist nichts",

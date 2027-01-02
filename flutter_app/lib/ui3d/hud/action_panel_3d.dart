@@ -99,6 +99,10 @@ class PanelAction {
   });
 
   bool get enabled => blocked == null;
+
+  /// This action once it is gone from the list: its tile stays, grey, and says [why].
+  PanelAction done(String why, String short) => PanelAction(
+      id: id, emoji: emoji, label: label, art: art, blocked: why, blockedShort: short, onPressed: onPressed);
 }
 
 /// What a selected unit or building can do in the 3D game: a header with
@@ -416,6 +420,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
         ActionError.notResearched => _tr(context, 'actionCards:researchNeeded'),
         ActionError.missionLocked => _tr(context, 'actionCards:notInMission'),
         ActionError.noSpawnTile => _tr(context, 'actionCards:noFreeTile'),
+        ActionError.airfieldFull => _tr(context, 'actionCards:airfieldFull'),
         ActionError.nothingToRepair => _tr(context, 'actionCards:undamaged'),
         ActionError.repairedThisRound => _tr(context, 'actionCards:repairedThisRound'),
         ActionError.nothingToHarvest => _tr(context, 'actionCards:nothingHere'),
@@ -469,6 +474,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
       ActionError.cityTooSmall => 'needsCityLevel5',
       ActionError.plague => 'noGrowthPlague',
       ActionError.aircraftAboard => 'aircraftAboard',
+      ActionError.airfieldFull => 'airfieldFull',
       _ => null,
     };
     return key == null ? null : _tr(context, 'tileReason:$key');
@@ -955,6 +961,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       94 + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2 + 16;
   List<PanelAction>? _actions;
 
+  /// The tiles of the selection never move under the finger: one that did something stays, grey, and none gets narrower
+  /// or wider. Kept while the same thing is selected where it stood, in the same turn and with the same research.
+  final _kept = _KeptTiles();
+
   @override
   void didUpdateWidget(ActionPanel3D old) {
     super.didUpdateWidget(old);
@@ -1017,7 +1027,14 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       return SingleChildScrollView(child: _classic());
     }
     final big = ActionPanel3D.touch(context);
-    final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget, context);
+    _kept.of((
+      unit?.id ?? building!.id,
+      unit?.position,
+      widget.gameState.turn,
+      widget.gameState.currentPlayerId,
+      widget.gameState.researchOf(widget.gameState.currentPlayerId).completed.length,
+    ), unit?.type ?? building!.type);
+    final actions = _actions ??= _kept.merge(ActionPanel3D.actionsFor(widget.gameState, _sel, widget, context), context);
     final hint = unit == null ? null : widget.buildNote ?? ActionPanel3D.buildHint(actions, context);
     final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
     final size = MediaQuery.sizeOf(context);
@@ -1239,16 +1256,18 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         key: const ValueKey('actionTiles'),
         // (with switches or a button after them in the same line the tiles stay narrow: a long reason is then short)
         // (larger text needs a taller tile: the name takes two lines; on a very flat screen the model gives way)
-        height: actions.fold<double>(
+        height: _kept.height(actions.fold<double>(
             flat
                 ? _ActionTile.flatHeight(context)
                 : (big ? 100 : 94) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
             // Name and reason whole, with the tile's padding and a small model.
             (height, a) => math.max(
-                height, _TileLayout.of(context, a, big, narrow: trail != null).textHeight + (flat ? 6 + 14 : 13 + 20))),
+                height,
+                _kept.layout(context, a, big, flat: flat, narrow: trail != null).textHeight +
+                    (flat ? 6 + 14 : 13 + 20)))),
         child: EdgeFadeRow(
           // (another kind of selection starts at its first tile; the next unit of the same kind stays at the place)
-          key: ValueKey(_sel.selectedUnit?.type ?? _sel.selectedBuilding?.type),
+          key: ValueKey(_kept.kind),
           builder: (controller) => ListView.separated(
             controller: controller,
             scrollDirection: Axis.horizontal,
@@ -1272,7 +1291,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   stock: widget.gameState.getPlayerResources(widget.gameState.currentPlayerId),
                   big: big,
                   flat: flat,
-                  narrow: trail != null,
+                  layout: _kept.layout(context, actions[i], big, flat: flat, narrow: trail != null),
                   ghost: _ghostFor(actions[i]),
                   preview: widget.preview);
             },
@@ -1775,15 +1794,13 @@ class _ActionTile extends StatefulWidget {
   static double flatHeight(BuildContext context) =>
       _flatArt + MediaQuery.textScalerOf(context).scale(12) * 3.5 + 9;
 
-  /// Something stands after the tiles in their line: a reason does not widen the tile.
-  final bool narrow;
-
   /// What the player has: a price is red only in the resources that are short.
   final ResourcesCollection stock;
 
   /// The building to show on the map while pressed or hovered, and where.
   final PlacementGhost? ghost;
   final ValueNotifier<PlacementGhost?>? preview;
+  final _TileLayout layout;
 
   const _ActionTile(
       {super.key,
@@ -1791,7 +1808,7 @@ class _ActionTile extends StatefulWidget {
       required this.stock,
       required this.big,
       this.flat = false,
-      this.narrow = false,
+      required this.layout,
       this.ghost,
       this.preview});
 
@@ -1850,9 +1867,10 @@ class _ActionTileState extends State<_ActionTile> {
   Widget build(BuildContext context) {
     final a = widget.action;
     final big = widget.big;
-    final layout = _TileLayout.of(context, a, big, narrow: widget.narrow);
+    final layout = widget.layout;
     final labelStyle = _TileLayout.labelStyle(big);
-    final short = layout.reason != null && layout.reason != a.blocked;
+    // (a reason with no room at all is a mark: a tap shows it)
+    final short = layout.marked || layout.reason != null && layout.reason != a.blocked;
     // Large text takes its room from the picture, not from the name or the price.
     final art = big ? 34.0 : 30.0;
     final artHeight =
@@ -1924,6 +1942,8 @@ class _ActionTileState extends State<_ActionTile> {
                             textAlign: TextAlign.center,
                             semanticsLabel: a.blocked,
                             style: _TileLayout.reasonStyle.copyWith(color: a.fix != null ? HudStyle.gold : HudStyle.bad))
+                      else if (layout.marked)
+                        Icon(Icons.block, size: 14, color: HudStyle.bad, semanticLabel: a.blocked)
                       else if (a.paid)
                         _Cost(cost: a.cost, stock: widget.stock)
                       else
@@ -1943,7 +1963,10 @@ class _ActionTileState extends State<_ActionTile> {
 /// How wide a tile is and what stands on it as its reason: at least 12 sp, at most two lines, never scaled down or
 /// cut off.
 class _TileLayout {
-  const _TileLayout({required this.width, required this.reason, required this.textHeight});
+  const _TileLayout({required this.width, required this.reason, required this.textHeight, this.marked = false});
+
+  /// It cannot be done, and the tile has no room for a word of why.
+  final bool marked;
 
   final double width;
 
@@ -1964,7 +1987,9 @@ class _TileLayout {
   /// The padding and the frame left and right of the text.
   static const double _sides = 10;
 
-  static _TileLayout of(BuildContext context, PanelAction a, bool big, {bool narrow = false}) {
+  /// With [held] the tile keeps that width (it is on screen): the reason takes what fits into it, in up to three lines.
+  /// It only gets wider for a word of its name.
+  static _TileLayout of(BuildContext context, PanelAction a, bool big, {bool narrow = false, double? held}) {
     final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
     // (as the tile draws them: its Material sets the body style)
     final base = Theme.of(context).textTheme.bodyMedium ?? DefaultTextStyle.of(context).style;
@@ -1988,7 +2013,26 @@ class _TileLayout {
     var width = math.max(big ? 96.0 : 86.0, longestWord(a.label, label) + 12);
     var reason = a.blocked == context.t('actionCards:notEnough') ? null : a.blocked;
     var reasonHeight = 0.0;
-    if (reason != null) {
+    var marked = false;
+    if (held != null) {
+      width = math.max(held, longestWord(a.label, label) + 12);
+      if (reason != null) {
+        bool fits(String text) {
+          if (longestWord(text, reasonStyle) > width - _sides) return false;
+          lay(text, reasonStyle, width: width - _sides, maxLines: 3);
+          return !painter.didExceedMaxLines;
+        }
+
+        reason = [reason, a.blockedShort].nonNulls.where(fits).firstOrNull;
+        marked = reason == null;
+        if (reason != null) {
+          lay(reason, reasonStyle, width: width - _sides);
+          reasonHeight = painter.height;
+        } else {
+          reasonHeight = 14;
+        }
+      }
+    } else if (reason != null) {
       final widest = narrow && a.blockedShort != null ? width : math.max(_widest, width);
       bool twoLines(String text, double at) {
         if (longestWord(text, reasonStyle) > at - _sides) return false;
@@ -2013,8 +2057,69 @@ class _TileLayout {
     lay(a.label, label, width: width - _sides, maxLines: 2);
     final textHeight = painter.height + reasonHeight;
     painter.dispose();
-    return _TileLayout(width: width, reason: reason, textHeight: textHeight.ceilToDouble());
+    return _TileLayout(width: width, reason: reason, textHeight: textHeight.ceilToDouble(), marked: marked);
   }
+}
+
+/// The tiles of one selection as they were first laid out, so that a tile stays under the finger that tapped it.
+class _KeptTiles {
+  Object? _of;
+  List<PanelAction> _actions = const [];
+  final _widths = <String, double>{};
+  Object? _sizes;
+  double _height = 0;
+
+  /// The kind of the selection when it was chosen: the row scrolls back to its start for another kind only (an upgraded
+  /// unit keeps its place).
+  Object? kind;
+
+  /// Forgets all when [of] is another selection.
+  void of(Object selection, Object kindNow) {
+    final before = _of;
+    if (before == selection) return;
+    final same = before is (String, Object?, int, String, int) &&
+        selection is (String, Object?, int, String, int) &&
+        before.$1 == selection.$1;
+    if (!same) kind = kindNow;
+    _of = selection;
+    _actions = const [];
+    _widths.clear();
+    _height = 0;
+  }
+
+  /// [now] in the order the tiles were shown before: a tile that is gone stays, grey; a new one goes to the end.
+  List<PanelAction> merge(List<PanelAction> now, BuildContext context) {
+    final left = {for (final a in now) a.id: a};
+    return _actions = [
+      for (final before in _actions)
+        left.remove(before.id) ?? _gone(before, context),
+      for (final a in now)
+        if (left.containsKey(a.id)) a,
+    ];
+  }
+
+  static PanelAction _gone(PanelAction a, BuildContext context) => switch (a.id) {
+        'repair' => a.done(context.t('actionCards:undamaged'), context.t('tileReason:undamaged')),
+        'harvest' => a.done(context.t('actionCards:nothingHere'), context.t('actionCards:nothingHere')),
+        'upgrade' || 'upgradeAll' => a.done(context.t('actionCards:highestLevel'), context.t('tileReason:maxLevel')),
+        _ => a.done(context.t('actionCards:done'), context.t('tileReason:done')),
+      };
+
+  _TileLayout layout(BuildContext context, PanelAction a, bool big, {required bool flat, required bool narrow}) {
+    // Another size of tiles (a turned phone, larger text, another language): laid out anew.
+    final sizes = (big, flat, narrow, MediaQuery.textScalerOf(context), MediaQuery.boldTextOf(context), context.t('actionCards:done'));
+    if (sizes != _sizes) {
+      _sizes = sizes;
+      _widths.clear();
+      _height = 0;
+    }
+    final layout = _TileLayout.of(context, a, big, narrow: narrow, held: _widths[a.id]);
+    _widths[a.id] = layout.width;
+    return layout;
+  }
+
+  /// A row of tiles never gets lower while it is on screen.
+  double height(double now) => _height = math.max(_height, now);
 }
 
 /// Next to grey build buttons: which tile the building needs and that
