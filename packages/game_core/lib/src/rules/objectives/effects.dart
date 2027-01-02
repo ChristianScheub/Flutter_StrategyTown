@@ -1,4 +1,5 @@
 import '../air/air_report.dart';
+import '../city_area.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_events.dart';
@@ -140,8 +141,9 @@ Position? _nearest(Position from, bool Function(Position) fits) {
   return null;
 }
 
-/// The engineers of the side [side] (the mission side when null) lay a finished airfield of [level] at [x],[y], or on
-/// the nearest tile that is open ground without a building and without a unit of anybody else.
+/// The engineers of the side [side] (the mission side when null) lay a finished airfield of [level] at [x],[y]. Where
+/// that tile is taken (a building, a city's tile, a unit of anybody else) it goes on the nearest free land tile; with
+/// none within six steps nothing happens.
 final class Lay implements Effect {
   const Lay(this.x, this.y, {this.level = 1, this.side});
   final int x, y, level;
@@ -153,11 +155,13 @@ final class Lay implements Effect {
   GameState apply(ObjectiveView view) {
     final state = view.state;
     final owner = playerOfSide(view, side);
+    final cities = CityArea.of(state);
     bool fits(Position p) =>
         state.map.isValidPosition(p) &&
         state.map.getTile(p).isWalkable &&
         !state.map.getTile(p).hasBuilding &&
         state.getBuildingAt(p) == null &&
+        cities.cityAt(p) == null &&
         state.units.every((u) => u.position != p || u.ownerID == owner);
     final place = _nearest(at, fits);
     if (place == null) return state;
