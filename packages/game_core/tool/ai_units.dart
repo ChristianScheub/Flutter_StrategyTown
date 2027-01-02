@@ -258,8 +258,11 @@ const versusArmies = <String, List<UnitType>>{
   'infantry': [UnitType.soldierTroop, UnitType.mercenary, UnitType.musketeer, UnitType.soldierTroop, UnitType.mercenary, UnitType.musketeer],
 };
 
+/// The technologies the AI of [versus] has, when nothing else is asked for.
+const versusTechs = ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'anti_air', 'cavalry_doctrine', 'artillery'];
+
 /// The land units that [level] trains in [rounds] rounds against the army [enemy] (a key of [versusArmies]), by type name.
-Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3}) {
+Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3, List<String> techs = versusTechs}) {
   CentralPlayers.verbose = false;
   GameEventLog.enabled = false;
   GameRng.seed(1);
@@ -269,7 +272,6 @@ Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3}) {
     for (var x = -20; x <= 14; x++)
       for (var y = -10; y <= 10; y++) Tile(position: pos(x, y), type: x >= 1 ? TileType.water : TileType.grass),
   ];
-  final techs = SeededResearch.closureOf(const ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'anti_air', 'cavalry_doctrine', 'artillery']);
   var s = GameState.empty().withEveryoneAtWar().copyWith(
         map: TileMap.generated(seed: 1).withTiles(tiles),
         units: [
@@ -288,7 +290,7 @@ Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3}) {
         playerManager: PlayerManager.withDefaultPlayersAndAI(),
         currentPlayerId: me,
         turn: 30,
-        research: {me: PlayerResearch(completed: techs)},
+        research: {me: PlayerResearch(completed: SeededResearch.closureOf(techs))},
       );
   var res = s.getPlayerResources(me);
   for (final t in ResourceType.values) {

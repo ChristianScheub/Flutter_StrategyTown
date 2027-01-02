@@ -13,7 +13,12 @@ base class UnitUpgradeModule extends AiModule {
   UnitUpgradeModule(super.t, {this.reserveIron = 0}) : plan = t.plan;
 
   static double _strength(UnitSpec spec) => 1.5 * spec.attack + spec.defense + spec.health / 10;
-  static double _gain(Unit u) => _strength(UnitSpecs.of(u.spec.successor!)) - _strength(u.spec);
+  /// What the upgrade adds in strength. The old values are read from the unit: the table has none for a few old types.
+  static double _gain(Unit u) {
+    final now = u.combatCapability;
+    final before = now == null ? 0 : 1.5 * now.attackValue + now.defenseValue + now.maxHealth / 10;
+    return _strength(UnitSpecs.of(u.spec.successor!)) - before;
+  }
 
   void run() {
     if (!plan.profile.arsenal.upgradesUnits || plan.phase == AiPhase.defend || plan.posture == Posture.defensive) return;

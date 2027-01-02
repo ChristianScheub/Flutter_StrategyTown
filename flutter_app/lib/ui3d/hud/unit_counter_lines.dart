@@ -25,10 +25,10 @@ class UnitCounterLines extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final previous = UnitType.values.where((t) {
-      final next = UnitSpecs.of(t).successor;
-      return next != null && identical(UnitSpecs.of(next), spec);
-    }).firstOrNull;
+    final previous = [
+      for (final t in UnitType.values)
+        if (UnitSpecs.of(t).successor case final next? when identical(UnitSpecs.of(next), spec)) t,
+    ];
     final info = UnitCounterInfo.of(spec);
     if (info == null) return const SizedBox.shrink();
     Widget line(Key key, String head, List<CounterEntry> entries, Color tone) => Text.rich(
@@ -54,8 +54,8 @@ class UnitCounterLines extends StatelessWidget {
       ),
       if (spec.successor != null)
         Text(context.t('unitCounterLines:successor', args: {'name': spec.successor!.nameIn(context)}), style: TextStyle(color: color, fontSize: size)),
-      if (previous != null)
-        Text(context.t('unitCounterLines:replaces', args: {'name': previous.nameIn(context)}), style: TextStyle(color: color, fontSize: size)),
+      if (previous.isNotEmpty)
+        Text(context.t('unitCounterLines:replaces', args: {'name': previous.map((t) => t.nameIn(context)).join(', ')}), style: TextStyle(color: color, fontSize: size)),
       if (spec.role == CombatRole.gas)
         Text(context.t('unitCounterLines:gasOnly'), style: TextStyle(color: color, fontSize: size)),
       if (info.strongAgainst.isNotEmpty) line(const ValueKey('strongAgainst'), context.t('unitCounterLines:strong'), info.strongAgainst, HudStyle.good),

@@ -1,6 +1,7 @@
 import 'objectives/objective_library.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/buildings_by_owner.dart';
+import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
 import '../models/game/game_events.dart';
 import '../models/game/type_counts.dart';
@@ -312,6 +313,11 @@ class ResearchRules {
     }
     return false;
   }
+
+  /// Whether [playerId] may train [unit] at [trainer]: the infantry a city hires needs the mercenary's technology too.
+  static bool canTrainAt(GameState state, String playerId, UnitTrainer trainer, UnitType unit) =>
+      canTrain(state, playerId, unit) &&
+      (trainer is! CityCenter || !CityCenter.hired.contains(unit) || canTrain(state, playerId, UnitType.mercenary));
 
   /// The technologies of the standard tree that unlock each unit, in tree
   /// order (the tree is a constant).

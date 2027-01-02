@@ -27,7 +27,7 @@ final amiens = mission(
       ...army(UnitType.machineGunTeam, 8, 9, 4, wide: 1),
       ...army(UnitType.cannon, 11, 9, 5, wide: 1),
       ...army(UnitType.dragoon, 9, 17, 3, wide: 1),
-      ...army(UnitType.armouredCar, 9, 10, 2, wide: 1),
+      ...army(UnitType.armouredCar, 9, 10, 1, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 6000)),
     // They stay on their flank.
     directed('british', 'British Fifth Army', [

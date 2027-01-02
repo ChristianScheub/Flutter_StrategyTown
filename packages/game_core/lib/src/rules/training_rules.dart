@@ -35,7 +35,7 @@ class TrainingRules {
     if (ObjectiveLibrary.locksOf(state, playerId)?.units.contains(unitType) ?? false) {
       return ActionResult.fail(state, ActionError.missionLocked);
     }
-    if (!ResearchRules.canTrain(state, playerId, unitType)) {
+    if (!ResearchRules.canTrainAt(state, playerId, trainer, unitType)) {
       return ActionResult.fail(state, ActionError.notResearched);
     }
     if (UnitSpecs.of(unitType).nuclearBlast && !ResearchRules.hasLandmark(state, playerId, BuildingType.manhattanProject)) {

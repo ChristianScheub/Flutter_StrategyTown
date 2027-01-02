@@ -458,13 +458,17 @@ base class AirModule extends AiModule {
   }
 
   void _trainScout(AiView v, List<Building> fields) {
-    if (v.unitCount(UnitType.scoutPlane) > 0) return;
-    if (!ResearchRules.canTrain(s.state, s.playerId, UnitType.scoutPlane)) return;
-    if (_foodAfter(v, UnitType.scoutPlane) < 60 || !_upkeepOk(v, UnitType.scoutPlane)) return;
+    if (_scouts.any((t) => v.unitCount(t) > 0) || fields.firstOrNull is! UnitTrainer) return;
+    final type = UnitUpgradeRules.trainingChoice(s.state, s.playerId, fields.first as UnitTrainer, UnitType.scoutPlane);
+    if (!ResearchRules.canTrain(s.state, s.playerId, type)) return;
+    if (_foodAfter(v, type) < 60 || !_upkeepOk(v, type)) return;
     for (final f in fields) {
-      if (s.train(f.id, UnitType.scoutPlane)) return;
+      if (s.train(f.id, type)) return;
     }
   }
+
+  /// The unarmed eyes of the air force: the recon drone follows the scout plane.
+  static const _scouts = [UnitType.scoutPlane, UnitType.reconDrone];
 
   /// The scout plane flies as far toward the enemy as its radius allows and
   /// shows the AI what is there (towers, flak, armies); an AWACS patrols over the own city nearest the enemy, where its
@@ -472,7 +476,7 @@ base class AirModule extends AiModule {
   void scout() {
     final v = AiView(s.state, s.playerId);
     for (final plane in [
-      ...v.unitsOf(UnitType.scoutPlane),
+      for (final t in _scouts) ...v.unitsOf(t),
       if (plan.profile.arsenal.wantsDetectors) ...v.unitsOf(UnitType.awacs),
     ]) {
       final p = _unit(plane.id);

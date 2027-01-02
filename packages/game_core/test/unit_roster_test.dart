@@ -15,8 +15,19 @@ const untrained = <UnitType, String>{
   UnitType.virtualTower: 'a stand-in of a tower in a fight, never trained and not created by `UnitFactory`',
 };
 
-/// Types that two trainers list (the fortress trains four soldiers of the barracks, priced as a barracks of level 3).
-const trainedTwice = <UnitType>{UnitType.archer, UnitType.soldierTroop, UnitType.musketeer, UnitType.knight};
+/// Types that several trainers list: the fortress trains the line soldiers and knights of the barracks and what follows
+/// them, priced as a barracks of level 3; a city hires the infantry after the mercenary.
+const trainedAt = <UnitType, int>{
+  UnitType.archer: 2,
+  UnitType.soldierTroop: 2,
+  UnitType.knight: 2,
+  UnitType.tank: 2,
+  UnitType.heavyTank: 2,
+  UnitType.mainBattleTank: 2,
+  UnitType.musketeer: 3,
+  UnitType.motorizedInfantry: 3,
+  UnitType.mechanizedInfantry: 3,
+};
 
 /// Armed (attack above 0 in the created unit) types without a mastery line or a veteran group: the definition of
 /// "armed" (section 6.2.1 rule 7) already leaves out the commander and the virtual tower, so the list is empty.
@@ -54,7 +65,7 @@ void main() {
           continue;
         }
         expect(listing, isNotEmpty, reason: '${t.name} is listed by no trainer');
-        expect(listing.length, trainedTwice.contains(t) ? 2 : 1, reason: '${t.name}: ${listing.map((e) => e.runtimeType)}');
+        expect(listing.length, trainedAt[t] ?? 1, reason: '${t.name}: ${listing.map((e) => e.runtimeType)}');
         for (final tr in listing) {
           expect(tr.canTrainUnit(t), isTrue, reason: '${t.name} at ${tr.runtimeType}');
           final cost = tr.getTrainingCost(t);

@@ -1,4 +1,6 @@
 import '../../models/game/game_state.dart';
+import '../../models/units/unit.dart';
+import 'counted_types.dart';
 import 'implied_triggers.dart';
 import 'objectives.dart';
 
@@ -9,10 +11,13 @@ abstract final class ObjectiveLibrary {
 
   static final Map<String, List<Trigger>> _implied = {};
 
+  static final Map<String, CountedTypes> _counted = {};
+
   static void register(String id, Objectives objectives) {
     assert(_uniqueOrderIds(objectives), 'the mission "$id" has two orders with the same id');
     _byId[id] = objectives;
     _implied[id] = ImpliedTriggers.of(objectives);
+    _counted[id] = CountedTypes.of(objectives);
   }
 
   static bool _uniqueOrderIds(Objectives objectives) {
@@ -45,6 +50,16 @@ abstract final class ObjectiveLibrary {
     }
     return null;
   }
+
+  /// Whether the mission counts [type] but not its successor: such units must stay available.
+  static bool needsType(GameState state, UnitType type) => _countedOf(state)?.needed.contains(type) ?? false;
+
+  /// Whether turning a unit of [type] into its successor would change what the mission counts (a goal, a star or a
+  /// defeat that names types): it is not upgraded there, whoever owns it.
+  static bool bindsType(GameState state, UnitType type) => _countedOf(state)?.bound.contains(type) ?? false;
+
+  static CountedTypes? _countedOf(GameState state) =>
+      state.scenario?.objectives == null ? null : _counted[state.scenario!.id];
 
   /// What is closed to [playerId] in this game, or null (every game that is no mission, and every other side).
   static Locks? locksOf(GameState state, String playerId) {

@@ -105,8 +105,10 @@ base class FleetModule extends AiModule {
       _trainOne(v, harbours, UnitType.destroyer);
     }
     // A full surface fleet must not crowd out the first covert scout.
-    if (plan.profile.arsenal.crossesCovertly && v.unitCount(UnitType.submarine) == 0) {
-      _trainOne(v, harbours, UnitType.submarine);
+    if (plan.profile.arsenal.crossesCovertly &&
+        v.unitCount(UnitType.submarine) == 0 && v.unitCount(UnitType.nuclearSubmarine) == 0 &&
+        harbours.firstOrNull is UnitTrainer) {
+      _trainOne(v, harbours, UnitUpgradeRules.trainingChoice(s.state, s.playerId, harbours.first as UnitTrainer, UnitType.submarine));
     }
     // A full fleet can still add one long-range ship during a war.
     if (plan.canUseMissileSubmarine(v) && v.unitCount(UnitType.missileSubmarine) == 0) {

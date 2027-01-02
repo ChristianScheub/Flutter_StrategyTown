@@ -867,7 +867,7 @@
       },
       "mercenaries": {
         "name": "Mercenaries",
-        "description": "Unlocks the mercenary: trained in a city centre without a barracks, expensive."
+        "description": "City centres hire infantry without a barracks: first mercenaries, later the newest kind. Dearer than in a barracks."
       },
       "siege_engineering": {
         "name": "Siege engineering",
@@ -1480,7 +1480,7 @@
         },
         "upgrade": {
           "title": "Keep them modern",
-          "text": "Older units can be upgraded near a building that trains the newer one."
+          "text": "Older units can be upgraded near a building that trains the newer one. Once the newer one is researched, the old one is usually no longer trained."
         }
       },
       "winning": {
@@ -1583,6 +1583,7 @@
       "factor": "×{{factor}}",
       "counter": "{{role}} ×{{factor}}",
       "nothing": "Nothing",
+      "upgradedFrom": "Upgraded from",
       "upgradePath": "Upgrade path",
       "upgradeTo": "Upgrade to {{unit}}",
       "upgradeWhere": "Within {{reach}} tiles of a building that trains it",
@@ -4858,6 +4859,7 @@
       "needsHarbourBase": "Needs a harbour within 2 tiles",
       "needsAirfieldBase": "Needs an airfield within 2 tiles",
       "upgradeUnit": "Upgrade · {{name}}",
+      "upgradeRange": "Range {{from}} → {{to}}",
       "upgradeHelp": "No discounts. Keeps rank and share of health. Rests this round. Food upkeep {{upkeep}} · walks {{from}} → {{to}}",
       "foundCity": "Found city",
       "harvestGain": "Harvest +{{gain}}",
@@ -10373,7 +10375,7 @@
       },
       "mercenaries": {
         "name": "Söldnerwesen",
-        "description": "Schaltet den Söldner frei: im Stadtzentrum ohne Kaserne ausgebildet, teuer."
+        "description": "Im Stadtzentrum wirbst du ohne Kaserne Infanterie an: erst Söldner, später die neueste. Teurer als in der Kaserne."
       },
       "siege_engineering": {
         "name": "Belagerungstechnik",
@@ -10986,7 +10988,7 @@
         },
         "upgrade": {
           "title": "Halte sie modern",
-          "text": "Ältere Einheiten kannst du nahe einem Gebäude aufwerten, das die neuere ausbildet."
+          "text": "Ältere Einheiten kannst du nahe einem Gebäude aufwerten, das die neuere ausbildet. Ist die neuere erforscht, wird die alte meist nicht mehr ausgebildet."
         }
       },
       "winning": {
@@ -11089,6 +11091,7 @@
       "factor": "×{{factor}}",
       "counter": "{{role}} ×{{factor}}",
       "nothing": "Nichts",
+      "upgradedFrom": "Entsteht aus",
       "upgradePath": "Aufwertungspfad",
       "upgradeTo": "Aufwerten zu: {{unit}}",
       "upgradeWhere": "Im Umkreis von {{reach}} Feldern um ein Gebäude, das sie ausbildet",
@@ -14364,6 +14367,7 @@
       "needsHarbourBase": "Braucht Hafen bis 2 Felder",
       "needsAirfieldBase": "Braucht Flugplatz bis 2 Felder",
       "upgradeUnit": "Aufwerten · {{name}}",
+      "upgradeRange": "Reichweite {{from}} → {{to}}",
       "upgradeHelp": "Keine Rabatte. Rang und LP-Anteil bleiben. Ruht diese Runde. Nahrungsunterhalt {{upkeep}} · Laufweite {{from}} → {{to}}",
       "foundCity": "Stadt gründen",
       "harvestGain": "Ernten +{{gain}}",

@@ -1,6 +1,8 @@
 // The page of one unit: values, what it can do, what it costs, what it is
 // good against, its upgrade line and where it comes from. The numbers are the
 // view-model's ([UnitProfile]), the words codexUnits' in the translations.
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
@@ -248,20 +250,41 @@ class UnitPage extends StatelessWidget {
     );
   }
 
+  /// The generations in one row; a longer line goes on in the next one, so that the names keep their room.
+  static int _stepsInRow(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 15 ? 2 : 4;
+
   Widget? _upgradeBlock(BuildContext context, UnitProfile p) {
-    if (p.upgradeLine.length < 2) return null;
+    if (p.upgradeLine.length < 2 && p.predecessors.isEmpty) return null;
     final next = p.successor;
+    final line = p.upgradeLine;
+    final width = math.min(line.length, _stepsInRow(context));
+    // (with one predecessor it stands in the line)
+    final several = p.predecessors.length > 1;
     return CodexBlock(
       context.t('codexUnits:upgradePath'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final (i, step) in p.upgradeLine.indexed) ...[
-            if (i > 0)
-              const Padding(
-                  padding: EdgeInsets.only(top: 18), child: Icon(Icons.arrow_forward, size: 14, color: HudStyle.muted)),
-            Expanded(child: _step(context, step)),
-          ],
-        ]),
+        if (several) ...[
+          Text(context.t('codexUnits:upgradedFrom'),
+              style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final t in p.predecessors) _predecessor(context, t)]),
+          const SizedBox(height: 10),
+        ],
+        if (line.length > 1)
+          for (var start = 0; start < line.length; start += width)
+            Padding(
+              padding: EdgeInsets.only(top: start == 0 ? 0 : 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (var i = start; i < start + width; i++) ...[
+                  if (i > 0)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 18),
+                        child: Icon(Icons.arrow_forward,
+                            size: 14, color: i < line.length ? HudStyle.muted : Colors.transparent)),
+                  Expanded(child: i < line.length ? _step(context, line[i]) : const SizedBox()),
+                ],
+              ]),
+            ),
         if (next != null && p.upgradeCost.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(context.t('codexUnits:upgradeTo', args: {'unit': next.nameIn(context)}),
@@ -275,6 +298,27 @@ class UnitPage extends StatelessWidget {
       ]),
     );
   }
+
+  Widget _predecessor(BuildContext context, UnitType from) => InkWell(
+        key: ValueKey('codex-from-${from.name}'),
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => codex.open(CodexRef.unit(from)),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: HudStyle.touch),
+          padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+          decoration: BoxDecoration(
+              color: const Color(0x14FFFFFF),
+              border: Border.all(color: const Color(0x26FFFFFF)),
+              borderRadius: BorderRadius.circular(24)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            CodexDisc(size: 32, child: CodexArt.unit(from, size: 27)),
+            const SizedBox(width: 8),
+            Flexible(
+                child: Text(from.nameIn(context),
+                    style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600))),
+          ]),
+        ),
+      );
 
   Widget _step(BuildContext context, UnitType step) {
     final here = step == type;

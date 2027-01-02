@@ -60,9 +60,11 @@ void main() {
 
     test('against cavalry Medium and up train pikemen (and machine-gun teams), Very easy and Easy train neither', () {
       for (final l in [AiDifficulty.medium, AiDifficulty.hardRules, AiDifficulty.mediumEnhanced]) {
+        final pikes = versus('cavalry', l, techs: const ['pike_formations', 'cavalry_doctrine', 'artillery']);
+        expect(pikes['pikeman'], greaterThan(0), reason: l.name);
         final t = train('cavalry', l);
-        expect(t['pikeman'], greaterThan(0), reason: l.name);
         expect(t['machineGunTeam'], greaterThan(0), reason: l.name);
+        expect(t['pikeman'] ?? 0, 0, reason: '${l.name}: the machine-gun team has taken the place of the pikeman');
         expect(t['knight'] ?? 0, 0, reason: l.name);
       }
       for (final l in [AiDifficulty.veryEasy, AiDifficulty.easy]) {

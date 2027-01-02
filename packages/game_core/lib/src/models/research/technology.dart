@@ -272,7 +272,7 @@ class TechTree {
     Technology(
       id: 'mercenaries',
       name: 'Mercenaries',
-      description: 'Unlocks the mercenary: trained in a city centre without a barracks, expensive.',
+      description: 'City centres hire infantry without a barracks: first mercenaries, later the newest kind. Dearer than in a barracks.',
       turns: 5,
       cost: {ResourceType.wood: 80, ResourceType.stone: 40, ResourceType.iron: 60},
       requires: ['bronze_weapons'],

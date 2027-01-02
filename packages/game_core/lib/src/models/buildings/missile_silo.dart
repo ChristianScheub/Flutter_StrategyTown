@@ -43,7 +43,8 @@ class MissileSilo extends Building implements UnitTrainer {
 
   static const int perCity = 2;
   static const int missileCapacity = 4;
-  static const _costs = {
+  /// The list prices.
+  static const Map<UnitType, Map<ResourceType, int>> costs = {
     UnitType.v2Rocket: {ResourceType.food: 600, ResourceType.iron: 480},
     UnitType.cruiseMissile: {ResourceType.food: 400, ResourceType.iron: 320},
     UnitType.ballisticMissile: {ResourceType.food: 800, ResourceType.iron: 640},
@@ -52,12 +53,12 @@ class MissileSilo extends Building implements UnitTrainer {
   };
 
   @override
-  List<UnitType> get trainableUnits => _costs.keys.toList();
+  List<UnitType> get trainableUnits => costs.keys.toList();
 
   @override
-  bool canTrainUnit(UnitType unitType) => _costs.containsKey(unitType);
+  bool canTrainUnit(UnitType unitType) => costs.containsKey(unitType);
 
   @override
   Map<ResourceType, int> getTrainingCost(UnitType unitType) =>
-      _costs[unitType] ?? const {};
+      costs[unitType] ?? const {};
 }

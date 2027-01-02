@@ -37,7 +37,7 @@ Entries come from `UnitCatalog.units`, `BuildingType.values`, `TechTree.standard
 
 | New                  | Appears by itself                                                          | To write by hand |
 |----------------------|----------------------------------------------------------------------------|------------------|
-| Unit                 | entry, values, price, matchups, upgrade line, links, picture               | `textKey` in its spec; `unit.<textKey>` with `name`, `name_plural`, `description` |
+| Unit                 | entry, values, price, matchups, [upgrade line](unit-upgrades.md), links, picture | `textKey` in its spec; `unit.<textKey>` with `name`, `name_plural`, `description` |
 | Building             | entry, cost, levels, trained units, needed research, picture               | `textKey` in its spec; `building.<textKey>` with `name`, `name_plural`, `description` |
 | Technology           | entry, era, cost, duration, what it needs and leads to, unlocks            | `tech.<id>` with `name`, `description` |
 | Scenario             | entry, map with the starting cities, sides, alliances and wars             | `scenario.<id>` with `title`, `blurb`, `group`, and the names of its factions |
