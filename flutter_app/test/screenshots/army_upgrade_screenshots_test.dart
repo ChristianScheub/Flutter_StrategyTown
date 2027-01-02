@@ -18,6 +18,8 @@ const _enabled = bool.fromEnvironment('SCREENSHOTS');
 /// The army overview with old units that can be upgraded: all of one kind, and some of the other.
 void main() {
   for (final (name, size, scale) in const [
+    ('losses-p360x2', Size(360, 640), 2.0),
+    ('losses-l800', Size(800, 330), 1.0),
     ('p390', Size(390, 844), 1.0),
     ('p360', Size(360, 640), 1.0),
     ('p360x2', Size(360, 640), 2.0),
@@ -31,7 +33,7 @@ void main() {
       tester.platformDispatcher.localesTestValue = [const Locale('de')];
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      var world = upgradeWorld();
+      var world = name.startsWith('losses') ? lossesWorld() : upgradeWorld();
       await tester.pumpWidget(shootable(MaterialApp(
         debugShowCheckedModeBanner: false,
         localizationsDelegates: AppTexts.delegates,
@@ -76,9 +78,10 @@ void main() {
         ),
       )));
       await settle(tester, frames: 3);
-      final row = find.byKey(const ValueKey('need-1'));
+      final losses = name.startsWith('losses');
+      final row = find.byKey(ValueKey(losses ? 'upgrade-1' : 'need-1'));
       // (before the change there was no such row)
-      if (row.evaluate().isNotEmpty) await Scrollable.ensureVisible(tester.element(row), alignment: 0.0);
+      if (row.evaluate().isNotEmpty) await Scrollable.ensureVisible(tester.element(row), alignment: losses ? 1.0 : 0.0);
       await settle(tester, frames: 3);
       await shoot(tester, 'army-upgrade/$name', ratio: 2);
       if (name != 'p390') return;

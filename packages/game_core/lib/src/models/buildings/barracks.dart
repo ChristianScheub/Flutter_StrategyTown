@@ -57,8 +57,8 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.iron: 40,
     },
     UnitType.machineGunTeam: {
-      ResourceType.food: 150,
-      ResourceType.iron: 55,
+      ResourceType.food: 160,
+      ResourceType.iron: 60,
     },
     UnitType.antiTankGun: {
       ResourceType.food: 110,

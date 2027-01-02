@@ -34,7 +34,7 @@ final salerno = mission(
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 15000)),
     // The hill guard holds its hill.
     directed('italians', 'Italian hill guard', [
-      house(19, 13), ...block(UnitType.soldierTroop, 17, 12, 8, wide: 2, tag: 'hill'), ...block(UnitType.machineGunTeam, 17, 17, 2, wide: 2, tag: 'hill'),
+      house(19, 13), ...block(UnitType.soldierTroop, 17, 12, 8, wide: 2, tag: 'hill'), ...block(UnitType.soldierTroop, 17, 18, 4, wide: 2, tag: 'hill'),
     ], techs: ww2Techs, otherwise: const Stand(), near: 2),
     // Every thrust attacks as soon as it is there; the second waits by its order.
     directed('panzer', 'Panzer corps', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),

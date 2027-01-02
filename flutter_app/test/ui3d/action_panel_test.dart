@@ -203,11 +203,20 @@ void main() {
     final s = at({'gunpowder', 'mercenaries'});
     final help = actions(s, Selection(unitId: archer.id)).singleWhere((a) => a.id == 'upgradeUnit').help;
     expect(help, contains('walks 4 → 2'));
-    // The musketeer shoots as far as the archer: nothing to warn of. The motorised infantry fights hand to hand.
-    expect(help, isNot(contains('Range')));
-    final musketeer = UnitFactory.createUnit(UnitType.musketeer, pos, ownerID: 'player');
-    final later = at({for (final t in TechTree.standard.technologies) if (t.era <= 4) t.id}).copyWith(units: [musketeer]);
-    expect(actions(later, Selection(unitId: musketeer.id)).singleWhere((a) => a.id == 'upgradeUnit').help, contains('Range 3 → 1'));
+    // The musketeer shoots as far as the archer and is better in all else: nothing to warn of.
+    for (final worse in ['Range', 'Attack', 'Defence', 'HP']) {
+      expect(help, isNot(contains(worse)));
+    }
+    // The machine-gun team is no worse than the musketeer; the carrier after it fights hand to hand.
+    String upgradeOf(UnitType type, int eras) {
+      final unit = UnitFactory.createUnit(type, pos, ownerID: 'player');
+      final later = at({for (final t in TechTree.standard.technologies) if (t.era <= eras) t.id}).copyWith(units: [unit]);
+      return actions(later, Selection(unitId: unit.id)).singleWhere((a) => a.id == 'upgradeUnit').help!;
+    }
+
+    expect(upgradeOf(UnitType.musketeer, 4), isNot(contains('Range')));
+    expect(upgradeOf(UnitType.musketeer, 4), isNot(contains('Attack')));
+    expect(upgradeOf(UnitType.machineGunTeam, 5), contains('Range 4 → 1 · Attack 18 → 15'));
     List<String> hired(GameState s) => [
           for (final a in actions(s, Selection(buildingId: city.id)))
             if (CityCenter.hired.any((t) => a.id == 'train:${t.name}')) a.id,

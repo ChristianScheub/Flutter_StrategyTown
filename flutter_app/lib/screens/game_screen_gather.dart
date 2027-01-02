@@ -185,6 +185,8 @@ extension _GatherCommand on _GameScreenState {
     final more = _addable(state, base);
     if (more.isEmpty) return;
     _setGroup(state, base, {...base.ids, ...more}, last: null);
+    // (the button goes with it: a second tap must not reach what lies behind)
+    _tapGuard.currentState?.gameChanged();
   }
 
   /// Whom "Add all" would add to [base].

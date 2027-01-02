@@ -112,7 +112,7 @@ void main() {
   test('fortress and barracks hide musketeers once the next infantry is known, direct training remains legal', () {
     final old = soldier(UnitType.legionary);
     final fort = Fortress(id: 'fort', position: old.position, ownerID: 'p');
-    final s = world(unit: old, researched: {'gunpowder','motorisation'});
+    final s = world(unit: old, researched: {'gunpowder','machine_guns'});
     final b = s.buildings.single as Barracks;
     expect(UnitUpgradeRules.canUpgrade(s.copyWith(buildings: [fort]), 'p', old.id), isTrue);
     expect(UnitUpgradeRules.replacedIn(s, 'p', fort, UnitType.musketeer), isTrue);

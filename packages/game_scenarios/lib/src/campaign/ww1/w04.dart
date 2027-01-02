@@ -47,9 +47,9 @@ final yser = mission(
     // The battery on the dike and the post at the sluice stay where they are.
     directed('dike', 'Dike battery', [
       for (final x in const [31, 33, 35, 37]) Piece.unit(UnitType.howitzer, x, 18, tag: 'dike'),
-      ...block(UnitType.soldierTroop, 32, 16, 4), ...block(UnitType.machineGunTeam, 31, 17, 4, wide: 8),
+      ...block(UnitType.soldierTroop, 32, 16, 4), ...block(UnitType.machineGunTeam, 31, 17, 2),
       // Storm troops of theirs have got to the sluice house first; the flood does not reach them.
-      ...block(UnitType.machineGunTeam, 9, 6, 3, wide: 4, tag: 'post'),
+      ...block(UnitType.machineGunTeam, 9, 6, 2, tag: 'post'),
       ...block(UnitType.soldierTroop, 9, 7, 8, wide: 4, tag: 'post'),
     ], techs: ww1Techs, near: 3, otherwise: const Stand()),
   ],

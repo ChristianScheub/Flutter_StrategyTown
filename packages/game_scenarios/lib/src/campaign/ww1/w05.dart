@@ -35,7 +35,7 @@ final vimy = mission(
     directed('line', 'Line', [
       for (final (x, y) in _pillboxes) tower(x, y),
       ...wallLine(25, 6, 18, gaps: {8, 12, 15}),
-      for (final y in const [7, 8, 11, 14, 15, 17]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'line'),
+      for (final y in const [8, 11, 17]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'line'),
       ...block(UnitType.soldierTroop, 30, 7, 6, wide: 1, tag: 'line'), ...block(UnitType.soldierTroop, 31, 14, 6, wide: 1, tag: 'line'),
     ], techs: ww1Techs, otherwise: const Stand()),
     // The guns behind the ridge fire from where they stand and neither come forward nor get away.
@@ -63,7 +63,7 @@ final vimy = mission(
     triggers: [
       // The second pillbox brings the reserves in by rail, to this side of the ridge: into the flank and the back.
       Trigger('train', const AllOf([Not(Buildings(BuildingType.defensiveTower, min: 2, side: 'line'))]), warning: 2, [
-        Spawn('reserve', [...wave(UnitType.soldierTroop, 16, 1, 12, wide: 6), ...wave(UnitType.dragoon, 16, 3, 3, wide: 6)], tag: 'rail'),
+        Spawn('reserve', [...wave(UnitType.soldierTroop, 16, 1, 10, wide: 6), ...wave(UnitType.dragoon, 16, 3, 3, wide: 6)], tag: 'rail'),
       ]),
       // The reserves do not all come by rail: horse slips round through the southern woods.
       Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', [...wave(UnitType.dragoon, 1, 26, 6, wide: 6), ...wave(UnitType.dragoon, 1, 25, 6, wide: 6)], tag: 'raid')]),

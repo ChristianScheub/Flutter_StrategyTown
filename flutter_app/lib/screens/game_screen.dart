@@ -41,6 +41,7 @@ import '../widgets/unified_action_panel.dart';
 import '../widgets/map_controller.dart';
 import '../widgets/map_description.dart';
 import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/hud/second_tap_guard.dart';
 import '../ui3d/hud/border_prompt.dart';
 import '../ui3d/hud/gather_panel_3d.dart';
 import '../services/blueprint/blueprint_runner.dart';
@@ -598,6 +599,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         focusTarget: _liftChosen ?? (selection.selectedUnit == null ? null : _focusTarget),
         attackTargets: _attackTargets(gameState, selection),
         onTroopTap: (at, type) {
+          _tapGuard.currentState?.mapTapped();
           if (!_rallyTapped(at) && !_gatherTap(at) && !_orderGroup(at)) _selectTroop(at, type);
         },
         concealed: {for (final u in map.units) if (u.spec.stealth != null && !StealthRules.isExposed(gameState, u)) u.id},
@@ -1657,6 +1659,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     });
   }
 
+  final _tapGuard = GlobalKey<SecondTapGuardState>();
+
   /// A tap on a waiting unit's tile asks about it. With a unit or troop selected the tap is their order (the caller
   /// sees to that); whatever else was selected makes way for the card.
   bool _waitingTapped(Position at) {
@@ -2005,7 +2009,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             gameState: gameState,
             bare: _ending,
             selection: selection,
-            map: _mapWithFlights(gameState, selection),
+            map: TapTarget(name: 'map', child: _mapWithFlights(gameState, selection)),
             picking: pickBar != null,
             verdictAt: _verdictAt,
             moreMenu: _moreMenu(gameState, enemyCity, army?.alerts ?? 0),
@@ -2921,6 +2925,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .toList(),
       onNearWaiting: (place) => _nearWaiting = place,
       onTileTap: (position) {
+        _tapGuard.currentState?.mapTapped();
         final near = _nearWaiting;
         _nearWaiting = null;
         if (_airTargetTapped(position)) return;
@@ -2943,6 +2948,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {
+        _tapGuard.currentState?.mapTapped();
         final at = GameState.unitById(gameState.units, unitId)?.position;
         if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
@@ -2951,6 +2957,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
+        _tapGuard.currentState?.mapTapped();
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
         if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
@@ -4004,6 +4011,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _onNewGame(ref.read(gameStateProvider));
     });
     ref.listen<GameState>(gameStateProvider, (previous, next) {
+      // A tap changed the forces: the same spot now takes only what was tapped. (Not with a new round: "Next turn" is
+      // not a button of the panel.)
+      if (previous != null &&
+          previous.turn == next.turn &&
+          previous.currentPlayerId == next.currentPlayerId &&
+          (!identical(previous.units, next.units) || !identical(previous.buildings, next.buildings))) {
+        _tapGuard.currentState?.gameChanged();
+      }
       if (next.isGameOver && !(previous?.isGameOver ?? false)) _showGameOverSoon();
       _trackExplored(previous, next);
       // The rounds recorded so far are packed, so that a long game does not fill the memory with them.
@@ -4031,7 +4046,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         _endPicks();
       }
     });
-    return _build3d(gameState, selection);
+    return SecondTapGuard(key: _tapGuard, child: _build3d(gameState, selection));
   }
 }
 

@@ -51,6 +51,7 @@ class Fortress extends Building implements UnitTrainer {
         UnitType.archer,
         UnitType.soldierTroop,
         UnitType.musketeer,
+        UnitType.machineGunTeam,
         UnitType.knight,
         UnitType.motorizedInfantry,
         UnitType.mechanizedInfantry,
