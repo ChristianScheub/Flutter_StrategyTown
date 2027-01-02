@@ -37,9 +37,10 @@ Left without a successor on purpose: the partisan, the spy, the battleship (the 
 
 ## What is still trained
 
-An older type leaves every list as soon as its successor is researched. Three stay longer, because the successor does
-another job (`UnitSpec.retiresWith`): the pikeman until the machine-gun team, the machine-gun team until the mechanised
-infantry, the anti-tank gun until the main battle tank is researched.
+An older type leaves a building's list as soon as its successor is researched and that building trains it; a type the
+mission needs stays (see Missions). Three stay longer, because the successor does another job (`UnitSpec.retiresWith`):
+the pikeman until the machine-gun team, the machine-gun team until the mechanised infantry, the anti-tank gun until the
+main battle tank is researched.
 
 A fortress trains what follows its soldiers and knights too: the later infantry and the tanks.
 

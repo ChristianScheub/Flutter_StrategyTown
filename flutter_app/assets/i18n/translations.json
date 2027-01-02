@@ -1480,7 +1480,7 @@
         },
         "upgrade": {
           "title": "Keep them modern",
-          "text": "Older units can be upgraded near a building that trains the newer one. Once you know the newer one, the old one is no longer trained."
+          "text": "Older units can be upgraded near a building that trains the newer one. Once the newer one is researched, the old one is usually no longer trained."
         }
       },
       "winning": {
@@ -10988,7 +10988,7 @@
         },
         "upgrade": {
           "title": "Halte sie modern",
-          "text": "Ältere Einheiten kannst du nahe einem Gebäude aufwerten, das die neuere ausbildet. Kennst du die neuere, bildest du die alte nicht mehr aus."
+          "text": "Ältere Einheiten kannst du nahe einem Gebäude aufwerten, das die neuere ausbildet. Ist die neuere erforscht, wird die alte meist nicht mehr ausgebildet."
         }
       },
       "winning": {

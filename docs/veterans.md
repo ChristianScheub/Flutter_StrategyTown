@@ -135,5 +135,5 @@ health proportion. It consumes all actions for this round. The cost is half
 the positive difference in the two list prices per resource, rounded up.
 Training discounts do not apply. Unload a galley before upgrading it. All lines and exceptions: [unit-upgrades.md](unit-upgrades.md).
 
-The training lists hide a predecessor once its direct successor is researched. The army overview can show available upgrades via
+The training lists usually hide a predecessor once its direct successor is researched. The army overview can show available upgrades via
 the optional Upgradeable units reminder.
