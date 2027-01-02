@@ -940,6 +940,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   /// The tiles of this selection were not away at the last [build].
   bool _wereOpen = false;
 
+  /// The tiles were open before the chips appeared: until they are folded they keep their size, so that the next tap
+  /// hits the same one.
+  bool _keepsSize = false;
+
+  /// The tiles are low, for a tile with chips on a very flat screen.
+  bool get _flatTiles => _crowded && !_keepsSize;
+
   /// The aircraft of a base stand in the place of the tiles until those are asked for.
   bool get _tilesAway => _crowded ? !_opened : _folded || ((_quiet || widget.hangar != null) && !_opened);
 
@@ -962,6 +969,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       _details = false;
       _opened = false;
       _wereOpen = false;
+      _keepsSize = false;
     }
   }
 
@@ -1062,7 +1070,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final crowded = strip != null && actions.isNotEmpty;
     // Open tiles stay open when chips appear for the same selection (training several units in a row); they start
     // folded only when such a tile is selected.
-    if (crowded && !_crowded && _wereOpen) _opened = true;
+    if (crowded && !_crowded && _wereOpen) _opened = _keepsSize = true;
     _crowded = crowded;
     _wereOpen = actions.isNotEmpty && !_tilesAway;
     final showTiles = actions.isNotEmpty && !_tilesAway && !cardOpen;
@@ -1124,7 +1132,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (infoScrolls && card != null) card,
       ...above,
       if (showTiles && !inline)
-        if (_crowded)
+        if (_flatTiles)
           line(_underClaim(actions, _tiles(actions, hint, big, flat: true)), tight: true)
         else
           line(
@@ -1160,7 +1168,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   ),
           ),
         if (card != null && !infoScrolls) card,
-        if (inline && !_crowded) _claimLine(actions),
+        if (inline && !_flatTiles) _claimLine(actions),
         if (hintRow) GatherHintRow(count: widget.addAll, onAddAll: widget.onAddAll!),
         _bar(unit, building, mine,
             foldable: foldable,
@@ -1168,7 +1176,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             addAll: addInBar,
             middle: !inline
                 ? null
-                : _crowded
+                : _flatTiles
                     ? _underClaim(actions, _inlineTiles(actions, hint, flat: true))
                     : _inlineTiles(actions, hint)),
       ],
@@ -1361,6 +1369,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               // (the button does what its word says, also after a "Fold" on another selection)
               if (_crowded) {
                 _opened = !_opened;
+                _keepsSize = false;
                 if (_opened) _infoChosen = false;
               } else if (_tilesAway) {
                 _folded = false;

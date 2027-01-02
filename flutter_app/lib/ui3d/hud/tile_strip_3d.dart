@@ -274,16 +274,18 @@ class PanelWithStrip extends StatelessWidget with ScrollsItself, TakesVerdict {
       final chips = strip is TileStrip3D;
       return PanelStrip(chips: chips ? strip : null, hint: chips ? null : strip, child: panel);
     }
-    return strip == null ? panel : _stacked(context);
+    // The same tree with and without a strip: chips that appear while units are trained one after the other must not
+    // build the panel anew, which would scroll its tiles back to the start, under the finger.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // (with the card of an attack open there is no height for the chips)
+        if (strip != null && !(HudVerdict.of(context)?.open ?? false)) ...[strip!, const SizedBox(height: 4)],
+        Flexible(
+            key: const ValueKey('underStrip'),
+            child: panel is ScrollsItself ? panel : SingleChildScrollView(child: panel)),
+      ],
+    );
   }
-
-  Widget _stacked(BuildContext context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // (with the card of an attack open there is no height for the chips)
-          if (!(HudVerdict.of(context)?.open ?? false)) ...[strip!, const SizedBox(height: 4)],
-          Flexible(child: panel is ScrollsItself ? panel : SingleChildScrollView(child: panel)),
-        ],
-      );
 }
