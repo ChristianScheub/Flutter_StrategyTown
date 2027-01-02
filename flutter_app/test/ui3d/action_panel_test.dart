@@ -203,7 +203,11 @@ void main() {
     final s = at({'gunpowder', 'mercenaries'});
     final help = actions(s, Selection(unitId: archer.id)).singleWhere((a) => a.id == 'upgradeUnit').help;
     expect(help, contains('walks 4 → 2'));
-    expect(help, contains('Range 3 → ${UnitSpecs.of(UnitType.musketeer).range}'));
+    // The musketeer shoots as far as the archer: nothing to warn of. The motorised infantry fights hand to hand.
+    expect(help, isNot(contains('Range')));
+    final musketeer = UnitFactory.createUnit(UnitType.musketeer, pos, ownerID: 'player');
+    final later = at({for (final t in TechTree.standard.technologies) if (t.era <= 4) t.id}).copyWith(units: [musketeer]);
+    expect(actions(later, Selection(unitId: musketeer.id)).singleWhere((a) => a.id == 'upgradeUnit').help, contains('Range 3 → 1'));
     List<String> hired(GameState s) => [
           for (final a in actions(s, Selection(buildingId: city.id)))
             if (CityCenter.hired.any((t) => a.id == 'train:${t.name}')) a.id,
