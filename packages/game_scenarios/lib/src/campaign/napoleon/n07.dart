@@ -68,6 +68,7 @@ final napoleonBorodino = mission(
     ],
     orders: [
       // Whoever comes near a redoubt or shoots at it meets its men. No leash: with one, they leave it too far behind.
+      // One gap is left: a cannon four tiles to the north, out of the tower's reach, is not answered.
       garrison('redoubts', const Area(24, 6, 26, 11), groups: {'north'}, leash: 0),
       garrison('redoubts', const Area(24, 15, 26, 20), groups: {'south'}, leash: 0),
       garrison('redoubts', const Area(31, 9, 33, 15), groups: {'great'}, leash: 0),
