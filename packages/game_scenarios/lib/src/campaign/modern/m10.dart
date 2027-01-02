@@ -119,10 +119,12 @@ final portAmbry = mission(
         Rout({'ring', 'general'}),
       ]),
     ],
-    orders: const [
+    orders: [
       // The siege army does not wait to be rolled up: some rounds after the landing it comes for the beach.
       Order('siege', Assault(), groups: {'ring'}, when: AnyOf([AllOf([InStage('port'), StageAge(12)]), GroupStruck({'ring'})])),
       Order('convoy', Flee(Area(28, 25, 34, 26)), when: InStage('port')),
+      // While it waits it drives at whoever comes up to it or shoots at it, and no further than one tile.
+      garrison('convoy', Area(29, 23, 32, 24), groups: {'convoy'}),
     ],
     named: {'people'},
     defeat: const [

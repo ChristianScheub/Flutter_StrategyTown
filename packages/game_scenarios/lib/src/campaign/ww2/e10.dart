@@ -123,12 +123,14 @@ final normandy = mission(
       // The size counts once the armour has arrived, the general's fall in the last act.
       Trigger('break', AllOf([Fired('reserve'), AnyOf([GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow), AllOf([InStage('pocket'), GroupBeaten('general')])])]), [Rout({'hedge', 'armour', 'general'})]),
     ],
-    orders: const [
+    orders: [
       Order('british', Hold(_thirdBeach), when: Not(RoundReached(3))),
       Order('british', Advance(Area(24, 20, 30, 26))),
       Order('seventh', Assault(), groups: {'armour'}),
       Order('seventh', Assault(), groups: {'hedge'}, when: GroupStruck({'hedge'})),
       Order('seventh', Assault(), groups: {'garrison'}, when: GroupStruck({'garrison'})),
+      // Until then the men of Cherbourg meet whoever comes to the fortress or shoots at it.
+      garrison('seventh', Area(24, 3, 30, 5), groups: {'garrison'}, leash: 0),
       Order('beach', Assault(), when: GroupStruck({'coast'})),
       // Once his fall would break the army, their general gets away when he is shot at.
       Order('seventh', Flee(Area(42, 14, 46, 18)), groups: {'general'}, when: AllOf([InStage('pocket'), GroupStruck({'general'})])),
