@@ -125,8 +125,18 @@ final Map<String, Policy Function()> lifeSolutions = {
         if (stage == 'fort') {
           // Their guard meets whoever comes up: the army gathers below the way in and storms it together.
           final there = ashore.where((id) => Bot.distance(bot.unit(id)!.position, at(27, 10)) <= 3).length;
-          storm = storm || there * 4 >= ashore.length * 3;
-          go(bot, storm ? at(24, 3) : at(27, 10), ashore);
+          storm = storm || there * 4 >= ashore.length * 3 || bot.state.turn >= 24;
+          if (!storm) {
+            go(bot, at(27, 10), ashore);
+          } else {
+            // The way in is one tile wide: at their guard first, and who finds no way through closes up behind.
+            final guard = nearestFoe(bot, at(27, 9), where: (u) => u.position.y <= 7 && u.position.x >= 20) ?? at(24, 3);
+            for (final id in ashore) {
+              final from = bot.unit(id)!.position;
+              bot.march(id, guard);
+              if (bot.unit(id)!.position == from) bot.march(id, at(27, 7));
+            }
+          }
         } else {
           final foe = nearestFoe(bot, at(12, 11));
           final strong = ashore.length >= 12;
@@ -176,7 +186,13 @@ final Map<String, Policy Function()> lifeSolutions = {
         final foe = nearestFoe(bot, at(10, 13), where: (u) => u.position.y > 8);
         final near = foe != null && Bot.distance(foe, at(10, 13)) <= 7;
         if (stage == 'light' && !near && bot.state.turn >= 24) {
-          go(bot, at(22, 4), men);
+          // The way over is one tile wide: at their guard first, and who finds no way through waits at its foot.
+          final guard = nearestFoe(bot, at(22, 8), where: (u) => u.position.y <= 7 && !u.isNaval) ?? at(22, 4);
+          for (final id in men) {
+            final from = bot.unit(id)!.position;
+            bot.march(id, guard);
+            if (bot.unit(id)!.position == from) bot.march(id, at(22, 8));
+          }
         } else if (near) {
           go(bot, foe, men);
         } else {
