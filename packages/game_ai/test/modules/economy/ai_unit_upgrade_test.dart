@@ -155,7 +155,8 @@ void main() {
         ...s.buildings,
         // More cities, so that the army lacks more than the first two.
         for (final x in [-12, 12]) Building.create(BuildingType.cityCenter, pos(x, 0), ownerID: me),
-      ]).updatePlayerResources(me, ResourcesCollection.empty().add(ResourceType.food, 3000).add(ResourceType.wood, 500).add(ResourceType.stone, 500).add(ResourceType.iron, 130));
+        // (no wood and no stone: the infantry costs neither)
+      ]).updatePlayerResources(me, ResourcesCollection.empty().add(ResourceType.food, 3000).add(ResourceType.iron, 130));
       final mem = AiMemory();
       for (var i = 3; i > 0; i--) {
         planOf(s.copyWith(turn: s.turn - i), level, mem);
@@ -169,7 +170,7 @@ void main() {
         s = session.state.copyWith(turn: s.turn + 1);
         final v = AiView(s, me);
         if (round > 2) {
-expect(v.amount(ResourceType.iron), greaterThanOrEqualTo(baseBuildingCosts[BuildingType.barracks]![ResourceType.iron]!),
+          expect(v.amount(ResourceType.iron), greaterThanOrEqualTo(baseBuildingCosts[BuildingType.barracks]![ResourceType.iron]!),
               reason: '${level.name}, round $round');
         }
         s = s.updatePlayerResources(me, s.getPlayerResources(me).add(ResourceType.food, 300).add(ResourceType.iron, 15));

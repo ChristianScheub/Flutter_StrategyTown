@@ -127,8 +127,11 @@ base class TrainingModule extends AiModule {
       final net = UpkeepRules.netFood(s.state, s.playerId) -
           (UnitSpecs.of(type).upkeep * ResearchRules.upkeepFactor(s.state, s.playerId)).ceil();
       if (net < 0 && v.amount(ResourceType.food) < -net * 25) continue;
-      // Two at once whatever it costs; the others leave what is saved for the barracks, without which no farm is built.
-      if (v.army.length >= 2 && !plan.canSpend(v, ResearchRules.trainingCost(s.state, s.playerId, city, type))) continue;
+      // Two at once whatever it costs; the others leave the iron that is saved for the barracks, without which no farm is
+      // built. (Wood and stone they do not cost, so a lack of those stops nobody.)
+      final iron = ResearchRules.trainingCost(s.state, s.playerId, city, type)[ResourceType.iron] ?? 0;
+      final saved = plan.savingForBarracks ? baseBuildingCosts[BuildingType.barracks]![ResourceType.iron]! : 0;
+      if (v.army.length >= 2 && v.amount(ResourceType.iron) - iron < saved) continue;
       if (s.train(city.id, type)) return true;
     }
     return false;
