@@ -114,7 +114,12 @@ class BuildingPage extends StatelessWidget {
   /// The units it trains, those the player can train first.
   Widget _trains(BuildContext context, BuildingFacts facts) {
     final state = codex.state;
-    bool can(UnitType unit) => state == null || ResearchRules.canTrain(state, state.currentPlayerId, unit);
+    final trainer = Building.create(facts.type, const Position(x: 0, y: 0), ownerID: '');
+    bool can(UnitType unit) =>
+        state == null ||
+        (trainer is UnitTrainer
+            ? ResearchRules.canTrainAt(state, state.currentPlayerId, trainer as UnitTrainer, unit)
+            : ResearchRules.canTrain(state, state.currentPlayerId, unit));
     final byEra = [...facts.trains]..sort((a, b) => UnitCatalog.eraOf(a.unit) - UnitCatalog.eraOf(b.unit));
     final sorted = [...byEra.where((t) => can(t.unit)), ...byEra.where((t) => !can(t.unit))];
     return CodexBlock(
