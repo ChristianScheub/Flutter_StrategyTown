@@ -8,6 +8,7 @@ import 'package:flutter_city_frontend/ui3d/army/army_overview.dart';
 import 'package:flutter_city_frontend/ui3d/army/army_sheet.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
 
 import '../ui3d/upgrade_world.dart';
 import 'shot_tools.dart';
@@ -30,6 +31,7 @@ void main() {
       tester.platformDispatcher.localesTestValue = [const Locale('de')];
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearAllTestValues);
+      var world = upgradeWorld();
       await tester.pumpWidget(shootable(MaterialApp(
         debugShowCheckedModeBanner: false,
         localizationsDelegates: AppTexts.delegates,
@@ -38,12 +40,12 @@ void main() {
         home: ColoredBox(
           color: const Color(0xFF34482F),
           // (the texts of the overview are made with the language at hand)
-          child: Builder(builder: (context) => Align(
+          child: StatefulBuilder(builder: (context, update) => Align(
             alignment: Alignment.bottomCenter,
             child: Material(
               type: MaterialType.transparency,
               child: ArmyOverviewSheet(
-                overview: ArmyOverview.of(upgradeWorld()),
+                overview: ArmyOverview.of(world),
                 round: 3,
                 marches: const [],
                 harvest: const {},
@@ -59,7 +61,13 @@ void main() {
                 onCancelAllMarches: () {},
                 onStopHarvest: (_) {},
                 onStopWall: (_) {},
-                onUpgrade: (n) => n.unitIds.length,
+                onUpgrade: (n) {
+                  for (final id in n.unitIds) {
+                    world = UnitUpgradeRules.upgrade(world, 'player', id).state;
+                  }
+                  update(() {});
+                  return n.unitIds.length;
+                },
                 onEndTurn: () {},
                 onClose: () {},
               ),
