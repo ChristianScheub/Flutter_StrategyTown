@@ -76,13 +76,12 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final parts = <String>[
       if (s['round'] != null) context.t('common:round', args: {'number': s['round'] as Object}),
       if (s['players'] != null) context.t('common:players', count: s['players'] as int),
-      _ago(s['timestamp'] as String?),
+      _ago(SaveGameService.savedAt(s)),
     ].where((p) => p.isNotEmpty);
     return parts.join(' · ');
   }
 
-  String _ago(String? iso) {
-    final t = DateTime.tryParse(iso ?? '');
+  String _ago(DateTime? t) {
     if (t == null) return '';
     final d = DateTime.now().difference(t);
     if (d.inMinutes < 1) return context.t('start:savedJustNow');

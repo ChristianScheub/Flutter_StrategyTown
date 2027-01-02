@@ -142,7 +142,8 @@ class SaveGameService {
     }
   }
 
-  /// Returns a list of all saved games with their metadata
+  /// All saved games with their metadata, oldest first: in the order they were made. That order is the list's own, never
+  /// worked out from the times in it: the clock of a phone can be set back.
   static Future<List<Map<String, dynamic>>> getSaveList() async {
     final saveListJson = await (await SaveStore.instance()).readList(_saveListKey);
     
@@ -151,6 +152,14 @@ class SaveGameService {
         .toList();
   }
   
+  /// When [save] (an entry of the list) was made, in the time of where the phone is now: for the player to read, not to
+  /// tell which save is newer (see [getSaveList]). Null if the entry does not say.
+  static DateTime? savedAt(Map<String, dynamic> save) => DateTime.tryParse(save['timestamp'] as String? ?? '')?.toLocal();
+
+  /// The clock, for a test to set.
+  @visibleForTesting
+  static DateTime Function() now = DateTime.now;
+
   /// The name a save gets when none is typed (the list shows its round and
   /// when it was made).
   static const String defaultName = 'Save';
@@ -178,6 +187,9 @@ class SaveGameService {
 
   static int _lastStamp = 0;
 
+  /// The number of each save written since the app started, by its key: counts up with every save, whatever the clock does.
+  static final Map<String, int> _stamps = {};
+
   /// The change to the save list that is being made, if any. (Nothing is held while none is: a future kept here
   /// would belong to the zone it was made in.)
   static Completer<void>? _listChange;
@@ -204,11 +216,11 @@ class SaveGameService {
     String? saveKey;
     // When and under which number: fixed now, with the game, so a save that is written for longer than a later one
     // stays the older of the two.
-    final timestamp = DateTime.now();
+    final timestamp = now();
     final game = _gameId;
     var stamp = timestamp.millisecondsSinceEpoch;
     if (stamp <= _lastStamp) stamp = _lastStamp + 1;
-    _lastStamp = stamp;
+    final order = _lastStamp = stamp;
     try {
       // The game and its recording are taken now, before the first wait: packing them takes a while and the game goes on.
       // The text is written in slices: see [encodeGameInSlices] for why it is still this moment's game.
@@ -242,7 +254,7 @@ class SaveGameService {
       final saveMetadata = {
         'key': saveKey,
         'name': saveName,
-        'timestamp': timestamp.toIso8601String(),
+        'timestamp': timestamp.toUtc().toIso8601String(),
         // For the load list: what the game looked like when it was saved.
         'round': gameState.turn,
         'game': ?game,
@@ -258,8 +270,15 @@ class SaveGameService {
       };
 
       // Update save list
-      // (the game may have ended while this was written)
-      await _changeSaveList(store, (list) => [...list, jsonEncode({...saveMetadata, if (_ended.contains(game)) 'ended': true})]);
+      _stamps[saveKey] = order;
+      await _changeSaveList(store, (list) {
+        // At the end, but before one that was asked for later and is written already.
+        final later = list.indexWhere((item) => (_stamps[(jsonDecode(item) as Map<String, dynamic>)['key']] ?? 0) > order);
+        return [...list]..insert(
+            later < 0 ? list.length : later,
+            // (the game may have ended while this was written)
+            jsonEncode({...saveMetadata, if (_ended.contains(game)) 'ended': true}));
+      });
 
       return true;
     } catch (e) {
@@ -397,8 +416,7 @@ class SaveGameService {
   static bool _isAutoSave(Map<String, dynamic> save) => (save['name'] as String? ?? '').startsWith(autoSaveName);
 
   static Future<void> _pruneAutoSaves({required int keep}) async {
-    final autos = (await getSaveList()).where(_isAutoSave).toList()
-      ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
+    final autos = (await getSaveList()).where(_isAutoSave).toList();
     if (autos.length <= keep) return;
     // Not counted, and not dropped: the one about to be loaded, and those that can no longer be loaded (they are not
     // thrown away behind the player's back).
@@ -414,12 +432,17 @@ class SaveGameService {
   }
 
   /// Which of [autos] (oldest first, at least two) makes room: the first that follows the one before it too closely
-  /// (never the newest, nor the last one of a game), else the oldest.
+  /// (never the newest, nor the last one of a game), else the oldest. Where the clock was set back in between, how close
+  /// they are is not known, and both stay.
   @visibleForTesting
   static int autoSaveToDrop(List<Map<String, dynamic>> autos) {
-    DateTime at(int i) => DateTime.parse(autos[i]['timestamp'] as String);
+    bool tooClose(int i) {
+      final before = savedAt(autos[i - 1]), at = savedAt(autos[i]);
+      return before != null && at != null && !at.isBefore(before) && at.difference(before) < autoSaveSpacing;
+    }
+
     for (var i = 1; i < autos.length - 1; i++) {
-      if (autos[i]['game'] == autos[i + 1]['game'] && at(i).difference(at(i - 1)) < autoSaveSpacing) return i;
+      if (autos[i]['game'] == autos[i + 1]['game'] && tooClose(i)) return i;
     }
     return 0;
   }
@@ -461,13 +484,9 @@ class SaveGameService {
 
   /// The newest save made by the game itself or by Quick Save, or null. [running]: only of a game that has not
   /// ended, as "Continue" offers it.
-  static Future<Map<String, dynamic>?> latestAutoOrQuickSave({bool running = false}) async {
-    final saves = (await getSaveList())
-        .where((s) => (_isAutoSave(s) || s['name'] == 'Quick Save') && !(running && (s['over'] == true || s['ended'] == true)))
-        .toList()
-      ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
-    return saves.isEmpty ? null : saves.last;
-  }
+  static Future<Map<String, dynamic>?> latestAutoOrQuickSave({bool running = false}) async => (await getSaveList())
+      .where((s) => (_isAutoSave(s) || s['name'] == 'Quick Save') && !(running && (s['over'] == true || s['ended'] == true)))
+      .lastOrNull;
 
   static const String _recordingPrefix = 'game_recording_';
 

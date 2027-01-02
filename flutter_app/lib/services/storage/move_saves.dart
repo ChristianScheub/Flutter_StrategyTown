@@ -53,13 +53,9 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
       }
     }
 
-    // One entry per save; the list of [to] first, then what only [from] knows.
-    final list = <String, String>{};
-    for (final entry in [...thereList, ...oldList]) {
-      list.putIfAbsent((jsonDecode(entry) as Map<String, dynamic>)['key'] as String, () => entry);
-    }
+    final list = mergeSaveLists(thereList, oldList);
     listWritten = true;
-    await to.writeList(saveListKey, list.values.toList());
+    await to.writeList(saveListKey, list);
     if ((await to.readList(saveListKey)).length != list.length) throw StateError('The list of saves did not arrive');
   } catch (_) {
     // Copies left behind would take room, and could bring back a save deleted later.
@@ -84,6 +80,25 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
   for (final key in inOrder) {
     await from.remove(key);
   }
+}
+
+/// The entries of two lists of saves as one list, oldest first, each save once (as [there] has it). Each list keeps its
+/// own order, which is that of the making of its saves; only how the two lie between each other is told by the time, which
+/// is in the key of a save.
+List<String> mergeSaveLists(List<String> there, List<String> old) {
+  String key(String entry) => (jsonDecode(entry) as Map<String, dynamic>)['key'] as String;
+  int time(String entry) => int.tryParse(key(entry).split('_').last) ?? 0;
+  final known = there.map(key).toSet();
+  final merged = <String>[];
+  var next = 0;
+  for (final entry in old) {
+    if (!known.add(key(entry))) continue;
+    while (next < there.length && time(there[next]) <= time(entry)) {
+      merged.add(there[next++]);
+    }
+    merged.add(entry);
+  }
+  return [...merged, ...there.skip(next)];
 }
 
 /// When the map of a `map.` entry was changed last (0: an entry that does not say).
