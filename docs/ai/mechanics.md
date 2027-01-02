@@ -71,8 +71,8 @@ Measured with `AiExperiment.offFor['unitUpgrade']`, two players, one with and on
 
 | Level | Games | Won with | Won without | Open | Army with / without | Outdated units with / without |
 |---|---|---|---|---|---|---|
-| Medium | 158 | 41 | 25 | 92 | 9370 / 7494 | 50 / 88 |
-| Hard | 158 | 55 | 55 | 48 | 7929 / 7909 | 32 / 41 |
+| Medium | 158 | 41 | 25 | 92 | 9370 / 7488 | 49 / 88 |
+| Hard | 158 | 56 | 55 | 47 | 7895 / 7769 | 31 / 40 |
 
-Most games on Hard end before the first generation is old. Of the 3 player games on Hard with the seeds 1 to 12, one stays open
-after 250 rounds (three before).
+Most games on Hard end before the first generation is old. Of the 3 player games on Hard with the seeds 1 to 12, three stay open
+after 250 rounds. (The table was measured before the musketeer's range rose to 3.)

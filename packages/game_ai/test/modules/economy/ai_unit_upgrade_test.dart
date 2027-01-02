@@ -155,7 +155,8 @@ void main() {
         ...s.buildings,
         // More cities, so that the army lacks more than the first two.
         for (final x in [-12, 12]) Building.create(BuildingType.cityCenter, pos(x, 0), ownerID: me),
-      ]).updatePlayerResources(me, ResourcesCollection.empty().add(ResourceType.food, 3000).add(ResourceType.wood, 500).add(ResourceType.stone, 500).add(ResourceType.iron, 130));
+        // (no wood and no stone: the infantry costs neither)
+      ]).updatePlayerResources(me, ResourcesCollection.empty().add(ResourceType.food, 3000).add(ResourceType.iron, 130));
       final mem = AiMemory();
       for (var i = 3; i > 0; i--) {
         planOf(s.copyWith(turn: s.turn - i), level, mem);
@@ -169,12 +170,38 @@ void main() {
         s = session.state.copyWith(turn: s.turn + 1);
         final v = AiView(s, me);
         if (round > 2) {
-expect(v.amount(ResourceType.iron), greaterThanOrEqualTo(baseBuildingCosts[BuildingType.barracks]![ResourceType.iron]!),
+          expect(v.amount(ResourceType.iron), greaterThanOrEqualTo(baseBuildingCosts[BuildingType.barracks]![ResourceType.iron]!),
               reason: '${level.name}, round $round');
         }
         s = s.updatePlayerResources(me, s.getPlayerResources(me).add(ResourceType.food, 300).add(ResourceType.iron, 15));
       }
       expect(soldiers(), greaterThan(2), reason: level.name);
     }
+  });
+
+  test('while the price of a new capital is saved, a lack of stone keeps no city from hiring either', () {
+    var s = world(mine: const {'mercenaries'}, units: [
+      for (var i = 0; i < 6; i++) UnitFactory.createUnit(UnitType.tank, pos(i - 3, 1), ownerID: 'foe'),
+    ]);
+    s = s.copyWith(buildings: [
+      ...s.buildings,
+      for (final x in [-12, 12]) Building.create(BuildingType.cityCenter, pos(x, 0), ownerID: me),
+      for (final (i, t) in [BuildingType.lumberCamp, BuildingType.mine].indexed) Building.create(t, pos(i, -2), ownerID: me),
+    ], capitalClaims: [
+      CapitalClaim(loser: me, holder: 'foe', cityId: 'lost', lastRound: s.turn + 100000),
+    ]).updatePlayerResources(me, ResourcesCollection.empty().add(ResourceType.food, 5000).add(ResourceType.iron, 500000));
+    final mem = AiMemory();
+    for (var i = 3; i > 0; i--) {
+      planOf(s.copyWith(turn: s.turn - i), AiDifficulty.hardRules, mem);
+    }
+    final plan = planOf(s, AiDifficulty.hardRules, mem);
+    expect(plan.phase, AiPhase.defend);
+    final session = PlayerSession(s, me);
+    final t = TurnContext.forPlan(session, mem, plan);
+    PurchaseGuard.protect(session, plan, plan.profile, () => AiView(session.state, me));
+    expect(CapitalRules.reserve(s, me), isNotEmpty);
+    expect(session.allowsPurchase, isNotNull);
+    TrainingModule(t).run();
+    expect(session.state.units.where((u) => u.ownerID == me && CityCenter.hired.contains(u.type)), hasLength(3));
   });
 }

@@ -3,24 +3,38 @@ import 'package:game_core/game_core.dart';
 import 'army_plays.dart';
 import 'army_tactics.dart';
 import 'bot.dart';
+import 'firing_line.dart';
 import 'solutions.dart';
 
 final Map<String, Policy Function()> frederickSolutions = {
   'frederick_01': () => (bot) => stageOf(bot) == 'charge' ? stand(bot, at(12, 9)) : against(bot, ['foot'], at(20, 9)),
   'frederick_02': () => (bot) => stageOf(bot) == 'village' ? stand(bot, at(11, 9)) : against(bot, ['line', 'first'], at(22, 9)),
-  // The Saxons and, later, the Austrians sally when shot at: turn on them early.
-  'frederick_03': () => _near(11, (bot) => stageOf(bot) == 'saxons' ? against(bot, ['saxons'], at(18, 6)) : against(bot, ['austrians'], at(20, 9))),
+  // Straight at the Saxons: they must be beaten by dawn.
+  'frederick_03': () {
+    final line = FiringLine(patience: -1);
+    return (bot) => stageOf(bot) == 'saxons'
+        ? line.play(bot, group(bot, 'saxons'), at(18, 6))
+        : line.play(bot, group(bot, 'austrians'), at(20, 9));
+  },
   // The Austrians are free to come: turn on them from farther off.
   'frederick_04': () => _near(10, (bot) => stageOf(bot) == 'guns' && group(bot, 'field').length >= 4
       // The field army first, before it reaches the camp.
       ? against(bot, ['field'], at(24, 12))
       : against(bot, ['battery', 'hussars', 'field'], at(20, 7))),
-  // Wait at the river for the head of the column, and do not run far after what comes.
-  'frederick_05': () => _near(3, (bot) => bot.state.turn < 4
-      ? stand(bot, at(23, 9))
-      : stageOf(bot) == 'relief' ? against(bot, ['column'], at(21, 9)) : against(bot, ['saxons'], at(8, 9))),
-  // Stand at the ponds and let the wing come into the guns, then the army.
-  'frederick_06': () => (bot) => stageOf(bot) == 'wing' ? stand(bot, at(21, 12)) : against(bot, ['reserve', 'army'], at(24, 12)),
+  // Wait at the river: the column comes into the fire. Whoever is hurt goes back early.
+  'frederick_05': () {
+    final line = FiringLine(hurt: 50);
+    return (bot) => stageOf(bot) == 'relief'
+        ? line.play(bot, group(bot, 'column'), at(21, 9))
+        : line.play(bot, group(bot, 'saxons'), at(8, 9));
+  },
+  // The guns at the ponds draw the wing into the line, then the army.
+  'frederick_06': () {
+    final line = FiringLine();
+    return (bot) => stageOf(bot) == 'wing'
+        ? line.play(bot, group(bot, 'wing'), at(18, 12))
+        : line.play(bot, [...group(bot, 'army'), ...group(bot, 'reserve')], at(24, 12));
+  },
   // The ridge and the battery sally: hold the body together and turn only on who comes close.
   'frederick_07': () => _near(4, (bot) {
         if (stageOf(bot) == 'try') {
@@ -32,14 +46,23 @@ final Map<String, Policy Function()> frederickSolutions = {
           walk(bot, at(3, 12));
         }
       }),
-  'frederick_08': () => (bot) => bot.state.turn < 12
-      // Draw up across their way first, then fall on them.
-      ? stand(bot, at(30, 10))
-      : against(bot, ['column'], at(34, 14)),
-  'frederick_09': () => (bot) => stageOf(bot) == 'bakery'
-      ? against(bot, ['garrison'], at(21, 11))
+  // Draw up across their way first, then fall on them; once they turn on the army, let them come.
+  'frederick_08': () {
+    final line = FiringLine(hurt: 50);
+    return (bot) {
+      if (bot.state.turn < 13) return stand(bot, at(30, 10));
+      line.patience = bot.state.scenario!.objectives!.fired.contains('rear') ? 1 : -1;
+      line.play(bot, group(bot, 'column'), at(34, 14));
+    };
+  },
+  'frederick_09': () {
+    final line = FiringLine(patience: 0, hurt: 20);
+    return (bot) {
+      if (stageOf(bot) == 'bakery') return line.play(bot, group(bot, 'garrison'), at(21, 11));
       // The corps across the road first: there is no way round it.
-      : group(bot, 'corps').length > 2 ? against(bot, ['corps'], at(28, 11)) : walk(bot, at(35, 11)),
+      group(bot, 'corps').length > 3 ? line.play(bot, group(bot, 'corps'), at(28, 11)) : walk(bot, at(35, 11));
+    };
+  },
   'frederick_10': () {
     final north = along([at(21, 6), at(29, 6)]);
     final south = along([at(21, 8), at(21, 17), at(21, 28), at(29, 28)]);

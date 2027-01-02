@@ -26,7 +26,7 @@ final frederickPrague = mission(
       unit(UnitType.commander, 10, 20, 'schwerin'), ...block(UnitType.musketeer, 11, 18, 5, width: 1, tag: 'column'),
     ]),
     directed('wing', 'Austrian wing', [
-      ...block(UnitType.musketeer, 22, 5, 12, width: 1, tag: 'wing'), ...block(UnitType.cannon, 23, 6, 3, width: 1, tag: 'wing'),
+      ...block(UnitType.musketeer, 22, 5, 12, width: 1, tag: 'wing'), ...block(UnitType.cannon, 23, 6, 7, width: 1, tag: 'wing'),
     ]),
     directed('army', 'Austrian army', [
       house(33, 12),
@@ -53,7 +53,7 @@ final frederickPrague = mission(
       Stage('army', [Goal('army', GroupBroken({'army'}, fewerThan: 8))]),
     ],
     // Shot at from afar, nobody stands and takes it: the wing charges at its third loss, the others are free at once.
-    triggers: const [Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), [])],
+    triggers: const [Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 17), [])],
     orders: [
       // The old marshal stays behind his column.
       const Order('schwerin', Advance(Area(14, 19, 16, 20)), groups: {'schwerin'}),

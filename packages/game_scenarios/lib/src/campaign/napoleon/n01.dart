@@ -25,7 +25,7 @@ final napoleonToulon = mission(
       unit(UnitType.musketeer, 6, 3),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 2700)),
     directed('fort', 'Fort Mulgrave', [
-      fortress(19, 5), ...block(UnitType.musketeer, 17, 6, 6, width: 6, tag: 'fort'),
+      fortress(19, 5), ...block(UnitType.musketeer, 17, 6, 5, width: 6, tag: 'fort'),
       unit(UnitType.cannon, 17, 5, 'fort'), unit(UnitType.cannon, 21, 5, 'fort'),
     ]),
     directed('landing', 'British landing', const [], quietRounds: 0, otherwise: const Assault()),

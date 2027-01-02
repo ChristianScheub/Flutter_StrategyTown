@@ -3,55 +3,63 @@ import 'package:game_core/game_core.dart';
 import 'army_plays.dart';
 import 'army_tactics.dart';
 import 'bot.dart';
+import 'firing_line.dart';
 import 'solutions.dart' hide hunt;
-import 'solutions_caesar.dart';
 import 'solutions_ww1.dart' show foes, hunt;
 
 final Map<String, Policy Function()> napoleonSolutions = {
-  'napoleon_01': () => (bot) {
-        // The guns stay at the foot of the hill until the fort is taken: the garrison comes out at them.
-        final guns = [for (final u in bot.mine(UnitType.cannon)) u.id];
-        final rest = [for (final u in bot.mine()) if (u.isCombatUnit && !guns.contains(u.id)) u.id];
-        final storming = stageOf(bot) == 'fort';
-        detached.addAll(guns);
-        bot.strike(guns);
-        for (final id in guns) {
-          bot.march(id, storming ? at(19, 10) : at(19, 6));
-        }
-        bot.strike(rest);
-        if (!storming) {
-          // Everybody into the mouth of the fort: let them come to it.
-          for (final id in rest) {
-            bot.march(id, at(19, 6));
-          }
-          bot.strike(rest);
-        } else if (bot.state.turn <= 5) {
-          // Close up in front of the hill first.
-          walk(bot, at(19, 9));
+  'napoleon_01': () {
+    final line = FiringLine(patience: 4), hill = FiringLine(patience: _never);
+    // The guns stay out of the muskets' reach and go back early; in the fort they may fire from the second row.
+    final battery = FiringLine(patience: _never, hurt: 60);
+    return (bot) {
+      final guns = [for (final u in bot.mine(UnitType.cannon)) u.id];
+      detached.addAll(guns);
+      if (stageOf(bot) == 'fort') {
+        final fort = group(bot, 'fort');
+        battery.cover = 0;
+        if (fort.isNotEmpty) {
+          // Wait at the mouth of the fort for the garrison; go in for the last of it.
+          line.patience = fort.length <= 5 ? -1 : 4;
+          battery.play(bot, const [], at(19, 10), men: guns);
+          line.play(bot, fort, at(19, 9));
         } else {
-          against(bot, ['fort'], at(19, 6));
-          for (final u in bot.mine(UnitType.soldierTroop)) {
-            bot.march(u.id, at(19, 6));
-            bot.run(Attack(bot.me, u.id, at(19, 5)));
+          for (final id in [...guns, ...fighters(bot)]) {
+            if (bot.run(Attack(bot.me, id, at(19, 5)))) continue;
+            bot.march(id, at(19, guns.contains(id) ? 9 : 6));
+            bot.run(Attack(bot.me, id, at(19, 5)));
           }
         }
-        bot.strike(guns);
-        detached.clear();
-      },
-  'napoleon_02': () => (bot) {
-        // Meet their horse with the line first.
-        if (bot.state.turn <= 3) return stand(bot, at(12, 10));
-        // Three horsemen over the ford, to hold its far end.
-        final riders = [if (group(bot, 'guns').length <= 2) for (final u in bot.mine(UnitType.dragoon)) u.id];
-        for (final id in riders) {
+      } else {
+        // The landing has to come up through the mouth: hold the hill, and go out for the last of it.
+        final landing = group(bot, 'landing');
+        battery.cover = 4;
+        battery.play(bot, const [], at(19, 5), men: guns);
+        line.patience = -1;
+        landing.isNotEmpty && landing.length <= 5 ? line.play(bot, landing, at(19, 6)) : hill.play(bot, const [], at(19, 6));
+      }
+      detached.clear();
+    };
+  },
+  'napoleon_02': () {
+    final line = FiringLine(patience: -1);
+    return (bot) {
+      final guns = group(bot, 'guns');
+      if (stageOf(bot) == 'guns' && guns.length <= 2) {
+        // The horse over the ford, to hold its far end; when the guns are gone, whoever is near goes with it.
+        final near = fighters(bot)
+          ..sort((a, b) => Bot.distance(bot.unit(a)!.position, at(21, 17)).compareTo(Bot.distance(bot.unit(b)!.position, at(21, 17))));
+        for (final id in {for (final u in bot.mine(UnitType.dragoon)) u.id, if (guns.isEmpty) ...near.take(4)}) {
           bot.march(id, at(21, 17));
           bot.strike([id]);
+          detached.add(id);
         }
-        detached.addAll(riders);
-        stageOf(bot) == 'cross' ? walk(bot, at(22, 9)) : against(bot, ['guns', 'returning'], at(22, 9));
-        detached.clear();
-        generalBehind(bot, 1);
-      },
+      }
+      line.play(bot, stageOf(bot) == 'cross' ? group(bot, 'rearguard') : guns, at(22, 9));
+      detached.clear();
+      generalSafe(bot);
+    };
+  },
   'napoleon_03': () => (bot) => holdPost(bot, 4, at(4, 12), () {
         final camp = group(bot, 'camp');
         final gone = camp.any((p) => p.x < 28);
@@ -84,33 +92,38 @@ final Map<String, Policy Function()> napoleonSolutions = {
             against(bot, ['russian', 'allies.columns', 'allies.centre', 'allies.general'], at(30, 14));
         }
       },
-  'napoleon_06': () => _engaging(9, (bot) => holdPost(bot, stageOf(bot) == 'first' ? 7 : 0, at(3, 9), () {
-        stageOf(bot) == 'first' ? against(bot, ['first'], at(24, 5)) : against(bot, ['ruechel', 'second'], at(24, 8));
-        // Ruechel comes in behind the army: the general stays with the men, a little behind their middle.
-        // At the camp while the first corps is beaten; then with the men, as the hint asks.
-        if (stageOf(bot) == 'first') return generalAway(bot, at(3, 9));
-        final men = [for (final id in fighters(bot)) bot.unit(id)!.position]..sort((a, b) => a.x - b.x);
-        for (final u in bot.mine(UnitType.commander)) {
-          if (men.isNotEmpty) bot.march(u.id, at(men[men.length ~/ 2].x - 4, men[men.length ~/ 2].y));
-        }
-      })),
-  'napoleon_07': () => (bot) => holdPost(bot, 6, at(4, 12), () {
-        final enemy = bot.state.getBuildingAt(at(24, 8))?.ownerID;
-        final target = stageOf(bot) == 'fleches'
-            ? (enemy != null && enemy != bot.me ? at(24, 8) : at(24, 17))
-            : at(31, 12);
-        skirmish(bot);
-        for (final u in [...bot.mine().where((u) => !detached.contains(u.id))]) {
-          if (!u.isCombatUnit || u.type == UnitType.commander || bot.unit(u.id) == null) continue;
-          // The Guard stays back; the dragoons take the redoubts.
-          if (u.type == UnitType.soldierTroop) continue;
-          final gun = u.type == UnitType.cannon;
-          final melee = u.type == UnitType.dragoon;
-          bot.march(u.id, Position(x: target.x - (gun ? 3 : melee ? 0 : 2), y: target.y));
-          bot.run(Attack(bot.me, u.id, target));
-        }
-        skirmish(bot);
-      }),
+  'napoleon_06': () {
+    final line = FiringLine();
+    return (bot) {
+      final first = stageOf(bot) == 'first';
+      holdPost(bot, first ? 7 : 0, at(3, 9), () {
+        first
+            ? line.play(bot, group(bot, 'first'), at(24, 5))
+            : line.play(bot, [...group(bot, 'ruechel'), ...group(bot, 'second')], at(24, 8));
+        // Ruechel comes in behind the army. The general is at the camp while the first corps is beaten; then with the men,
+        // as the hint asks, but out of the enemy's reach.
+        first ? generalAway(bot, at(3, 9)) : generalSafe(bot);
+      });
+    };
+  },
+  'napoleon_07': () {
+    final line = FiringLine(hurt: 20, standing: 'redoubts');
+    return (bot) => holdPost(bot, 4, at(4, 12), () {
+          final south = bot.state.getBuildingAt(at(24, 17))?.ownerID;
+          final target = stageOf(bot) == 'fleches' ? (south != null && south != bot.me ? at(24, 17) : at(24, 8)) : at(31, 12);
+          // The Guard stays back; the dragoons take the redoubts, everybody else keeps as far off as he shoots.
+          final men = [for (final id in fighters(bot)) if (bot.unit(id)!.type != UnitType.soldierTroop) id];
+          line.fire(bot, men);
+          for (final id in men) {
+            final u = bot.unit(id);
+            if (u == null) continue;
+            final range = u.combatCapability!.attackRange;
+            bot.march(id, at(target.x - (range > 1 ? range : 0), target.y));
+            bot.run(Attack(bot.me, id, target));
+          }
+          line.fire(bot, men);
+        });
+  },
   'napoleon_08': () => _engaging(4, (bot) {
         huntAll(bot, at(24, 7));
         if (bot.state.turn > 5) {
@@ -212,16 +225,8 @@ final Map<String, Policy Function()> napoleonSolutions = {
       },
 };
 
-/// The general keeps just behind the men ([towards] 1: the enemy stands to the right of them; -1: they face a foe
-/// from behind, so he goes to the far end).
-void generalBehind(Bot bot, int towards) {
-  final men = [for (final id in fighters(bot)) bot.unit(id)!.position]..sort((a, b) => (a.x - b.x) * towards);
-  if (men.isEmpty) return;
-  final rear = men.first;
-  for (final u in bot.mine(UnitType.commander)) {
-    bot.march(u.id, at(rear.x - towards, rear.y));
-  }
-}
+/// So much patience that the line never goes in by itself.
+const _never = 99;
 
 /// [count] fighters, the ones nearest to [post], go there, stay and hit whoever comes; [army] is played with the rest.
 void holdPost(Bot bot, int count, Position post, void Function() army) {

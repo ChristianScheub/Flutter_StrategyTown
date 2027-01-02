@@ -285,7 +285,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (28) | — | 1 commander, 16 musketeers, 8 dragoons, 3 cannons |
 | Ally: Schwerin (6) | guard: `Advance(ponds)`; the musketeers `Protect` him | 5 musketeers, 1 commander |
-| Austrian wing (15) | guard: hold the ponds | 12 musketeers, 3 cannons |
+| Austrian wing (19) | guard: hold the ponds | 12 musketeers, 7 cannons |
 | Austrian army (22) | guard: Spawn at round 6, then `Hold` | 14 musketeers, 8 dragoons |
 | Charles's reserve (14) | guard: Spawn on your flank when the wing is broken, then `Assault` | 8 dragoons, 6 musketeers |
 
@@ -490,7 +490,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | # | Kind of task | Your army | Enemy | New for the player | Difficulty |
 |---|---|---|---|---|---|
-| 1 | hold the line while the cavalry breaks | 12 + 6 allied | 12 | musket range 2 | easy |
+| 1 | hold the line while the cavalry breaks | 12 + 6 allied | 12 | musket range 3 | easy |
 | 2 | hold a village, then counter | 11 | 18 | dragoons, two halves of an army | easy to medium |
 | 3 | two enemy wings, one after the other | 21 | 32 | timing, attack before the enemy is ready | medium |
 | 4 | storm a battery uphill | 17 | 32 | silencing a battery | medium |

@@ -21,11 +21,13 @@ abstract final class PurchaseGuard {
       final state = session.state;
       final me = session.playerId;
       Map<ResourceType, int> cost;
+      var hires = false;
       if (command is TrainUnit) {
         final at = RuleLookup.placeOfBuilding(state.buildings, command.buildingId);
         final b = at < 0 ? null : state.buildings[at];
         if (b is! UnitTrainer) return true;
         cost = ResearchRules.trainingCost(state, me, b as UnitTrainer, command.unitType);
+        hires = b is CityCenter && CityCenter.hired.contains(command.unitType);
       } else if (command is UpgradeBuilding) {
         final at = RuleLookup.placeOfBuilding(state.buildings, command.buildingId);
         final b = at < 0 ? null : state.buildings[at];
@@ -44,7 +46,7 @@ abstract final class PurchaseGuard {
       // The price of a new capital is held back while it can be saved up in time.
       final keepsCapital = capitalReserve.entries
           .every((e) => (cost[e.key] ?? 0) == 0 || seen.amount(e.key) - (cost[e.key] ?? 0) >= e.value);
-      final allowed = keepsCapital && plan.canSpend(seen, cost, against: against);
+      final allowed = keepsCapital && (hires ? plan.canHire(seen, cost) : plan.canSpend(seen, cost, against: against));
       if (!allowed && command is TrainUnit && !reported && onTrainingReserved != null &&
           !plan.savingForBarracks && seen.canAfford(cost)) {
         reported = true;
