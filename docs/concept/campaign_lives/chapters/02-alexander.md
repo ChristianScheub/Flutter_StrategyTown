@@ -262,7 +262,10 @@ the nearest enemy wins without it (`naive_player_test.dart`).
 
 Garrisons react (2027): the camp at the Granicus comes out to whoever comes near it, so you have 4 more pikemen, 2 more
 riders and 2 more archers there, and 2 archers stand with the mercenaries. At Tyre the galleys row out to meet yours and the men of the island meet whoever lands; nobody runs
-down the mole (`garrisons_test.dart`).
+down the mole (`garrisons_test.dart`). At Issus the guard of the tent comes out to whoever comes near, and you have 3
+more archers. At the Jaxartes the riders and archers of the bank come to the water and shoot back, never across it, and
+you have 3 more archers: put them beside the catapults. At the Hill Forts each garrison comes out a short way from its
+fort.
 
 ## 10. After the history review
 

@@ -18,8 +18,9 @@ final alexanderJaxartes = mission(
       unit(UnitType.commander, 6, 10), ...block(UnitType.pikeman, 11, 7, 8), ...block(UnitType.rider, 9, 12, 6),
       ...block(UnitType.archer, 12, 8, 6), ...block(UnitType.catapult, 4, 8, 4), ...block(UnitType.archer, 5, 7, 3),
     ], techs: {...macedonTechs, 'siege_engineering', 'siege_crews'}, stock: stock(wood: 300, stone: 100, iron: 100, food: 4200)),
-    // The mission lives on the riders at the bank staying under the catapults until they turn back; the riders farther
-    // out wait for that turn unless they are hit.
+    // The riders and archers at the bank come to the water to whoever stands on the other side, and never cross: there
+    // the catapults reach them. They turn for the ford when enough of them have fallen. The riders farther out wait for
+    // that turn unless they are hit.
     directed('scythians', 'Scythians', [
       ...block(UnitType.rider, 18, 6, 10, tag: 'bank'), ...block(UnitType.archer, 19, 6, 10, tag: 'bank'),
       ...block(UnitType.rider, 28, 6, 8, tag: 'far'),

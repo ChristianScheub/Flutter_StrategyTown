@@ -112,15 +112,22 @@ final Map<String, Policy Function()> alexanderSolutions = {
   'alexander_07': () => (bot) {
         bot.strike();
         final guns = [for (final u in bot.mine(UnitType.catapult)) u.id];
-        if (_stage(bot) == 'guns') {
-          for (final (i, id) in guns.indexed) {
-            bot.march(id, at(12, 7 + i * 2));
+        final stage = _stage(bot);
+        // Their archers come down to the water and shoot back.
+        final atWater = bot.state.units.any((u) => u.ownerID != bot.me && u.position.x == 17);
+        if (stage == 'guns' || (stage == 'bank' && atWater)) {
+          // Guns and archers on one tile of the bank: only one tile over the river is in reach of it, so they fight
+          // their archers together. A hurt one steps back. The others meet the riders who go for the guns.
+          final shooters = [for (final u in bot.mine(UnitType.archer)) u.id, ...guns];
+          for (final id in shooters) {
+            final u = bot.unit(id);
+            if (u == null) continue;
+            bot.march(id, at(u.currentHealth * 2 < u.maxHealth ? 11 : 14, 11));
+            bot.strike([id]);
           }
-          // The guns stop short of the bank, out of reach of the archers who step up to it. The others meet the riders who go for the guns.
-          final gun = guns.isEmpty ? null : bot.unit(guns.last)?.position;
-          final raider = gun == null ? null : nearestFoe(bot, gun, where: (u) => u.position.x < 15);
+          final raider = nearestFoe(bot, at(12, 10), where: (u) => u.position.x < 15);
           for (final id in fighters(bot)) {
-            if (!guns.contains(id)) bot.march(id, raider ?? at(12, 10));
+            if (!shooters.contains(id)) bot.march(id, raider ?? at(12, 10));
           }
         } else {
           final foe = nearestFoe(bot, at(14, 14));
