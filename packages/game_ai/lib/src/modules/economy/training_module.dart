@@ -235,26 +235,35 @@ base class TrainingModule extends AiModule {
   }
 
   /// How many of [wanted] more lumberjacks or miners find work, beside those there are and the [planned] ones: a tile
-  /// to harvest or a site to build on for each (see [WorkSites.count]).
+  /// to harvest or a site to build on for each. Where that is, is kept for [_train] (see [WorkSites.openings]).
   int _withWork(AiView v, UnitType worker, int wanted, {int planned = 0}) {
-    if (wanted <= 0) return 0;
-    final taken = v.unitCount(worker) + planned;
+    if (wanted <= 0 || v.myCities.isEmpty) return 0;
     final type = worker == UnitType.lumberjack ? BuildingType.lumberCamp : BuildingType.mine;
     final target = worker == UnitType.lumberjack ? plan.lumberTarget : plan.minesTarget;
-    final work = WorkSites.count(v, worker, taken + wanted,
+    final cost = baseBuildingCosts[type] ?? const {};
+    // A site is work only if the building can be paid for, and the economy builds up to twice the target.
+    var sites = plan.canSpend(v, cost) ? 2 * target - v.buildingCount(type) : 0;
+    for (final e in cost.entries) {
+      sites = min(sites, v.amount(e.key) ~/ e.value);
+    }
+    final open = WorkSites.openings(v, worker, v.unitCount(worker) + planned + wanted,
+        cities: v.economyCities(v.myCities.first.position),
         harvest: [
           for (final e in WorkSites.harvestPerTurn(worker).entries)
             if (!_leftToBuildings(e.key, e.value)) e.key,
         ],
-        // The economy builds up to twice the target, see [EconomyModule].
-        sites: 2 * target - v.buildingCount(type));
-    return (work - taken).clamp(0, wanted);
+        sites: sites);
+    if (open.length > (_openings[worker]?.length ?? 0)) _openings[worker] = open;
+    return (open.length - planned).clamp(0, wanted);
   }
+
+  /// The cities where a lumberjack or miner wished for finds work, one for each.
+  final Map<UnitType, List<Position>> _openings = {};
 
   bool _leftToBuildings(ResourceType resource, int perTurn) =>
       plan.playsToWin &&
       AiExperiment.onFor('leaveHarvest', s.playerId) &&
-      _income.getAmount(resource) >= WorkSites.handShare * perTurn;
+      WorkSites.leftToBuildings(_income, resource, perTurn);
 
   /// What the buildings bring a round, looked up once a turn when first asked.
   late final ResourcesCollection _income =
@@ -461,9 +470,13 @@ base class TrainingModule extends AiModule {
       final anchor = v.myCities.first.position;
       final front = v.frontCity;
       final goesToFront = type == UnitType.commander || type == UnitType.architect;
+      final work = _openings[type];
       buildings = goesToFront && front != null
           ? [front, ...v.economyCities(anchor)]
-          : v.economyCities(anchor);
+          : work != null
+              // A lumberjack or miner is trained where there is work for it.
+              ? [for (final p in work) ...v.myCities.where((c) => c.position == p)]
+              : v.economyCities(anchor);
     }
     // Events: food that a drought would spoil anyway may go below the floor.
     final floor = choices != null && EventOutlook.spendFood(s.state, s.playerId) ? 0 : _foodFloor;
@@ -491,7 +504,10 @@ base class TrainingModule extends AiModule {
       }
       for (final b in buildings) {
         if (b is UnitTrainer && UnitUpgradeRules.replacedIn(s.state, s.playerId, b as UnitTrainer, candidate)) continue;
-        if (s.train(b.id, candidate)) return true;
+        if (s.train(b.id, candidate)) {
+          _openings[candidate]?.remove(b.position);
+          return true;
+        }
       }
     }
     return false;

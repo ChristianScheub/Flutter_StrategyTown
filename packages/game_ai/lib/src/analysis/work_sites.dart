@@ -42,39 +42,72 @@ abstract final class WorkSites {
     return owner == null || owner == me;
   }
 
-  /// The tiles round the cities of [v] with work for a lumberjack or a miner ([worker]) that it can walk to: a resource
-  /// of [harvest] to gather, or a site for its building, of which no more than [sites] are counted. Counts up to [limit].
-  static int count(AiView v, UnitType worker, int limit,
-      {required Iterable<ResourceType> harvest, required int sites}) {
-    if (limit <= 0) return 0;
+  /// Where more lumberjacks or miners ([worker]) find work: a city of [cities] for each, in their order, at most as many
+  /// as [limit] less the workers there are. The work of a city are the tiles round it that a worker standing there can walk
+  /// to: a resource of [harvest] to gather, or a site for its building, of which no more than [sites] are counted. Each
+  /// worker takes a tile of the city nearest to it, so one that is cut off takes none from the others. The search asks
+  /// for one thing at a time, as the worker does.
+  static List<Position> openings(AiView v, UnitType worker, int limit,
+      {required List<Building> cities, required Iterable<ResourceType> harvest, required int sites}) {
     final type = worker == UnitType.lumberjack ? BuildingType.lumberCamp : BuildingType.mine;
-    final room = ResearchRules.canBuild(v.state, v.me, type) ? sites : 0;
-    if (harvest.isEmpty && room <= 0) return 0;
+    var room = ResearchRules.canBuild(v.state, v.me, type) ? sites : 0;
+    final open = <Position>[];
+    final there = v.unitsOf(worker);
+    var wanted = limit - there.length;
+    if (wanted <= 0 || cities.isEmpty || harvest.isEmpty && room <= 0) return open;
+    final near = List<int>.filled(cities.length, 0);
+    for (final u in there) {
+      var best = 0;
+      for (var i = 1; i < cities.length; i++) {
+        if (u.position.manhattanDistance(cities[i].position) < u.position.manhattanDistance(cities[best].position)) best = i;
+      }
+      near[best]++;
+    }
     final scan = MapScan(v.state);
     final seen = <Position>{};
-    var built = 0;
-    for (final city in v.myCities) {
-      final at = city.position;
-      bool gather(Tile t) =>
-          t.position.manhattanDistance(at) <= harvestRadius &&
-          harvest.any((r) => canHarvest(scan, v.me, t, r)) &&
-          ownOrFree(v.state, v.me, t);
-      scan.eachReachable(
-          _probe(worker, at, v.me),
-          at,
-          siteRadius,
-          (t) =>
-              (t.resourceType != null || t.type == TileType.forest) &&
-              !seen.contains(t.position) &&
-              (gather(t) || built < room && canBuild(scan, v.me, type, t)), (p) {
-        if (!gather(scan.tile(p))) built++;
-        seen.add(p);
-        return seen.length < limit;
-      });
-      if (seen.length >= limit) break;
+    for (var i = 0; i < cities.length && wanted > 0; i++) {
+      final at = cities[i].position;
+      final probe = _probe(worker, at, v.me);
+      final need = near[i] + wanted;
+      var found = 0;
+      for (final resource in harvest) {
+        if (found >= need) break;
+        scan.eachReachable(
+            probe,
+            at,
+            harvestRadius,
+            (t) => !seen.contains(t.position) && canHarvest(scan, v.me, t, resource) && ownOrFree(v.state, v.me, t), (p) {
+          seen.add(p);
+          return ++found < need;
+        });
+      }
+      for (final resource in worker == UnitType.miner ? const [ResourceType.stone, ResourceType.iron] : const [null]) {
+        if (found >= need || room <= 0) break;
+        scan.eachReachable(
+            probe,
+            at,
+            siteRadius,
+            (t) =>
+                (resource == null ? t.type == TileType.forest : t.resourceType == resource) &&
+                !seen.contains(t.position) &&
+                canBuild(scan, v.me, type, t), (p) {
+          seen.add(p);
+          found++;
+          return --room > 0 && found < need;
+        });
+      }
+      for (var k = near[i]; k < found; k++) {
+        open.add(at);
+        wanted--;
+      }
     }
-    return seen.length;
+    return open;
   }
+
+  /// Whether the buildings bring so much of [resource] ([income] a round) that a worker who harvests [perTurn] of it in a
+  /// turn leaves it alone (see [handShare]).
+  static bool leftToBuildings(ResourcesCollection income, ResourceType resource, int perTurn) =>
+      income.getAmount(resource) >= handShare * perTurn;
 
   /// A worker that stands at [at], to ask for ways. It is not made by the factory, which would draw an id of the game.
   static Unit _probe(UnitType worker, Position at, String me) => worker == UnitType.lumberjack

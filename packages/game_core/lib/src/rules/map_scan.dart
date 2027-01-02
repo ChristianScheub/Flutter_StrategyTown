@@ -253,7 +253,7 @@ class MapScan {
   }
 
   /// The tiles [nearestReachable] picks from, nearest first: [found] gets each tile that passes [test] and that [unit]
-  /// can walk to, for as long as it answers true. The search ends after a few tiles that are out of reach.
+  /// can walk to, for as long as it answers true. The search ends after a few tiles in a row that are out of reach.
   void eachReachable(Unit unit, Position origin, int maxRadius,
       bool Function(Tile) test, bool Function(Position) found,
       {int minRadius = 0}) {
@@ -265,6 +265,7 @@ class MapScan {
       final p = Position(x: x, y: y);
       if (p == unit.position ||
           PathFinder.path(state, unit, p, maxNodes: 1500) != null) {
+        tested = 0;
         return found(p);
       }
       return ++tested < 6;

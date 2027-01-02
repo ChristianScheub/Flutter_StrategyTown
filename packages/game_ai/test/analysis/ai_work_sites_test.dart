@@ -41,8 +41,15 @@ void main() {
 
   int farmersTrained(GameState s) => trained(s, UnitType.farmer);
 
-  int work(GameState s, UnitType worker) => WorkSites.count(AiView(s, me), worker, 9,
-      harvest: WorkSites.harvestPerTurn(worker).keys, sites: 9);
+  List<Position> openings(GameState s, UnitType worker, {Iterable<ResourceType>? harvest, int sites = 9}) {
+    final v = AiView(s, me);
+    return WorkSites.openings(v, worker, 9,
+        cities: v.economyCities(v.myCities.first.position),
+        harvest: harvest ?? WorkSites.harvestPerTurn(worker).keys,
+        sites: sites);
+  }
+
+  int work(GameState s, UnitType worker) => openings(s, worker).length;
 
   test('no field, no farmer', () {
     final s = bare([city()]);
@@ -123,9 +130,60 @@ void main() {
     final felled = s.copyWith(
         map: s.map.withTile(s.map.getTile(pos(-10, 0)).copyWith(resourceAmount: 0)));
     int count(int sites) =>
-        WorkSites.count(AiView(felled, me), UnitType.lumberjack, 9, harvest: const [ResourceType.wood], sites: sites);
+        openings(felled, UnitType.lumberjack, harvest: const [ResourceType.wood], sites: sites).length;
     expect(count(0), 1);
     expect(count(9), 2);
+  });
+
+  test('iron shut in by mountains does not hide the stone behind it', () {
+    final iron = [for (var x = -13; x <= -12; x++) for (var y = -2; y <= 1; y++) pos(x, y)];
+    final round = [
+      for (var x = -14; x <= -11; x++)
+        for (var y = -3; y <= 2; y++)
+          if (x == -14 || x == -11 || y == -3 || y == 2) pos(x, y),
+    ];
+    var s = withTiles(bare([city()]), round, TileType.mountain);
+    s = withTiles(s, iron, TileType.mountain, ResourceType.iron);
+    s = withStone(s, [pos(-6, 11)]);
+    expect(work(s, UnitType.miner), 1);
+    expect(trained(s, UnitType.miner), 1);
+  });
+
+  test('a lumberjack is trained at the city with the forest, not at one cut off from it', () {
+    // The city of the world at (-20, 10) is the one with the wood: the other is on an island.
+    final ring = [
+      for (var x = -9; x <= -3; x++)
+        for (var y = -3; y <= 3; y++)
+          if (x == -9 || x == -3 || y == -3 || y == 3) pos(x, y),
+    ];
+    var s = withForest(withTiles(bare([city()]), ring, TileType.water), [pos(-20, 6), pos(-20, 5)]);
+    expect(openings(s, UnitType.lumberjack), everyElement(pos(-20, 7)));
+    expect(work(s, UnitType.lumberjack), 2);
+    // One that stands on the island takes no work from the other city.
+    s = s.copyWith(units: [...s.units, UnitFactory.createUnit(UnitType.lumberjack, pos(-6, 1), ownerID: me)]);
+    expect(work(s, UnitType.lumberjack), 2);
+  });
+
+  test('a site is no work while its building cannot be paid for', () {
+    var s = withForest(bare([city()]), [pos(-10, 0)]);
+    s = s.copyWith(map: s.map.withTile(s.map.getTile(pos(-10, 0)).copyWith(resourceAmount: 0)));
+    var res = s.getPlayerResources(me);
+    res = res.add(ResourceType.stone, -res.getAmount(ResourceType.stone));
+    expect(trained(s.updatePlayerResources(me, res), UnitType.lumberjack), 0);
+    expect(trained(s, UnitType.lumberjack), 1);
+  });
+
+  test('a miner stays by its iron though the stone that is short lies far off', () {
+    var s = withTiles(bare([city()]), [pos(-6, 2)], TileType.grass, ResourceType.iron);
+    s = withStone(s, [pos(-40, 10)]);
+    var res = s.getPlayerResources(me);
+    res = res.add(ResourceType.stone, -res.getAmount(ResourceType.stone));
+    s = s.updatePlayerResources(me, res);
+    final miner = UnitFactory.createUnit(UnitType.miner, pos(-6, 2), ownerID: me);
+    final session = PlayerSession(s.copyWith(units: [miner]), me);
+    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session, AiDirective.free);
+    final after = session.real.units.where((u) => u.id == miner.id).firstOrNull;
+    expect(after?.position ?? pos(-6, 2), pos(-6, 2));
   });
 
   test('a worker harvests what the count counts as harvest', () {

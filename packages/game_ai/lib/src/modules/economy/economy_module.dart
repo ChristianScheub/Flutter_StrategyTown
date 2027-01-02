@@ -39,8 +39,8 @@ base class EconomyModule extends AiModule {
       plan.playsToWin &&
       AiExperiment.onFor('leaveHarvest', s.playerId) &&
       unit is HarvesterUnit &&
-      _income.getAmount(resource) >=
-          WorkSites.handShare * (unit as HarvesterUnit).getHarvestAmount(resource) * unit.actionsLeft;
+      WorkSites.leftToBuildings(
+          _income, resource, (unit as HarvesterUnit).getHarvestAmount(resource) * unit.actionsLeft);
 
   void run() {
     final ids = AiView(s.state, s.playerId)
@@ -176,14 +176,15 @@ base class EconomyModule extends AiModule {
             (!onlyOwnOrFree || WorkSites.ownOrFree(s.state, s.playerId, t)));
   }
 
-  /// Work that is not at hand: the other mineral near by, or a resource round one of the cities.
+  /// Work that is not at hand: the other mineral near by, and only without any a resource round one of the cities. A
+  /// worker does not leave a deposit beside it for one far off, whichever mineral is short this round.
   Position? _workElsewhere(Unit unit, AiView v) {
     final resources = _resources(unit, v);
+    for (final resource in resources.skip(1)) {
+      final near = _nearResource(unit, unit.position, resource);
+      if (near != null) return near;
+    }
     for (final resource in resources) {
-      if (resource != resources.first) {
-        final near = _nearResource(unit, unit.position, resource);
-        if (near != null) return near;
-      }
       for (final city in v.economyCities(unit.position)) {
         final there = _nearResource(unit, city.position, resource, onlyOwnOrFree: true);
         if (there != null) return there;
