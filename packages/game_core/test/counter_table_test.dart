@@ -18,6 +18,8 @@ const expected = <(CombatRole, CombatRole, double)>[
   (CombatRole.footman, CombatRole.antiArmour, 1.3),
   (CombatRole.footman, CombatRole.armour, 0.8),
   (CombatRole.footman, CombatRole.machineGun, 0.7),
+  (CombatRole.footman, CombatRole.ranged, 1.6),
+  (CombatRole.pikeman, CombatRole.ranged, 2.0),
   (CombatRole.pikeman, CombatRole.cavalry, 1.6),
   (CombatRole.pikeman, CombatRole.armour, 0.7),
   (CombatRole.pikeman, CombatRole.machineGun, 0.8),
@@ -72,6 +74,7 @@ const expected = <(CombatRole, CombatRole, double)>[
 const daggers = <(CombatRole, CombatRole)>{
   (CombatRole.footman, CombatRole.siege),
   (CombatRole.footman, CombatRole.armour),
+  (CombatRole.footman, CombatRole.ranged),
   (CombatRole.ranged, CombatRole.footman),
   (CombatRole.ranged, CombatRole.cavalry),
   (CombatRole.ranged, CombatRole.armour),
@@ -111,7 +114,7 @@ void main() {
           }
         }
       }
-      expect(expected, hasLength(60));
+      expect(expected, hasLength(62));
       expect(listed, hasLength(expected.length), reason: 'no pair is listed twice');
       expect(others + expected.length, 19 * 19);
     });
@@ -169,7 +172,7 @@ void main() {
       expect(pairs, UnitType.values.length * UnitType.values.length);
     });
 
-    test('a pair of the 31 unit types of today gives today\'s factor unless the two roles are one of the 15 dagger entries', () {
+    test('a pair of the 31 unit types of today gives today\'s factor unless the two roles are one of the 16 dagger entries', () {
       var changed = 0;
       for (final a in UnitType.values.take(31)) {
         for (final d in UnitType.values.take(31)) {
@@ -189,7 +192,7 @@ void main() {
       final today = {for (final t in UnitType.values.take(31)) UnitSpecs.of(t).role};
       final entries = {for (final (a, d, _) in expected) if (today.contains(a) && today.contains(d)) (a, d)};
       expect(daggers, entries);
-      expect(daggers, hasLength(15));
+      expect(daggers, hasLength(16));
     });
 
     test('the cap cuts a fighter against a bomber (x2.0 air, x1.5 role) to 2.5, and a domain factor alone stays as it is', () {

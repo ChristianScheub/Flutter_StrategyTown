@@ -38,9 +38,9 @@ final Map<String, Policy Function()> genghisSolutions = {
       },
   'genghis_04': () => (bot) => huntArmy(bot, group(bot, 'guard'), at(35, 8)),
   'genghis_05': () => (bot) {
-        // Wait in the plain and let the Naimans walk into the arrows; then close in.
+        // Meet the Naimans well forward in the plain, as one body; then hunt them down.
         if (bot.state.turn < 8) {
-          army(bot, at(14, 12));
+          army(bot, at(17, 12));
         } else {
           huntArmy(bot, [...group(bot, 'naiman'), ...group(bot, 'guard'), ...group(bot, 'tayang')], at(24, 11));
         }
@@ -99,11 +99,18 @@ final Map<String, Policy Function()> genghisSolutions = {
         final stage = bot.state.scenario!.objectives!.stage;
         final fired = bot.state.scenario!.objectives!.fired;
         if (stage == 'sally') {
+          // The catapults stay well behind: the elephants would run them down.
+          for (final u in bot.mine(UnitType.catapult)) {
+            detached.add(u.id);
+            bot.march(u.id, at(17, 11));
+            bot.strike([u.id]);
+          }
           if (!fired.contains('lure')) {
             army(bot, at(23, 11));
           } else {
             huntArmy(bot, group(bot, 'elephants'), at(20, 11));
           }
+          detached.clear();
           return;
         }
         final enemies = [...group(bot, 'gate'), ...group(bot, 'sally'), ...group(bot, 'city')];
