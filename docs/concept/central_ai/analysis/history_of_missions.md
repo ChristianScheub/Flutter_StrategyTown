@@ -546,7 +546,7 @@ History: `docs/concept/campaign_lives/research/05-genghis.md`. Keys are under `c
 | Side | Did | Must stay true | Free | Texts at risk |
 |---|---|---|---|---|
 | `detachment` "Mountain riders" (ally) | Bela Noyan took picked men over the ridge and struck the Shah's left flank. | Waits until sent, goes by the mountain path, hits the flank. | Targets after arriving. | `hint.charge` "The mountain path leads to the river."; `act.decide` "Go over the mountain". |
-| `khwarazm`, `centre` | Charged the Mongol centre and nearly broke through. | Waits until the line stands (or the alarm), then charges hard. | Targets, how far it presses. | `act.charge` "Their centre charges."; `hint.charge` "Let their charge run into your archers."; `goal.charge`. |
+| `khwarazm`, `centre` | Charged the Mongol centre and nearly broke through. | Waits until the line stands (or the alarm), then charges hard. | Targets, how far it presses. | `act.charge` "Their centre charges."; `hint.charge` "Shoot their charge before it reaches you."; `goal.charge`. |
 | `khwarazm`, `wings` | Held the flanks, one on the river and one on the mountain; were crushed. | Stay on the flanks unless rushed. | Targets. | `hint.lineup` "Rush them, and their wings join in." |
 | `khwarazm`, `general` and `guard` (Jalal al-Din) | Fought to the end, then jumped into the river with his horse and escaped. | Guard stays round him; he does not die on the field. | When and where he breaks away. | `brief` "Break his army."; `goal.break`; `story` "His son Jalal al-Din fought on". |
 | `late` "Khwarazm riders" (arrive) | No raid on the Mongol camp is recorded (game). | Comes after its warning, at the camp, while the detachment is away. | Way and targets. | `act.decide` "riders strike at your camp." |
