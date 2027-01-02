@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../services/map_library.dart';
 import '../../ui3d/hud/hud_style.dart';
+import '../start/game_options_panel.dart';
 import 'editor_widgets.dart';
 import 'map_draft.dart';
 import 'map_paint.dart';
@@ -103,6 +105,32 @@ class _StartsScreenState extends State<StartsScreen> {
     );
   }
 
+  /// How far apart the cities of a game on this map must stand. Wider than the starts are apart is not offered, and it
+  /// says so.
+  Widget _spacing(BuildContext context) {
+    final offered = MapCheck.spacingsFor(_draft.map);
+    final chosen = _draft.citySpacing;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      OptionLabel(context.t('gameOptions:citySpacing')),
+      EditorChoice<CitySpacing>(
+        keyPrefix: 'spacing',
+        values: offered,
+        id: (c) => c.label,
+        label: (c) => Text(c.nameIn(context)),
+        value: chosen,
+        onChanged: (c) {
+          if (!_saving) _draft.setCitySpacing(c);
+        },
+      ),
+      optionHelp(
+          chosen == CitySpacing.close
+              ? context.t('gameOptions:citySpacingClose')
+              : context.t('gameOptions:citySpacingGap', context: 'rival', args: {'gap': chosen.gap, 'rival': context.t('noun:rival', count: 1)}),
+          key: const ValueKey('spacing-help')),
+      if (offered.length < CitySpacing.values.length) optionHelp(context.t('editor:spacingHidden'), key: const ValueKey('spacing-hidden')),
+    ]);
+  }
+
   Widget _limitText(String limit) => Text(limit, key: const ValueKey('place-limit'), style: const TextStyle(fontSize: 13, color: HudStyle.muted));
 
   Widget _count(Key key, IconData icon, String label, VoidCallback? onTap) => IconButton.outlined(
@@ -191,6 +219,7 @@ class _StartsScreenState extends State<StartsScreen> {
                   ),
                 if (warnings.length <= 2 || _warnings)
                   for (final issue in warnings) _issue(context, issue),
+                _spacing(context),
                 if (low && limit != null) Padding(padding: const EdgeInsets.only(top: 4), child: _limitText(limit)),
               ],
               buttons: low

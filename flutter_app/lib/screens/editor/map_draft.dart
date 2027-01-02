@@ -6,7 +6,10 @@ class MapDraft extends ChangeNotifier {
   MapDraft({required DrawnMap map, MapRecipe? recipe, this.key})
       : _map = map,
         _recipe = recipe,
-        _saved = map.id;
+        _saved = _content(map);
+
+  /// What of [map] has to be kept again when it changes: its ground and starts, and the city spacing.
+  static String _content(DrawnMap map) => '${map.id} ${map.cityGap}';
 
   /// A new map, shaped by [recipe].
   factory MapDraft.shaped(MapRecipe recipe, {required String name}) =>
@@ -29,7 +32,7 @@ class MapDraft extends ChangeNotifier {
   int? get selected => _selected;
 
   /// Whether the map differs from what is kept.
-  bool get unsaved => _saved != _map.id;
+  bool get unsaved => _saved != _content(_map);
 
   bool get canUndo => _before.isNotEmpty;
 
@@ -41,11 +44,14 @@ class MapDraft extends ChangeNotifier {
 
   void markSaved(String key) {
     this.key = key;
-    _saved = _map.id;
+    _saved = _content(_map);
   }
 
-  void _change(DrawnMap map, MapRecipe? recipe) {
-    if (map.id == _map.id && recipe == _recipe) return;
+  /// Every change goes through here: the spacing stays with the map, and comes down when its starts move closer.
+  void _change(DrawnMap next, MapRecipe? recipe, {int? cityGap}) {
+    final wanted = next.copyWith(cityGap: cityGap ?? _map.cityGap);
+    final map = wanted.copyWith(cityGap: MapCheck.citySpacing(wanted).gap);
+    if (_content(map) == _content(_map) && recipe == _recipe) return;
     _before.add((_map, _recipe));
     if (_before.length > _steps) _before.removeAt(0);
     _map = map;
@@ -54,6 +60,11 @@ class MapDraft extends ChangeNotifier {
     if (_selected != null && _selected! >= map.starts.length) _selected = null;
     notifyListeners();
   }
+
+  /// How far apart cities must stand in a game on this map.
+  CitySpacing get citySpacing => MapCheck.citySpacing(_map);
+
+  void setCitySpacing(CitySpacing spacing) => _change(_map, _recipe, cityGap: spacing.gap);
 
   void undo() {
     if (_before.isEmpty) return;

@@ -226,7 +226,7 @@ class MapLibrary {
         }
       });
 
-  static DrawnMap _named(DrawnMap map, String name) => DrawnMap(name: name, rows: map.rows, starts: map.starts);
+  static DrawnMap _named(DrawnMap map, String name) => map.copyWith(name: name);
 
   /// The text [map] is sent as, null for a draft: a map no game can be played on is not passed on.
   static String? exportText(DrawnMap map) => MapCheck.isPlayable(map) ? MapText.write(map) : null;

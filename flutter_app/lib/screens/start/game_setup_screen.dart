@@ -67,10 +67,12 @@ class GameSetupScreen extends StatefulWidget {
   final bool initialEndless;
 
   /// The set-up of the last visit made fit for [scenario]: what it fixes has the preset's value, and a scenario with
-  /// sites has one level that can be played (Easy when the one chosen earlier cannot).
+  /// sites has one level that can be played (Easy when the one chosen earlier cannot). The free game has no row for the
+  /// city spacing: it is Close, whatever was remembered, and on the player's own map what the map says.
   static GameSetup normalize(Scenario scenario, GameSetup s) {
     final policy = scenario.enforce(s);
     final enforced = scenario == Scenario.free ? policy : policy.copyWith(researchVictory: true);
+    if (scenario == Scenario.free) return enforced.copyWith(citySpacing: CitySpacing.close);
     if (scenario.start is! SiteStart) return enforced;
     final level = enforced.levels.firstOrNull;
     final playable = LevelInfo.available.any((l) => l.level.name == level);
@@ -197,19 +199,6 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     if (await FullVersionWindow.require(context, (a) => a.full) && mounted) setState(() => _draft(_setup));
   }
 
-  /// The smallest distance between two start places of the own map: cities may not be asked to stand farther apart.
-  int? get _placesApart {
-    if (!_mine) return null;
-    final starts = _map!.map.starts;
-    var least = 1 << 20;
-    for (var i = 0; i < starts.length; i++) {
-      for (var j = i + 1; j < starts.length; j++) {
-        least = math.min(least, (starts[i].$1 - starts[j].$1).abs() + (starts[i].$2 - starts[j].$2).abs());
-      }
-    }
-    return least;
-  }
-
   void _switchWorld(bool mine) {
     if (mine == _mine) return;
     final now = _setup;
@@ -252,15 +241,13 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   }
 
   /// The draft as the start will take it: what the scenario fixes has the preset's value, whatever the controls say, and
-  /// on the own map there are no more rivals than start places and no city spacing wider than they are apart.
+  /// on the own map there are no more rivals than start places, and the city spacing is the map's.
   void _draft(GameSetup next) {
     var fit = GameSetupScreen.normalize(widget.scenario, next);
     if (_locked && fit.opponents > Access.freeRivals) fit = fit.withOpponents(Access.freeRivals);
     if (_mine) {
       if (fit.opponents > _maxRivals) fit = fit.withOpponents(_maxRivals);
-      if (fit.citySpacing.gap > _placesApart!) {
-        fit = fit.copyWith(citySpacing: CitySpacing.values.lastWhere((c) => c.gap <= _placesApart!));
-      }
+      fit = fit.copyWith(citySpacing: MapCheck.citySpacing(_map!.map));
     }
     _setup = fit;
   }
@@ -393,10 +380,10 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     final options = GameOptionsPanel(
       setup: _setup,
       onChanged: (next) => setState(() => _draft(next)),
-      hidden: {...widget.scenario.hiddenOptions, if (widget.scenario != Scenario.free) SetupOption.researchVictory},
+      // The city spacing of a free game is not chosen here: Close, or what the player's map says.
+      hidden: {...widget.scenario.hiddenOptions, widget.scenario == Scenario.free ? SetupOption.citySpacing : SetupOption.researchVictory},
       fixed: widget.scenario.setup.fixed,
       noun: _sites ? widget.scenario.factionNoun : 'rival',
-      maxCityGap: _placesApart,
     );
     if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title(context.t('setup:computerPlayers')), _difficulty(), options]));
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

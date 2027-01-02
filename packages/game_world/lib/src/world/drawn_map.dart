@@ -15,7 +15,7 @@ typedef DrawnStart = (int x, int y);
 /// A value holds a readable map, not a playable one: whether a game can be played on it (two starts or more, on grass,
 /// joined by land ...) is the engine's check. The constructor throws a [MapFormatError] for what cannot be a map at all.
 final class DrawnMap {
-  DrawnMap({required this.name, required List<String> rows, List<DrawnStart> starts = const []})
+  DrawnMap({required this.name, required List<String> rows, List<DrawnStart> starts = const [], this.cityGap = 0})
       : rows = List.unmodifiable(rows),
         starts = List.unmodifiable(starts) {
     _check();
@@ -27,6 +27,13 @@ final class DrawnMap {
 
   /// The start places in order: the first is the human player's.
   final List<DrawnStart> starts;
+
+  /// How many tiles the maker of the map asks between two cities (0: none). Like the name it is not part of what the map is
+  /// (see [id]): the ground is the same. A saved game holds the gap it is played with itself.
+  final int cityGap;
+
+  DrawnMap copyWith({String? name, int? cityGap}) =>
+      DrawnMap(name: name ?? this.name, rows: rows, starts: starts, cityGap: cityGap ?? this.cityGap);
 
   static const int version = 1;
 
@@ -78,6 +85,8 @@ final class DrawnMap {
         'starts': [
           for (final (x, y) in starts) [x, y]
         ],
+        // Only when asked for: a map without it is written as before there was any.
+        if (cityGap > 0) 'cityGap': cityGap,
       };
 
   /// The map [toJson] wrote. Throws a [MapFormatError] for anything else.
@@ -88,7 +97,9 @@ final class DrawnMap {
     if (name is! String || rows is! List || starts is! List || rows.any((r) => r is! String)) {
       throw MapFormatError('a drawn map has a name, rows of text and a list of starts');
     }
-    final map = DrawnMap(name: name, rows: rows.cast<String>(), starts: [
+    // Read leniently: a map without it, or with something else in its place, asks for none.
+    final gap = json['cityGap'];
+    final map = DrawnMap(name: name, rows: rows.cast<String>(), cityGap: gap is int && gap > 0 && gap <= maxSide ? gap : 0, starts: [
       for (final s in starts)
         // A zero of its own: on the web a written -0 stays -0 and would be written back as a number with a point.
         if (s case [final int x, final int y]) (x == 0 ? 0 : x, y == 0 ? 0 : y) else throw MapFormatError('a start is a pair of whole numbers, not $s')

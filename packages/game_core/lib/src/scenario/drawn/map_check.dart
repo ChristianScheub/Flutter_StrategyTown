@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:game_world/game_world.dart';
 
+import '../../models/game/game_setup.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/map/tile_map.dart';
@@ -113,6 +114,23 @@ abstract final class MapCheck {
 
   /// Whether a game can be played on [map].
   static bool isPlayable(DrawnMap map) => check(map).every((i) => !i.kind.blocking);
+
+  /// The city spacings a game on [map] can be played with: none wider than any two of its start places are apart, or the
+  /// player on the farther one could not found its first city (D-24).
+  static List<CitySpacing> spacingsFor(DrawnMap map) {
+    var least = 1 << 20;
+    final starts = map.starts;
+    for (var i = 0; i < starts.length; i++) {
+      for (var j = i + 1; j < starts.length; j++) {
+        final d = (starts[i].$1 - starts[j].$1).abs() + (starts[i].$2 - starts[j].$2).abs();
+        if (d < least) least = d;
+      }
+    }
+    return [for (final c in CitySpacing.values) if (c.gap <= least) c];
+  }
+
+  /// The city spacing a game on [map] is played with: what its maker chose, as far as [spacingsFor] allows it.
+  static CitySpacing citySpacing(DrawnMap map) => spacingsFor(map).lastWhere((c) => c.gap <= map.cityGap);
 
   /// Whether land within [reach] steps of [at] holds [wanted] (the fish of the water do not count as food for a new city).
   static bool _has(TileMap tiles, Position at, int reach, ResourceType wanted) {
