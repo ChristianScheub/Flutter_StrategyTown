@@ -37,7 +37,7 @@ final airWar = mission(
         ...block(UnitType.fighter, x, y - 1, 1, tag: 'coast$y'), ...block(UnitType.fighter, x, y + 1, 1, tag: 'coast$y'),
         ...block(UnitType.fighter, x + 1, y < 12 ? y - 1 : y + 1, 2, wide: 2, tag: 'coast$y'),
         // The flak stays by its field.
-        ...block(UnitType.mobileFlak, x + 1, y, 1), ...block(UnitType.mobileFlak, x + 4, y < 12 ? y - 1 : y, 2, wide: 1),
+        ...block(UnitType.mobileFlak, x + 1, y, 1, tag: 'flak$y'), ...block(UnitType.mobileFlak, x + 4, y < 12 ? y - 1 : y, 2, wide: 1, tag: 'flak$y'),
       ],
     ], techs: ww2Techs, otherwise: const Stand(), near: 3),
     // The battery never moves.
@@ -70,10 +70,13 @@ final airWar = mission(
         ], tag: 'raid'),
       ], warning: 2),
     ],
-    orders: const [
-      Order('boats', Advance(Area(10, 14, 11, 18))),
-      Order('coast', Assault(), groups: {'coast10'}, when: GroupStruck({'coast10'})),
-      Order('coast', Assault(), groups: {'coast14'}, when: GroupStruck({'coast14'})),
+    orders: [
+      const Order('boats', Advance(Area(10, 14, 11, 18))),
+      const Order('coast', Assault(), groups: {'coast10'}, when: GroupStruck({'coast10'})),
+      const Order('coast', Assault(), groups: {'coast14'}, when: GroupStruck({'coast14'})),
+      // The crews go up to whoever comes to their field, never off it.
+      garrison('coast', const Area(15, 9, 19, 11), groups: {'flak10'}, leash: 0),
+      garrison('coast', const Area(15, 13, 19, 15), groups: {'flak14'}, leash: 0),
     ],
     defeat: const [Not(HeldPlace(9, 16)), Not(HeldPlace(7, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 70,

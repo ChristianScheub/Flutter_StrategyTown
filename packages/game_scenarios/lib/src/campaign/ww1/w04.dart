@@ -44,10 +44,11 @@ final yser = mission(
       ...block(UnitType.machineGunTeam, 36, 6, 4, wide: 1, tag: 'fourth'),
       ...block(UnitType.cannon, 36, 12, 3, wide: 1, tag: 'fourth'),
     ], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
-    // The battery on the dike and the post at the sluice stay where they are.
+    // The guns on the dike and the post at the sluice stay where they are; the men who cover the guns come out to whoever
+    // comes near. A cannon across the water can still shell the post: no man on foot gets over to it.
     directed('dike', 'Dike battery', [
       for (final x in const [31, 33, 35, 37]) Piece.unit(UnitType.howitzer, x, 18, tag: 'dike'),
-      ...block(UnitType.soldierTroop, 32, 16, 4), ...block(UnitType.machineGunTeam, 31, 17, 2),
+      ...block(UnitType.soldierTroop, 32, 16, 4, tag: 'cover'), ...block(UnitType.machineGunTeam, 31, 17, 2, tag: 'cover'),
       // Storm troops of theirs have got to the sluice house first; the flood does not reach them.
       ...block(UnitType.machineGunTeam, 9, 6, 2, tag: 'post'),
       ...block(UnitType.soldierTroop, 9, 7, 8, wide: 4, tag: 'post'),
@@ -73,6 +74,8 @@ final yser = mission(
     orders: [
       // Shot at by guns that no army covers, the post comes out.
       Order('dike', const Assault(), groups: {'post'}, when: gunsAlone('post', const Area(6, 1, 16, 14))),
+      // The men on the dike meet whoever comes at the battery; with a shorter leash cannons shoot them unanswered.
+      garrison('dike', const Area(31, 16, 37, 18), groups: {'cover'}, leash: 2),
       const Order('belgians', Hold(Area(15, 7, 19, 15))),
       const Order('british', Hold(Area(15, 2, 22, 7))),
     ],

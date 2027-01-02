@@ -78,7 +78,8 @@ final portAmbry = mission(
       for (final y in const [3, 4, 5]) Piece.unit(UnitType.rocketLauncher, 38, y, tag: 'rockets'),
       ...block(UnitType.motorizedInfantry, 37, 2, 3, wide: 1),
     ], techs: modernTechs, near: 4, otherwise: const Stand()),
-    // It waits until the landing begins and then only leaves.
+    // It waits until the landing begins, striking back at who comes near, and then only leaves. Ships farther out can
+    // shell it: no man on foot reaches them.
     directed('convoy', 'Retreating column', [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], techs: modernTechs, otherwise: const Stand()),
   ],
   wars: const [
@@ -119,10 +120,12 @@ final portAmbry = mission(
         Rout({'ring', 'general'}),
       ]),
     ],
-    orders: const [
+    orders: [
       // The siege army does not wait to be rolled up: some rounds after the landing it comes for the beach.
       Order('siege', Assault(), groups: {'ring'}, when: AnyOf([AllOf([InStage('port'), StageAge(12)]), GroupStruck({'ring'})])),
       Order('convoy', Flee(Area(28, 25, 34, 26)), when: InStage('port')),
+      // While it waits it drives at whoever comes up to it or shoots at it, and no further than one tile.
+      garrison('convoy', Area(29, 23, 32, 24), groups: {'convoy'}),
     ],
     named: {'people'},
     defeat: const [

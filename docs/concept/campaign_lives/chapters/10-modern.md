@@ -477,7 +477,7 @@ Civilians: 4 farmers (the aid workers), who wait in the compound until it is tak
 | Siege army (24) | guard: hold the ring, `Assault` 12 rounds into act 3 | 16 motorised infantry, 6 main battle tanks, 2 howitzers |
 | General and staff (4) | guard: hold | 1 commander, 2 SAM launchers, 1 mobile radar; fortress |
 | Rocket battery (6) | guard: hold (its own group, never part of the army break) | 3 rocket launchers, 3 motorised infantry |
-| Retreating column (8) | guard: `Flee` to the south when act 3 begins (`InStage`) | 8 motorised infantry |
+| Retreating column (8) | while it waits: comes 1 tile out to who comes near or shoots (ships farther out are not answered); `Flee` to the south when act 3 begins (`InStage`) | 8 motorised infantry |
 
 Civilians: 8 fishing boats (townspeople leaving by sea).
 

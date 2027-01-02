@@ -50,6 +50,7 @@ List<String> silentHits(String id, {int rounds = 12}) {
   final silent = <String>[];
   for (var round = 0; round < rounds && !bot.state.isGameOver; round++) {
     final hit = <(String, String, Position, int)>[]; // what, owner, where, who watches from how far
+    final from = <Position, List<Position>>{}; // where the shots at a place came from
     for (final (turn, shooter) in ranged.indexed) {
       final u = bot.unit(shooter);
       if (u == null || !u.canAct) continue;
@@ -95,26 +96,40 @@ List<String> silentHits(String id, {int rounds = 12}) {
         }
         if (done != null) break;
       }
-      if (done != null) hit.add(done);
+      if (done != null) {
+        hit.add(done);
+        (from[done.$3] ??= []).add(bot.unit(shooter)!.position);
+      }
     }
     if (bot.state.isGameOver) break;
     final before = {for (final u in bot.state.units) if (u.ownerID != me) u.id: (u.ownerID, u.position)};
-    final from = recorder.linesSoFar.length;
+    final start = recorder.linesSoFar.length;
     var after = bot.state;
     for (final step in bot.orchestrator.runAiPlayersSteps(bot.state)) {
       after = step;
     }
-    final struck = {
-      for (final line in recorder.linesSoFar.sublist(from))
-        if (line.startsWith('{"e":"cmd"'))
-          if ((jsonDecode(line) as Map<String, dynamic>)['c'] case {'type': 'attack', 'unitId': final String unit}) unit
-    };
+    final orders = [
+      for (final line in recorder.linesSoFar.sublist(start))
+        if (line.startsWith('{"e":"cmd"')) (jsonDecode(line) as Map<String, dynamic>)['c'] as Map<String, dynamic>
+    ];
+    final struck = {for (final c in orders) if (c['type'] == 'attack') c['unitId'] as String};
+    // (aircraft strike from their base and do not move: their strike answers only where it falls on the shooter or
+    // beside what was hit)
+    final flown = [
+      for (final c in orders)
+        if (c['type'] == 'airAttack') (Position(x: c['x'] as int, y: c['y'] as int), (c['unitIds'] as List).cast<String>())
+    ];
     final now = {for (final u in after.units) u.id: u.position};
     for (final (what, owner, at, near) in hit.toSet()) {
+      final flew = {
+        for (final (target, units) in flown)
+          if ([at, ...?from[at]].any((p) => Bot.distance(p, target) <= near)) ...units
+      };
       final answered = before.entries.any((e) =>
           e.value.$1 == owner &&
           Bot.distance(e.value.$2, at) <= near &&
-          (struck.contains(e.key) || (now[e.key] != null && now[e.key] != e.value.$2)));
+          (struck.contains(e.key) ||
+                  flew.contains(e.key) || (now[e.key] != null && now[e.key] != e.value.$2)));
       final alone = !before.values.any((v) => v.$1 == owner && Bot.distance(v.$2, at) <= near);
       if (!answered && !alone) silent.add('round ${bot.state.turn}: $what at ${at.x},${at.y}');
     }
