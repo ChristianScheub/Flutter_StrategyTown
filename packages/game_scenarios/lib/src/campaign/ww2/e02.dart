@@ -65,12 +65,14 @@ final raceForTunis = mission(
     triggers: const [
       Trigger('pass', Units(area: Area(22, 1, 44, 26), side: 'you'), []),
     ],
-    orders: const [
-      Order('corps', Assault(), when: AnyOf([Fired('pass'), GroupStruck({'corps'})])),
-      Order('corps', Assault(), groups: {'guns'}, when: GroupStruck({'guns'})),
-      Order('field', Assault(), when: GroupStruck({'field'})),
+    orders: [
+      const Order('corps', Assault(), when: AnyOf([Fired('pass'), GroupStruck({'corps'})])),
+      const Order('corps', Assault(), groups: {'guns'}, when: GroupStruck({'guns'})),
+      const Order('field', Assault(), when: GroupStruck({'field'})),
       // Until then they hold their ground beyond the pass.
-      Order('corps', Hold(Area(29, 8, 34, 14)), id: 'corpsWaits', until: GroupStruck({'corps'})),
+      const Order('corps', Hold(Area(29, 8, 34, 14)), id: 'corpsWaits', until: GroupStruck({'corps'})),
+      // Until one of them is hit: then they all storm (the order above).
+      garrison('field', const Area(35, 9, 38, 14), groups: {'field'}, leash: 4),
     ],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,

@@ -7,8 +7,8 @@ import 'life_kit.dart';
 /// The Pompeian army with everything that leaves with it when it breaks, and the place of its general.
 const _army = {'line', 'guard'}, _general = 'general';
 
-/// Half of the 84 fighters of the army.
-const _fleesBelow = 42;
+/// Half of the 86 fighters of the army.
+const _fleesBelow = 43;
 
 /// Munda, 45 BC: cross the stream, break the line on the plateau, take the camp.
 final caesarMunda = mission(
@@ -45,7 +45,7 @@ final caesarMunda = mission(
       ...block(UnitType.soldierTroop, 30, 7, 3, tag: 'line'), ...block(UnitType.soldierTroop, 30, 20, 3, tag: 'line'),
       // Gnaeus stays behind his camp; his guard holds the way in.
       unit(UnitType.commander, 44, 15, _general),
-      ...block(UnitType.soldierTroop, 41, 14, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 42, 14, 3, tag: 'guard'),
+      ...block(UnitType.soldierTroop, 41, 14, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 42, 14, 3, tag: 'guard'), unit(UnitType.archer, 43, 14, 'guard'), unit(UnitType.archer, 43, 16, 'guard'),
       fortress(40, 15), wall(38, 13), wall(38, 14), wall(38, 16), wall(38, 17),
       library(44, 26),
     ], techs: {...romanTechs, 'ironworking', 'drill'}),
@@ -78,14 +78,16 @@ final caesarMunda = mission(
         Rout({..._army, _general}),
       ]),
     ],
-    orders: const [
-      Order('pompeians', Assault(), groups: {'line'}, when: AnyOf([Fired('rush'), Fired('camp')])),
+    orders: [
+      const Order('pompeians', Assault(), groups: {'line'}, when: AnyOf([Fired('rush'), Fired('camp')])),
       // Men go back to the camp when Bogud strikes it.
       // Bogud raids the rear and stays there: the camp is the player's to take.
-      Order('bogud', Hold(Area(34, 20, 38, 24))),
-      Order('pompeians', Stand(), groups: {'guard', _general}),
+      const Order('bogud', Hold(Area(34, 20, 38, 24))),
+      // Gnaeus does not walk out; his guard does.
+      const Order('pompeians', Stand(), groups: {_general}),
+      garrison('pompeians', const Area(40, 14, 43, 16), groups: {'guard'}),
       // (room enough for those who fall back: crowded into the camp itself they were cut down there)
-      Order('pompeians', Hold(Area(30, 10, 40, 20), leash: 3), groups: {'line'}, when: AllOf([Fired('bogud'), Not(InStage('camp'))])),
+      const Order('pompeians', Hold(Area(30, 10, 40, 20), leash: 3), groups: {'line'}, when: AllOf([Fired('bogud'), Not(InStage('camp'))])),
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],
     roundLimit: 90,

@@ -41,7 +41,7 @@ final alexanderHydaspes = mission(
     ], techs: macedonTechs, stock: stock(wood: 700, stone: 300, iron: 300, food: 12000)),
     // Craterus waits in the camp until the battle has turned.
     directed('craterus', 'Craterus', [...block(UnitType.pikeman, 14, 18, 12, width: 2), ...block(UnitType.soldierTroop, 12, 18, 6), ...block(UnitType.rider, 11, 18, 4)], quietRounds: 0, otherwise: const Stand()),
-    // Porus moves only once men stand on his bank, or once he is hit; the guard stays with the king behind the fortress.
+    // Porus moves only once men stand on his bank, or once he is hit; the guard stays near the king behind the fortress.
     directed('porus', 'King Porus', [
       fortress(40, 14),
       // The king stays behind his fortress; his guard holds the way in.
@@ -78,7 +78,9 @@ final alexanderHydaspes = mission(
       Order('porus', Assault(), groups: {_front, _wings}, when: InStage('surrender')),
       Order('porus', Assault(), groups: {_wings}, when: Fired('landed')),
       Order('craterus', Assault(), when: InStage('surrender')),
-      Order('porus', Stand(), groups: {_guard, _general}),
+      // The king does not walk out; his guard does.
+      Order('porus', Stand(), groups: {_general}),
+      garrison('porus', const Area(40, 13, 42, 15), groups: {_guard}, leash: 2),
       Order('porus', Hold(Area(27, 8, 27, 17)), groups: {_elephants}, id: 'elephantsWait',
           until: AnyOf([GroupStruck({_elephants}), Fired('landed')])),
       Order('porus', Hold(Area(29, 6, 30, 19)), groups: {_front}, id: 'frontWaits', until: AnyOf([GroupStruck({_front}), Fired('landed')])),

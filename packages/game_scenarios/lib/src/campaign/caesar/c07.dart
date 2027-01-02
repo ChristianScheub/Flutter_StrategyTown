@@ -7,8 +7,8 @@ import 'life_kit.dart';
 /// Pompey's army with everything that leaves with it when it breaks, and his own place behind it.
 const _army = {'foot', 'horse', 'guard'}, _general = 'general';
 
-/// Half of the 80 fighters of his army.
-const _fleesBelow = 40;
+/// Half of the 82 fighters of his army.
+const _fleesBelow = 41;
 
 /// Pharsalus, 48 BC: hold men back behind the open wing, stop the riders, take the camp.
 final caesarPharsalus = mission(
@@ -43,7 +43,7 @@ final caesarPharsalus = mission(
       ...block(UnitType.rider, 24, 20, 10, width: 5, tag: 'horse'), ...block(UnitType.rider, 29, 20, 10, width: 5, tag: 'horse'),
       // Pompey himself stays behind his camp; his guard holds the way in.
       unit(UnitType.commander, 44, 12, _general),
-      ...block(UnitType.soldierTroop, 40, 11, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 41, 11, 3, tag: 'guard'),
+      ...block(UnitType.soldierTroop, 40, 11, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 41, 11, 3, tag: 'guard'), unit(UnitType.archer, 42, 11, 'guard'), unit(UnitType.archer, 42, 13, 'guard'),
       fortress(35, 12), wall(33, 10), wall(33, 11), wall(33, 13), wall(33, 14),
       library(38, 21),
     ], techs: {...romanTechs}),
@@ -67,10 +67,12 @@ final caesarPharsalus = mission(
         Rout({..._army, _general}),
       ]),
     ],
-    orders: const [
-      Order('pompey', Assault(), groups: {'foot'}, when: AnyOf([Fired('rush'), InStage('camp')])),
-      Order('pompey', Assault(), groups: {'horse'}, when: RoundReached(5)),
-      Order('pompey', Stand(), groups: {'guard', _general}),
+    orders: [
+      const Order('pompey', Assault(), groups: {'foot'}, when: AnyOf([Fired('rush'), InStage('camp')])),
+      const Order('pompey', Assault(), groups: {'horse'}, when: RoundReached(5)),
+      // Pompey does not walk out; his guard does, as far as the fort of the camp.
+      const Order('pompey', Stand(), groups: {_general}),
+      garrison('pompey', const Area(34, 11, 42, 13), groups: {'guard'}),
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],
     roundLimit: 80,

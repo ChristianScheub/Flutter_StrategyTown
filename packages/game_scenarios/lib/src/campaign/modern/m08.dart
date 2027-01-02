@@ -44,6 +44,10 @@ final rescue = mission(
   ],
   wars: warWith(['screen', 'pursuit']),
   objectives: Objectives(
+    orders: [
+      // The air defence stays; the guards of the compound come out to whoever comes near.
+      garrison('screen', const Area(25, 9, 29, 14), groups: {'guards'}, leash: 2),
+    ],
     places: const [
       NamedPlace('tower', 28, 11, stages: {'compound'}),
       NamedPlace('your_coast', 4, 12, stages: {'out'}),

@@ -21,7 +21,7 @@ final alexanderChaeronea = mission(
     ], techs: macedonTechs, stock: stock(wood: 400, stone: 200, iron: 200, food: 2400)),
     // His father's wing fights from the first round.
     directed('father', "Philip's wing", block(UnitType.pikeman, 11, 12, 6), quietRounds: 0, otherwise: const Assault()),
-    // Their line waits until it is hit or comes out; the Sacred Band never leaves its fort.
+    // Their line waits until it is hit or comes out; the Sacred Band does not go far from its fort.
     directed('greeks', 'Athens and Thebes', [
       fortress(27, 5),
       ...block(UnitType.soldierTroop, 22, 11, 5, tag: 'greeks'), ...block(UnitType.soldierTroop, 23, 11, 5, tag: 'greeks'),
@@ -39,11 +39,11 @@ final alexanderChaeronea = mission(
       Stage('wing', [Goal('wing', GroupBroken({'greeks'}, fewerThan: 6))]),
       Stage('band', [Goal('band', GroupBeaten('band'))]),
     ],
-    orders: const [
-      Order('greeks', Advance(Area(9, 9, 13, 17)), groups: {'greeks'}, when: RoundReached(4)),
-      Order('greeks', Hold(Area(22, 11, 24, 15)), groups: {'greeks'}, id: 'greeksStand', until: GroupStruck({'greeks'})),
-      // The fort is theirs to hold to the last man.
-      Order('greeks', Stand(), groups: {'band'}),
+    orders: [
+      const Order('greeks', Advance(Area(9, 9, 13, 17)), groups: {'greeks'}, when: RoundReached(4)),
+      const Order('greeks', Hold(Area(22, 11, 24, 15)), groups: {'greeks'}, id: 'greeksStand', until: GroupStruck({'greeks'})),
+      // The fort is theirs to hold to the last man. It has no shooters: the player starts with none either.
+      garrison('greeks', const Area(26, 4, 28, 8), groups: {'band'}, leash: 2),
     ],
     defeat: const [commanderLost, Not(Units(min: 6))],
     roundLimit: 50,
