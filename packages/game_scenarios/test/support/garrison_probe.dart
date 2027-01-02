@@ -107,7 +107,12 @@ List<String> silentHits(String id, {int rounds = 12}) {
     final struck = {
       for (final line in recorder.linesSoFar.sublist(from))
         if (line.startsWith('{"e":"cmd"'))
-          if ((jsonDecode(line) as Map<String, dynamic>)['c'] case {'type': 'attack', 'unitId': final String unit}) unit
+          ...switch ((jsonDecode(line) as Map<String, dynamic>)['c']) {
+            {'type': 'attack', 'unitId': final String unit} => [unit],
+            // (aircraft strike from their base and do not move)
+            {'type': 'airAttack', 'unitIds': final List<dynamic> units} => units.cast<String>(),
+            _ => const <String>[],
+          }
     };
     final now = {for (final u in after.units) u.id: u.position};
     for (final (what, owner, at, near) in hit.toSet()) {

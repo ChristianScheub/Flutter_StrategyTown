@@ -24,7 +24,6 @@ const _known = {
   'caesar_05': _open,
   'foch_04': _open,
   'foch_05': _open,
-  'ike_04': _open,
   'hannibal_01': _open,
   'hannibal_06': _open,
   'alexander_05': _undecided,
@@ -32,7 +31,6 @@ const _known = {
   'caesar_02': _undecided,
   'foch_03': _undecided,
   'foundations_06': _undecided,
-  'ike_07': _undecided,
 };
 
 /// A garrison comes out to whoever comes near or shoots at it, strikes and goes back.
