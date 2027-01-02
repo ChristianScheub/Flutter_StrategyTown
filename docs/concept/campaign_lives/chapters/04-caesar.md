@@ -237,7 +237,7 @@ See section 5.
 - **Map**: a stream with two fords, a marshy flat, then a plateau edged with mountains with one broad and one narrow way up;
   the camp behind the line, the town at the far corner.
 - **Troops**: you 36 legionaries, 8 archers, 8 riders, 1 commander (53); allies Bogud 8 riders (spawn at act 3). Enemy 60
-  legionaries, 16 soldier troops, 8 archers, 6 riders (90).
+  legionaries, 16 soldier troops, 8 archers, 6 riders (90). (The design; what is built is in section 10.)
 - **Tech**: Roman plus `ironworking`, `drill`. **Limit**: 90. **Food**: 14500 (start stock; the camp town adds farms).
 - **Stars**: see Texts.
 - **Briefing** en: "Cross the stream and climb to their line. Gnaeus, son of Pompey, holds the heights, and Labienus, once your best man, is with him. Here you fight for your life." / de: „Überquere den Bach und steig zu ihrer Linie. Gnaeus, Sohn des Pompeius, hält die Höhe, und Labienus, einst dein bester Mann, ist bei ihm. Hier kämpfst du um dein Leben.“
@@ -319,7 +319,7 @@ Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`
 | 7 | Pompey's riders storm from round 5; the army breaks below 30 of Pompey's foot and horse |
 | 8 | waves in rounds 5, 12 and 19, relief in round 24; the palace must still hold in round 26 |
 | 9 | Juba comes in round 20 if the camp still stands; the elephants storm from round 3 |
-| 10 | you 42 legionaries, the Pompeians 48; Bogud comes in round 10 and stays at the rear; the line breaks below 52 |
+| 10 | you 42 legionaries, the Pompeians 48; Bogud comes in round 10 and stays at the rear; since D-122 their line has 6 more soldier troops, 3 at each end, and breaks below 60 |
 
 ## 11. Simplifications named after the history review
 
@@ -332,7 +332,7 @@ Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`
 ### Pharsalus and Munda as great battles
 
 Both are built like Alesia: three acts, an act panel, the enemy general with a crown. Their army flees when the general
-falls or fewer than half are left (40 of 80 at Pharsalus, 39 of 78 at Munda). Pompey and Gnaeus stand behind their camp
+falls or fewer than half are left (40 of 80 at Pharsalus, 42 of 84 at Munda). Pompey and Gnaeus stand behind their camp
 in a corner walled by mountains, the way in next to the camp and held by six men. Flight is not the win: the camp must
 still be taken. Whoever rushes at their line early is attacked by all of it (at Pharsalus while the flank is not yet
 won, at Munda before Bogud's riders are due). Pompey's foot also attacks once his riders are beaten, and at Munda the

@@ -266,7 +266,8 @@ void main() {
           out = true;
           rode = rode || b.state.units.any((u) => germans.contains(u.id) && u.position.x >= 28);
         }
-        alesiaPolicy(b);
+        // The bold player: the German riders only live to follow if the relief is met early.
+        alesiaBoldPolicy(b);
       }, rounds: 90);
       expect(verdict?.won, isTrue);
       expect(out, isTrue);

@@ -315,7 +315,8 @@ void main() {
     test('the rank factor comes after the technology bonus (which keeps its own cap)', () {
       final tech = TechTree.standard.technologies.firstWhere((t) => (t.attackBonus[UnitType.soldierTroop] ?? 0) > 0);
       final a = make(UnitType.soldierTroop, 1, 0, owner: 'ai_player', xp: 8);
-      final d = make(UnitType.musketeer, 0, 0, defence: 0);
+      // A defender without a counter factor, so the lines under test are the only ones.
+      final d = make(UnitType.mercenary, 0, 0, defence: 0);
       var s = world(units: [a, d]);
       s = s.copyWith(research: {...s.research, 'ai_player': PlayerResearch(completed: {tech.id})});
       final b = CombatSystem.breakdown(s, a, d);

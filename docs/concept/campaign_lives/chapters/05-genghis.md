@@ -479,7 +479,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Flight:** his army flees below 36 of 72; his fall counts only from act 3.
 
-**Hints**: EN: Draw up at tree and rocks. Rush them, and their wings join in. / DE: Stell dich an Baum und Felsen auf. Stürmst du los, greifen ihre Flügel an. EN: Let their charge run into your archers. The mountain path leads to the river. / DE: Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss.
+**Hints**: EN: Draw up at tree and rocks. Rush them, and their wings join in. / DE: Stell dich an Baum und Felsen auf. Stürmst du los, greifen ihre Flügel an. EN: Shoot their charge before it reaches you. The mountain path leads to the river. / DE: Beschieß ihren Sturm, bevor er dich erreicht. Der Bergpfad führt zum Fluss.
 
 **New building blocks:** army break (`Rout`), conditional `Hold`, `Advance`, `Protect`
 

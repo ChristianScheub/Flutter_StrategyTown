@@ -261,6 +261,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   onLayMine: () => controller.layMine(),
                   onDemolish: demolish,
                   aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
+                  onDiplomacy: (id) => Diplomacy3D.show(hudContext, country: id),
+                  landSeen: _explored.mask,
                   onGuide: (type) => CodexWindow.open(context, state: gameState, target: CodexRef.unit(type)),
                   onClose: controller.clearSelection,
                   preview: _ghost,

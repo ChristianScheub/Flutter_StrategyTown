@@ -93,11 +93,12 @@ final Map<String, Policy Function()> lifeSolutions = {
         if (stage == 'camp') {
           army(bot, at(36, 9));
         } else {
-          final foe = nearestFoe(bot, at(16, 10));
-          if (foe != null && Bot.distance(foe, at(16, 10)) <= 7) {
+          // Holds just south of the fort and meets whatever comes near.
+          final foe = nearestFoe(bot, at(16, 12));
+          if (foe != null && Bot.distance(foe, at(16, 12)) <= 7) {
             army(bot, foe);
           } else {
-            stand(bot, at(16, 10));
+            stand(bot, at(16, 12));
           }
         }
       },
