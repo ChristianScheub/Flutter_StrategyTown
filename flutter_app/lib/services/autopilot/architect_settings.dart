@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:game_core/game_core.dart';
+
+import 'city_template.dart';
 
 /// One building of a city's build plan.
 class BuildJob {
@@ -73,26 +76,57 @@ class ArchitectSettings {
   /// Cities the player switched off (their plan is kept, not worked on).
   final Set<String> offCities;
 
+  /// The template chosen for a city (by city id); a city without one has none.
+  final Map<String, CityTemplate> templates;
+
+  /// What a newly founded city gets (null: none).
+  final CityTemplate? newCityTemplate;
+
+  /// Frontier: in a war, one soldier a round.
+  final bool soldierInWar;
+
   const ArchitectSettings({
     this.enabled = false,
     this.reserve = 25,
     this.defenceFirst = true,
     this.trainArchitect = true,
     this.offCities = const {},
+    this.templates = const {},
+    this.newCityTemplate,
+    this.soldierInWar = false,
   });
 
   static const List<int> reserveChoices = [0, 10, 25, 40];
 
   static const ArchitectSettings off = ArchitectSettings();
 
-  ArchitectSettings copyWith({bool? enabled, int? reserve, bool? defenceFirst, bool? trainArchitect, Set<String>? offCities}) =>
+  ArchitectSettings copyWith(
+          {bool? enabled,
+          int? reserve,
+          bool? defenceFirst,
+          bool? trainArchitect,
+          Set<String>? offCities,
+          Map<String, CityTemplate>? templates,
+          CityTemplate? newCityTemplate,
+          bool clearNewCityTemplate = false,
+          bool? soldierInWar}) =>
       ArchitectSettings(
         enabled: enabled ?? this.enabled,
         reserve: reserve ?? this.reserve,
         defenceFirst: defenceFirst ?? this.defenceFirst,
         trainArchitect: trainArchitect ?? this.trainArchitect,
         offCities: offCities ?? this.offCities,
+        templates: templates ?? this.templates,
+        newCityTemplate: clearNewCityTemplate ? null : (newCityTemplate ?? this.newCityTemplate),
+        soldierInWar: soldierInWar ?? this.soldierInWar,
       );
+
+  /// The settings with [template] chosen for [cityId] (null: none).
+  ArchitectSettings withTemplate(String cityId, CityTemplate? template) {
+    final next = {...templates};
+    template == null ? next.remove(cityId) : next[cityId] = template;
+    return copyWith(templates: next);
+  }
 
   Map<String, dynamic> toJson() => {
         'enabled': enabled,
@@ -100,18 +134,30 @@ class ArchitectSettings {
         'defenceFirst': defenceFirst,
         'trainArchitect': trainArchitect,
         if (offCities.isNotEmpty) 'offCities': offCities.toList()..sort(),
+        if (templates.isNotEmpty)
+          'templates': {for (final id in templates.keys.toList()..sort()) id: templates[id]!.name},
+        if (newCityTemplate != null) 'newCityTemplate': newCityTemplate!.name,
+        if (soldierInWar) 'soldierInWar': true,
       };
 
   factory ArchitectSettings.fromJson(Object? json) {
     if (json is! Map) return off;
     final reserve = json['reserve'];
     final cities = json['offCities'];
+    final chosen = json['templates'];
     return ArchitectSettings(
       enabled: json['enabled'] == true,
       reserve: reserve is int && reserveChoices.contains(reserve) ? reserve : 25,
       defenceFirst: json['defenceFirst'] != false,
       trainArchitect: json['trainArchitect'] != false,
       offCities: cities is List ? cities.whereType<String>().toSet() : const {},
+      templates: {
+        if (chosen is Map)
+          for (final e in chosen.entries)
+            if (e.key is String && CityTemplate.byName(e.value) != null) e.key as String: CityTemplate.byName(e.value)!,
+      },
+      newCityTemplate: CityTemplate.byName(json['newCityTemplate']),
+      soldierInWar: json['soldierInWar'] == true,
     );
   }
 
@@ -123,8 +169,12 @@ class ArchitectSettings {
       other.defenceFirst == defenceFirst &&
       other.trainArchitect == trainArchitect &&
       other.offCities.length == offCities.length &&
-      other.offCities.containsAll(offCities);
+      other.offCities.containsAll(offCities) &&
+      other.newCityTemplate == newCityTemplate &&
+      other.soldierInWar == soldierInWar &&
+      mapEquals(other.templates, templates);
 
   @override
-  int get hashCode => Object.hash(enabled, reserve, defenceFirst, trainArchitect, offCities.length);
+  int get hashCode => Object.hash(enabled, reserve, defenceFirst, trainArchitect, offCities.length, templates.length,
+      newCityTemplate, soldierInWar);
 }

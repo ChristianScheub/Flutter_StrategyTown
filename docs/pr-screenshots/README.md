@@ -221,6 +221,22 @@ The cases "save up" and "combat stance" of `flutter_app/test/screenshots/autopil
 | `16-save-up-narrow-large-text.png`, `17-combat-stance-narrow-large-text.png` | The same at 360 px with large text, two areas saving for the same resources (case `"narrow large text"`) |
 
 
+## City templates (`city-templates/`)
+
+Made by `flutter_app/test/screenshots/city_templates_screenshots_test.dart` (the played game of the other pictures, a
+city founded for each template on a free site; only the technologies the templates need are researched). Run it in
+`flutter_app` with `--dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=../docs/pr-screenshots/city-templates`.
+Phone 390x800; the `-full` pictures are tall to show the whole list.
+
+| Files | Show |
+| --- | --- |
+| `01` economy, `02` research, `03` frontier, `04` harbour | The choice, the city on the map with the planned buildings, the lines with their bonuses |
+| `02-research-now`, `02-research-line` | "Now" (the city without the template); a line tapped: its building stands out on the map |
+| `10-there-planned-not-possible` | A building that stands, a line of the player's own plan, a landmark that is not possible here |
+| `05-waiting-economy` | A level 2 city without the technologies: lines wait, with their reason |
+| `06-no-template`, `07-research-narrow-large-text` | No template chosen; 360 px with large text |
+| `08-architects-sheet`, `09-plan-window` | Choice for new cities and per city; the entry in a city's plan |
+
 ## Research tree on a phone (`research-phone/`)
 
 `flutter_app/test/screenshots/research_phone_screenshots_test.dart`, run like the others with `--dart-define=SCREENSHOTS=true` (390 × 844, two device pixels per logical one; sideways 844 × 390).
