@@ -3,6 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'second_tap_guard.dart';
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
@@ -179,9 +180,11 @@ class BarButton extends StatelessWidget {
         ]),
       ),
     );
-    return HudStyle.isTouch(context)
-        ? Semantics(button: true, label: tooltip ?? label, child: button)
-        : Tooltip(message: tooltip ?? label, child: button);
+    return TapTarget(
+        name: key ?? label,
+        child: HudStyle.isTouch(context)
+            ? Semantics(button: true, label: tooltip ?? label, child: button)
+            : Tooltip(message: tooltip ?? label, child: button));
   }
 }
 
@@ -216,7 +219,7 @@ class BarChip extends StatelessWidget {
     final word = Text(label,
         maxLines: 1, style: TextStyle(color: color, fontSize: narrow ? 12 : 13.5, fontWeight: FontWeight.w800));
     final radius = BorderRadius.circular(narrow ? 12 : 24);
-    return Padding(
+    return TapTarget(name: key ?? label, child: Padding(
       padding: const EdgeInsets.only(right: 2),
       child: InkWell(
         onTap: onTap,
@@ -241,7 +244,7 @@ class BarChip extends StatelessWidget {
                 ]),
         ),
       ),
-    );
+    ));
   }
 }
 
