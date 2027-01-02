@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 
+import 'airfields.dart';
 import 'bot.dart';
 import 'solutions_ww1.dart';
 import 'solutions_ww2.dart';
@@ -195,5 +196,13 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
           }
           hunt(bot, escorts(bot), foes(bot, {'navy'}));
         }
+        if (stage == 'port') {
+          // The carrier comes up the coast behind the landing, out of reach of the launchers.
+          for (final carrier in bot.mine(UnitType.carrier)) {
+            bot.march(carrier.id, at(26, 9));
+          }
+        }
+        // Aircraft go forward to the strip on the middle island, or to the carrier.
+        moveUp(bot);
       },
 };

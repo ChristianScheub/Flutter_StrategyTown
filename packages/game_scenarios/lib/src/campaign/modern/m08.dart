@@ -66,6 +66,9 @@ final rescue = mission(
     ],
     waiting: [for (final (x, y) in _cells) Waiting('workers', UnitType.farmer, x, y, goal: 'out')],
     triggers: [
+      // Once the first men are through the forest the engineers lay a strip behind them: from the coast the
+      // aircraft do not reach the compound.
+      const Trigger('strip', Units(types: {UnitType.specialForces, UnitType.marines}, area: Area(14, 1, 36, 24)), [Lay(17, 12, level: 4)]),
       // The reserve closes the valley a few rounds after the prisoners are out, from both flanks over the map edge.
       Trigger('reserve', const AllOf([InStage('out'), StageAge(5)]), [
         Spawn('pursuit', [...wave(UnitType.mainBattleTank, 18, 1, 3, wide: 3), ...wave(UnitType.motorizedInfantry, 18, 21, 6, wide: 3)], tag: 'reserve'),

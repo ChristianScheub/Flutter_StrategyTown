@@ -296,6 +296,8 @@ Civilians: 2 farmers in the market town (a side at peace for good).
 
 **Map:** A forest plateau in fog, the relay tower behind it, the jamming post behind a gully.
 
+**Airfields:** your base in the west; when the relay tower is taken, your engineers lay a strip behind it (`Lay` at 20,7), so the returning drones reach the far side.
+
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (31) | — | 1 commander, 14 motorised infantry, 6 marines, 6 main battle tanks, 4 anti-tank guns; library, airfield |
@@ -380,6 +382,8 @@ Civilians: 4 fishing boats (supply ships).
 **The turn:** Taking the compound frees the workers, who wait there from the first round (`Waiting`), and sets off the alarm: a pursuit comes from the eastern edge (`Spawn` with warning), and five rounds later the reserve in the woods closes the valley. Anywhere on the western coast is safe.
 
 **Map:** Special forces cannot take buildings: they walk in, marines capture. A valley between two forests, the compound tower in the east, your coast along the whole western edge.
+
+**Airfields:** your base on the coast; once marines or special forces are past the edge of the forest (x 14), your engineers lay a strip at 17,12, which reaches the compound.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -467,6 +471,8 @@ Civilians: 4 farmers (the aid workers), who wait in the compound until it is tak
 **The turn:** Act 1: stealth strike. Act 2: Korr's fleet and drone boats attack (`Spawn` with warning). Act 3: the convoy leaves, to be spared or destroyed, and 12 rounds after the act began the siege army comes for the beach. The mission is won only when the launchers are gone, 3 land fighters of yours stand around the port, and the siege army has fled: nobody wins by slipping past it.
 
 **Map:** Your anchorage with city, airfield and harbour; open sea with radar islands; the besieged port (a house of the Coast Defence at the goal marker) behind the siege lines; the general's fortress in the far corner.
+
+**Airfields:** your base and your carrier; after the radar act, once no gun stands on the middle island, your engineers lay a strip there (`Lay` at 20,13). The carrier is the base that can be sailed further up.
 
 | Side | Order in the script | Troops |
 |---|---|---|

@@ -55,6 +55,8 @@ final blindSky = mission(
       // Taking the tower counts, and so does bringing it down.
       Stage('relay', [Goal('relay', Not(HeldPlace(_relay.$1, _relay.$2, side: 'ambush')))]),
       Stage('post', const [Goal('post', AllOf([GroupBeaten('post'), GroupBeaten('brigadeGroup')]))], triggers: [
+        // The engineers put a strip behind the taken tower: from there the drones reach the whole far side.
+        const Trigger('strip', InStage('post'), [Lay(20, 7, level: 4)]),
         Trigger('eyes', const InStage('post'), [
           Spawn('you', [...wave(UnitType.reconDrone, 1, 6, 5, wide: 1), ...wave(UnitType.combatDrone, 1, 15, 6, wide: 1)], tag: 'drones'),
           Spawn('brigade', [

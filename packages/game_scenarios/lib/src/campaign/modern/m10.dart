@@ -10,6 +10,7 @@ const _safe = Area(8, 1, 14, 6);
 const _port = (38, 12);
 const _beside = Area(33, 9, 39, 16);
 const _fleesBelow = 14;
+const _middleIsland = Area(19, 12, 21, 14);
 
 /// 10. Port Ambry: blind the radar, hold the fleet while the townspeople leave, then land, stop the rocket launchers,
 /// reach the port and put the siege army to flight.
@@ -111,6 +112,8 @@ final portAmbry = mission(
       ]),
     ],
     triggers: const [
+      // With the radars blind and no gun left on the middle island, the engineers lay a strip there.
+      Trigger('strip', AllOf([Not(InStage('blind')), Not(Units(side: 'radar', area: _middleIsland))]), [Lay(20, 13, level: 6)]),
       // The army flees when it is too small, in any act. His fall counts in the last act, and only once the army has
       // been fought: no strike from the air ends the battle before it began.
       Trigger('break', AnyOf([
