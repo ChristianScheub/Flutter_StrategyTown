@@ -20,10 +20,9 @@ GameState upgradeWorld() {
   }).updatePlayerResources('player', ResourcesCollection.empty().add(ResourceType.food, food).add(ResourceType.iron, 1000).add(ResourceType.wood, 1000));
 }
 
-/// The rows with the most to say: machine-gun teams that lose range and attack, legionaries that lose defence and health.
+/// The row with the most to say: pikemen that lose actions and defence.
 GameState lossesWorld() => world(testMap(), [
-      for (var i = 0; i < 12; i++) unitAt(UnitType.machineGunTeam, 5, 5, id: 'gun$i'),
-      for (var i = 0; i < 12; i++) unitAt(UnitType.legionary, 6, 5, id: 'legion$i'),
+      for (var i = 0; i < 12; i++) unitAt(UnitType.pikeman, 6, 5, id: 'pike$i'),
     ], buildings: [
       Building.create(BuildingType.cityCenter, const Position(x: 4, y: 4), ownerID: 'player'),
       Barracks(id: 'base', position: const Position(x: 5, y: 5), ownerID: 'player'),

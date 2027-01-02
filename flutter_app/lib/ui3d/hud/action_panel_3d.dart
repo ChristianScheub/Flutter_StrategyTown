@@ -547,7 +547,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
             'from': unit.maxActions,
             'to': spec.actions,
           }),
-          for (final (key, args) in UpgradeLosses.of(unit.type, next)) _tr(context, key, args: args),
+          for (final (key, args) in UpgradeLosses.of([unit], next)) _tr(context, key, args: args),
         ].join(' · '),
         blocked: error == ActionError.noUpgradeBase ? _tr(context, baseKey)
             : error == ActionError.actionsSpent && tired

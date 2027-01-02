@@ -148,25 +148,29 @@ final class _Worth {
   final double _weight;
   final Map<(UnitType, UnitType), bool> _better = {};
 
-  static double _of(num attack, num defense, num health) => 1.5 * attack + defense + health / 10;
+  /// A tile of range counts as two points: who shoots from afar is not struck back. Without it a machine-gun team would
+  /// give up its range and its attack to become a carrier that is no stronger.
+  static double _of(num attack, num defense, num health, int range) => 1.5 * attack + defense + health / 10 + 2 * range;
 
   /// The old values are read from the unit: the table has none for a few old types.
   static double _strengthOf(Unit u) {
     final now = u.combatCapability;
-    return now == null ? 0 : _of(now.attackValue, now.defenseValue, now.maxHealth);
+    return now == null ? 0 : _of(now.attackValue, now.defenseValue, now.maxHealth, now.attackRange);
   }
 
   static double _strengthOfNext(Unit u) {
     final next = UnitSpecs.of(u.spec.successor!);
-    return _of(next.attack, next.defense, next.health);
+    return _of(next.attack, next.defense, next.health, next.range);
   }
 
   /// What the upgrade adds in strength.
   double gain(Unit u) => _strengthOfNext(u) - _strengthOf(u);
 
-  /// Whether the successor does at least as well as [u] against the army in sight: pikes stay pikes while horse comes.
+  /// Whether the successor does at least as well as [u] against the army in sight: pikes stay pikes while horse comes. With
+  /// nobody in sight the bare strength decides.
   bool better(Unit u) {
-    if (_enemy.isEmpty || u.combatCapability == null) return true;
+    if (u.combatCapability == null) return true;
+    if (_enemy.isEmpty) return gain(u) >= 0;
     final next = u.spec.successor!;
     return _better[(u.type, next)] ??= _score(next, _strengthOfNext(u)) >= _score(u.type, _strengthOf(u));
   }

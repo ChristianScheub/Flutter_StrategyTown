@@ -66,7 +66,8 @@ Set `successor` on the older row. Both need a price at the same kind of building
 ## The army overview and the computer players
 
 The army overview lists the units that can be upgraded right now, one row for each kind, at the end of "Needs you". The row
-says how many, the whole price, that they are done for the round and what range, attack, defence or health they lose; its button upgrades them all, or as
+says how many, the whole price, that they are done for the round and what actions, range, attack, defence or health they lose; its button upgrades them all, or as
 many as the store pays for, the most experienced first. The reminder is on by default and can be switched off there.
 
-Computer players upgrade from Medium up: see "Upgrading" in [ai/mechanics.md](ai/mechanics.md).
+Computer players upgrade from Medium up: see "Upgrading" in [ai/mechanics.md](ai/mechanics.md). Very easy and Easy train
+what the old roster became: musketeers, then machine-gun teams, and no motorised infantry, to which no older unit leads.

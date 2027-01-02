@@ -105,6 +105,22 @@ void main() {
     expect(after(UnitType.soldierTroop), {UnitType.musketeer});
   });
 
+  test('a machine-gun team keeps its range while nobody is in sight, a musketeer becomes one', () {
+    Set<UnitType> after(UnitType mine, Set<String> techs) {
+      final base = world(mine: techs, units: [for (var i = 0; i < 4; i++) UnitFactory.createUnit(mine, pos(1, 0), ownerID: me)], peace: true);
+      final s = base.copyWith(buildings: [...base.buildings, Barracks(id: 'base', position: pos(1, 0), ownerID: me)]);
+      expect(UnitUpgradeRules.canUpgrade(s, me, s.units.firstWhere((u) => u.type == mine).id), isTrue);
+      final session = PlayerSession(s, me);
+      UnitUpgradeModule(TurnContext.forPlan(session, AiMemory(), planOf(s, AiDifficulty.hardRules))).run();
+      return {for (final u in session.state.units) if (u.ownerID == me) u.type};
+    }
+
+    final all = {for (final t in TechTree.standard.technologies) if (t.era <= 5) t.id};
+    expect(after(UnitType.musketeer, all), {UnitType.machineGunTeam});
+    expect(after(UnitType.machineGunTeam, all), {UnitType.machineGunTeam});
+    expect(after(UnitType.motorizedInfantry, all), {UnitType.mechanizedInfantry});
+  });
+
   test('attacked without a barracks, a city hires the newest infantry from Medium up', () {
     List<UnitType> trained(AiDifficulty level,
         {Set<String> techs = const {'mercenaries', 'gunpowder'}, bool fortress = false, (int, int)? store}) {

@@ -61,7 +61,8 @@ upgraded, and not while the player defends.
   150 food, 120 wood and 80 iron stay in the store, and the farms must feed the new unit.
 - **On the way home:** up to half as many outdated land units within 14 tiles of a trainer (6 during an attack) walk there, as long as no enemy
   is near the land and the upgrade can be paid. The army leaves them alone.
-- **Not every time:** against the army in sight the successor must do at least as well, so pikes stay pikes while horse comes. A galley
+- **Not every time:** against the army in sight the successor must do at least as well, so pikes stay pikes while horse comes. With nobody in
+  sight it must be no weaker, a tile of range counted as two points: a machine-gun team keeps its four tiles. A galley
   stays a ferry, and what a mission counts is never touched.
 
 From Medium too, a city hires the newest infantry when the player is attacked and has no barracks

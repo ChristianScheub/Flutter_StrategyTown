@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/march_service.dart';
 import 'package:flutter_city_frontend/ui3d/army/army_overview.dart';
+import 'package:flutter_city_frontend/ui3d/army/upgrade_losses.dart';
 import 'package:flutter_city_frontend/ui3d/army/army_sheet.dart';
 import 'package:flutter_city_frontend/ui3d/army/march_cards.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
@@ -168,7 +169,7 @@ void main() {
       expect(archers.title, '3 Archers → Musketeers');
       expect(archers.detail, contains('${3 * price[ResourceType.food]!} food'));
       expect(archers.detail, contains('then done for this round'));
-      expect(archers.detail, isNot(contains('→')), reason: 'a musketeer is worse at nothing');
+      expect(archers.detail, endsWith('then done for this round · Actions 4 → 2'), reason: 'a musketeer walks less far and is worse at nothing else');
       expect(archers.all, isTrue);
       // All upgrades together are one of the things the buttons of the map count.
       expect(o.alerts, 2);
@@ -180,7 +181,18 @@ void main() {
           .copyWith(research: {'player': PlayerResearch(completed: all)});
       final rows = [for (final n in ArmyOverview.of(s).needs) if (n.kind == ArmyNeedKind.upgradeable) n];
       expect(rows.singleWhere((n) => n.unitIds.contains('m0')).detail, endsWith('Range 4 → 1 · Attack 18 → 15'));
-      expect(rows.singleWhere((n) => n.unitIds.contains('a0')).detail, isNot(contains('→')));
+      expect(rows.singleWhere((n) => n.unitIds.contains('a0')).detail, endsWith('round · Actions 4 → 2'));
+      // Nothing falls: nothing is said.
+      final soldiers = ArmyOverview.of(drill(squad(UnitType.soldierTroop, 2, 5, 5, 's'))).needs;
+      expect(soldiers.singleWhere((n) => n.kind == ArmyNeedKind.upgradeable).detail, isNot(contains('→')));
+    });
+
+    test('a unit of an older game keeps its values, and the losses are counted from those', () {
+      final old = unitAt(UnitType.machineGunTeam, 5, 5, id: 'm');
+      final saved = old.copyWith(combatCapability: old.combatCapability!.copyWith(attackValue: 13));
+      List<String> lost(List<Unit> units) => [for (final (key, _) in UpgradeLosses.of(units, UnitType.mechanizedInfantry)) key];
+      expect(lost([saved]), ['actionCards:upgradeRange']);
+      expect(lost([saved, old]), ['actionCards:upgradeRange', 'actionCards:upgradeAttack']);
     });
 
     test('with too little for all, the row is about those it pays for, the most experienced first', () {
