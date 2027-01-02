@@ -96,7 +96,7 @@ ausdrücklich (Einschätzung: die App überträgt nichts).
 
 [Händlerstatus](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en): „all active developer
 accounts must declare whether they are a trader or non-trader […] by February 1, 2027“. Bei einem persönlichen Konto als
-Händler: „a phone number and address will now be displayed“.
+Händler: „a phone number and address will now be displayed“. In Play für Konto und Rivalburg erledigt (Stand 2.1.2027).
 
 ## 3. Apple
 
