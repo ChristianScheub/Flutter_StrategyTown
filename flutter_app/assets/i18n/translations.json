@@ -272,7 +272,7 @@
       "musketeer": {
         "name": "Musketeer",
         "name_plural": "Musketeers",
-        "description": "Gunpowder infantry that fires two tiles."
+        "description": "Gunpowder infantry that fires three tiles."
       },
       "dragoon": {
         "name": "Dragoon",
@@ -9786,7 +9786,7 @@
       "musketeer": {
         "name": "Musketier",
         "name_plural": "Musketiere",
-        "description": "Pulverinfanterie, die zwei Felder weit schießt."
+        "description": "Pulverinfanterie, die drei Felder weit schießt."
       },
       "dragoon": {
         "name": "Dragoner",

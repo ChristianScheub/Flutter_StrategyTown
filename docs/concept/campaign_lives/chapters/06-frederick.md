@@ -490,7 +490,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | # | Kind of task | Your army | Enemy | New for the player | Difficulty |
 |---|---|---|---|---|---|
-| 1 | hold the line while the cavalry breaks | 12 + 6 allied | 12 | musket range 2 | easy |
+| 1 | hold the line while the cavalry breaks | 12 + 6 allied | 12 | musket range 3 | easy |
 | 2 | hold a village, then counter | 11 | 18 | dragoons, two halves of an army | easy to medium |
 | 3 | two enemy wings, one after the other | 21 | 32 | timing, attack before the enemy is ready | medium |
 | 4 | storm a battery uphill | 17 | 32 | silencing a battery | medium |
