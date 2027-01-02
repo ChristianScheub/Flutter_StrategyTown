@@ -219,7 +219,7 @@ void main() {
             void Function(int)? onNeed,
             void Function(String)? onCancel,
             VoidCallback? onAll,
-            void Function(ArmyNeed)? onUpgrade,
+            int Function(ArmyNeed)? onUpgrade,
             VoidCallback? onEndTurn}) =>
         ArmyOverviewSheet(
           overview: o,
@@ -277,7 +277,12 @@ void main() {
         ]).copyWith(research: {'player': const PlayerResearch(completed: {'gunpowder'})});
         final o = ArmyOverview.of(s, reminders: const ArmyReminders(idleWorkers: false));
         final upgraded = <ArmyNeed>[], looked = <int>[];
-        await tester.pumpWidget(host(sheet(o, onUpgrade: upgraded.add, onNeed: looked.add)));
+        await tester.pumpWidget(host(sheet(o,
+            onUpgrade: (n) {
+              upgraded.add(n);
+              return n.unitIds.length;
+            },
+            onNeed: looked.add)));
         final button = find.byKey(const ValueKey('upgrade-0')), row = find.byKey(const ValueKey('need-0'));
         // (near the lower edge of the list: the row may be taller than what shows of it)
         await Scrollable.ensureVisible(tester.element(button), alignment: 0.5);
@@ -290,6 +295,17 @@ void main() {
         await tester.tap(button);
         expect(upgraded.single.unitIds, hasLength(3));
         expect(looked, isEmpty);
+        // The second tap of a double tap would hit what moved up there.
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.tap(button, warnIfMissed: false);
+        expect(upgraded, hasLength(1));
+        expect(find.text('3 units upgraded.', skipOffstage: false), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await Scrollable.ensureVisible(tester.element(button), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        expect(upgraded, hasLength(2));
+        await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);
       });
     }

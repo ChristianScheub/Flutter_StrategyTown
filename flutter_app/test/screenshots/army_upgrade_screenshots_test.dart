@@ -59,7 +59,7 @@ void main() {
                 onCancelAllMarches: () {},
                 onStopHarvest: (_) {},
                 onStopWall: (_) {},
-                onUpgrade: (_) {},
+                onUpgrade: (n) => n.unitIds.length,
                 onEndTurn: () {},
                 onClose: () {},
               ),
@@ -73,6 +73,11 @@ void main() {
       if (row.evaluate().isNotEmpty) await Scrollable.ensureVisible(tester.element(row), alignment: 0.0);
       await settle(tester, frames: 3);
       await shoot(tester, 'army-upgrade/$name', ratio: 2);
+      if (name != 'p390') return;
+      await tester.tap(find.byKey(const ValueKey('upgrade-1')));
+      await settle(tester, frames: 3);
+      await shoot(tester, 'army-upgrade/$name-done', ratio: 2);
+      await tester.pump(const Duration(seconds: 1));
     }, skip: !_enabled);
   }
 }

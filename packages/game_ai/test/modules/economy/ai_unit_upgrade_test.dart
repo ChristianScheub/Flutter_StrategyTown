@@ -106,10 +106,15 @@ void main() {
   });
 
   test('attacked without a barracks, a city hires the newest infantry from Medium up', () {
-    List<UnitType> after(AiDifficulty level, {Set<String> techs = const {'mercenaries', 'gunpowder'}}) {
-      final s = world(mine: techs, units: [
+    List<UnitType> trained(AiDifficulty level,
+        {Set<String> techs = const {'mercenaries', 'gunpowder'}, bool fortress = false, (int, int)? store}) {
+      var s = world(mine: techs, units: [
         for (var i = 0; i < 6; i++) UnitFactory.createUnit(UnitType.tank, pos(i - 3, 1), ownerID: 'foe'),
       ]);
+      if (fortress) s = s.copyWith(buildings: [...s.buildings, Building.create(BuildingType.fortress, pos(-1, -3), ownerID: me)]);
+      if (store case (final food, final iron)?) {
+        s = s.updatePlayerResources(me, ResourcesCollection.empty().add(ResourceType.food, food).add(ResourceType.iron, iron));
+      }
       final session = PlayerSession(s, me);
       // The lower levels answer a threat only once it has lasted a few rounds.
       final mem = AiMemory();
@@ -119,13 +124,25 @@ void main() {
       final plan = planOf(s, level, mem);
       expect(plan.phase, AiPhase.defend);
       TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
-      return [for (final u in session.state.units) if (u.ownerID == me && CityCenter.hired.contains(u.type)) u.type];
+      return [for (final u in session.state.units) if (u.ownerID == me) u.type];
     }
+
+    List<UnitType> after(AiDifficulty level, {Set<String> techs = const {'mercenaries', 'gunpowder'}, bool fortress = false}) =>
+        trained(level, techs: techs, fortress: fortress).where(CityCenter.hired.contains).toList();
 
     expect(after(AiDifficulty.medium), isNotEmpty);
     expect(after(AiDifficulty.medium).toSet(), {UnitType.musketeer});
     expect(after(AiDifficulty.medium, techs: {'mercenaries'}).toSet(), {UnitType.mercenary});
     expect(after(AiDifficulty.medium, techs: {'gunpowder'}), isEmpty);
     expect(after(AiDifficulty.easy), isEmpty);
+    // A fortress alone trains nobody, so the city hires all the same.
+    expect(after(AiDifficulty.medium, fortress: true), isNotEmpty);
+    // With little in the store the defender comes before the workers: infantry, or the commander where that is too dear.
+    for (final level in [AiDifficulty.medium, AiDifficulty.hardRules]) {
+      for (final store in [(200, 60), (260, 70), (320, 80), (400, 100)]) {
+        final who = trained(level, store: store);
+        expect(who.where((t) => t == UnitType.commander || CityCenter.hired.contains(t)), isNotEmpty, reason: '${level.name} $store: $who');
+      }
+    }
   });
 }

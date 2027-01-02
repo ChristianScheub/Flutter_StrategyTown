@@ -176,7 +176,7 @@ extension _ArmyCommand on _GameScreenState {
                         for (final id in need.unitIds) {
                           if (controller.dispatch(UpgradeUnit(state.currentPlayerId, id)).ok) done++;
                         }
-                        if (done > 0) _say(context.t('gameScreenArmy:upgraded', count: done));
+                        return done;
                       }
                     : null,
                 onGuard: (need) async {

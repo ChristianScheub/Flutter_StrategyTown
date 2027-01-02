@@ -56,7 +56,7 @@ The two groups are therefore not comparable in numbers, only in "used or not". E
 `UnitUpgradeModule`, from Medium (`ArsenalSkill.upgradesUnits`). It runs before the army moves, because only a rested unit can be
 upgraded, and not while the player defends.
 
-- **At a trainer:** up to four units a round, eight with a strategic army or one in twelve of a larger one; the most
+- **At a trainer:** up to eight units a round, or one in twelve of a large army (four for a profile without a strategic army); the most
   experienced first, then those that gain most.
   150 food, 120 wood and 80 iron stay in the store, and the farms must feed the new unit.
 - **On the way home:** up to half as many outdated land units within 14 tiles of a trainer (6 during an attack) walk there, as long as no enemy
@@ -64,7 +64,7 @@ upgraded, and not while the player defends.
 - **Not every time:** against the army in sight the successor must do at least as well, so pikes stay pikes while horse comes. A galley
   stays a ferry, and what a mission counts is never touched.
 
-From Medium too, a city hires the newest infantry when the player is attacked and has no barracks or fortress to train at
+From Medium too, a city hires the newest infantry when the player is attacked and has no barracks
 (`TrainingModule._hire`).
 
 Measured with `AiExperiment.offFor['unitUpgrade']`, two players, one with and one without, seats swapped, 250 rounds:

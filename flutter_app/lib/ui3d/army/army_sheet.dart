@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
@@ -113,8 +114,8 @@ class ArmyOverviewSheet extends StatefulWidget {
   /// Send the nearest free fighter to an empty city (null: not offered).
   final ValueChanged<ArmyNeed>? onGuard;
 
-  /// Upgrade the units of a need (null: not offered).
-  final ValueChanged<ArmyNeed>? onUpgrade;
+  /// Upgrade the units of a need; says how many were (null: not offered).
+  final int Function(ArmyNeed)? onUpgrade;
 
   /// Look at the garrison (the first city).
   final VoidCallback? onGarrison;
@@ -162,6 +163,25 @@ enum _Open { none, busy, ready, air }
 
 class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
   _Open _open = _Open.none;
+
+  /// How many units the last upgrade made new (0: none yet), and the moment after it in which no further tap counts: the
+  /// next kind moves up to where the finger is.
+  int _upgraded = 0;
+  Timer? _justUpgraded;
+
+  void _upgrade(ArmyNeed need) {
+    if (_justUpgraded?.isActive ?? false) return;
+    final done = widget.onUpgrade!(need);
+    if (done == 0) return;
+    _justUpgraded = Timer(const Duration(milliseconds: 700), () {});
+    setState(() => _upgraded = done);
+  }
+
+  @override
+  void dispose() {
+    _justUpgraded?.cancel();
+    super.dispose();
+  }
 
   void _toggle(_Open which) => setState(() => _open = _open == which ? _Open.none : which);
 
@@ -235,15 +255,26 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                                 ValueKey('upgrade-$i'),
                                 Icons.upgrade,
                                 n.all
-                                    ? context.t('armySheet:upgradeAll')
+                                    ? context.t(n.unitIds.length == 1 ? 'armySheet:upgradeOne' : 'armySheet:upgradeAll')
                                     : context.t('armySheet:upgradeSome', args: {'count': n.unitIds.length}),
-                                () => widget.onUpgrade!(n),
+                                () => _upgrade(n),
                                 left: narrow ? 0 : 8)
                             : null,
                     // (an upgrade says much: its button gets a line of its own where the row is narrow)
                     actionBelow: n.kind == ArmyNeedKind.upgradeable && narrow,
                     onTap: () => widget.onNeed(i),
                   ),
+              if (_upgraded > 0)
+                _box(
+                  border: HudStyle.good.withValues(alpha: 0.5),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(context.t('armySheet:upgraded', count: _upgraded),
+                        key: const Key('unitsUpgraded'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: HudStyle.good, fontSize: 13.5)),
+                  ),
+                ),
               _section(context.t('armySheet:allFine', args: {'count': fine}),
                   trailing: context.t('armySheet:noActionNeeded')),
               // No "Garrison 0" under All fine: an empty city is a need above.

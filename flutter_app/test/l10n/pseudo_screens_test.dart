@@ -202,7 +202,7 @@ final _windows = <String, void Function(BuildContext)>{
           onCancelAllMarches: () {},
           onStopHarvest: (_) {},
           onStopWall: (_) {},
-          onUpgrade: (_) {},
+          onUpgrade: (_) => 0,
           onEndTurn: () {},
           onClose: () {})),
   'army flees': (context) => showDialog<void>(context: context, builder: (_) => Center(child: FleeMessage(generalFell: true, onClose: () {}))),

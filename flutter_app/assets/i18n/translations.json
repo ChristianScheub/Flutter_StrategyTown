@@ -2874,8 +2874,6 @@
       "wallsUpgraded_plural": "{{count}} walls upgraded"
     },
     "gameScreenArmy": {
-      "upgraded": "{{count}} unit upgraded.",
-      "upgraded_plural": "{{count}} units upgraded.",
       "guardThisTurn": "It gets there this turn.",
       "guardNextTurn": "It walks part of the way now and gets there next turn.",
       "guardTurns": "It walks part of the way now and gets there in about {{count}} turns.",
@@ -4310,6 +4308,9 @@
       "nothingNeedsYou": "Nothing needs you. End the turn whenever you like.",
       "sendGuard": "Send guard",
       "upgradeAll": "Upgrade all",
+      "upgradeOne": "Upgrade",
+      "upgraded": "{{count}} unit upgraded.",
+      "upgraded_plural": "{{count}} units upgraded.",
       "upgradeSome": "Upgrade {{count}}",
       "allFine": "All fine · {{count}}",
       "noActionNeeded": "no action needed",
@@ -12387,8 +12388,6 @@
       "wallsUpgraded_plural": "{{count}} Mauern ausgebaut"
     },
     "gameScreenArmy": {
-      "upgraded": "{{count}} Einheit aufgewertet.",
-      "upgraded_plural": "{{count}} Einheiten aufgewertet.",
       "guardThisTurn": "Ankunft noch in dieser Runde.",
       "guardNextTurn": "Jetzt ein Teil des Wegs, Ankunft nächste Runde.",
       "guardTurns": "Jetzt ein Teil des Wegs, Ankunft in etwa {{count}} Runden.",
@@ -13823,6 +13822,9 @@
       "nothingNeedsYou": "Nichts braucht dich. Beende die Runde, wann du willst.",
       "sendGuard": "Wache schicken",
       "upgradeAll": "Alle aufwerten",
+      "upgradeOne": "Aufwerten",
+      "upgraded": "{{count}} Einheit aufgewertet.",
+      "upgraded_plural": "{{count}} Einheiten aufgewertet.",
       "upgradeSome": "{{count}} aufwerten",
       "allFine": "Alles gut · {{count}}",
       "noActionNeeded": "nichts zu tun",
