@@ -26,9 +26,9 @@ final alexanderForts = mission(
     ], techs: {...macedonTechs, 'siege_engineering'}, stock: stock(wood: 500, stone: 200, iron: 200, food: 4800)),
     // Garrisons of their forts.
     directed('hills', 'Hill peoples', [
-      fortress(20, 5), ...block(UnitType.soldierTroop, 19, 3, 4, width: 1), ...block(UnitType.soldierTroop, 21, 3, 4), ...block(UnitType.archer, 22, 4, 4),
-      fortress(20, 16), ...block(UnitType.soldierTroop, 19, 15, 4), ...block(UnitType.soldierTroop, 21, 15, 4), ...block(UnitType.archer, 22, 16, 4),
-    ], otherwise: const Stand()),
+      fortress(20, 5), ...block(UnitType.soldierTroop, 19, 3, 4, width: 1, tag: 'north'), ...block(UnitType.soldierTroop, 21, 3, 4, tag: 'north'), ...block(UnitType.archer, 22, 4, 4, tag: 'north'),
+      fortress(20, 16), ...block(UnitType.soldierTroop, 19, 15, 4, tag: 'south'), ...block(UnitType.soldierTroop, 21, 15, 4, tag: 'south'), ...block(UnitType.archer, 22, 16, 4, tag: 'south'),
+    ]),
     // The sally attacks as soon as it is there.
     directed('sally', 'Hill warriors', [], quietRounds: 0, otherwise: const Assault()),
   ],
@@ -41,6 +41,11 @@ final alexanderForts = mission(
       NamedPlace('hydaspes_camp', 36, 11, stages: {'camp'}),
     ],
     named: {'carts'},
+    orders: [
+      // Each garrison keeps to its fort and the ground round it.
+      garrison('hills', const Area(19, 3, 22, 7), groups: {'north'}),
+      garrison('hills', const Area(19, 15, 22, 19), groups: {'south'}),
+    ],
     stages: const [
       Stage('forts', [Goal('forts', AllOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]))], triggers: [
         Trigger('sally', AnyOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]), [

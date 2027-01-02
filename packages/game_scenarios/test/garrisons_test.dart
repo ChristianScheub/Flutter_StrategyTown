@@ -16,9 +16,7 @@ const _undecided = 'open: found by this test, not decided yet';
 /// that no longer fails has to leave it.
 const _known = {
   'alexander_01': _open,
-  'alexander_03': _open,
   'alexander_06': _open,
-  'alexander_09': _open,
   'alexander_10': _open,
   'caesar_05': _open,
   'caesar_07': _open,
@@ -35,7 +33,6 @@ const _known = {
   'caesar_06': _undecided,
   'varga_05': _undecided,
   'varga_08': _undecided,
-  'alexander_07': _undecided,
   'caesar_01': _undecided,
   'caesar_02': _undecided,
   'foch_01': _undecided,
