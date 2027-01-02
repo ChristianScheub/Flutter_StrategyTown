@@ -168,11 +168,19 @@ void main() {
       expect(archers.title, '3 Archers → Musketeers');
       expect(archers.detail, contains('${3 * price[ResourceType.food]!} food'));
       expect(archers.detail, contains('then done for this round'));
-      expect(archers.detail.contains('Range 3 → '), UnitSpecs.of(UnitType.musketeer).range < 3);
-      expect(o.needs[2].detail, isNot(contains('Range')));
+      expect(archers.detail, isNot(contains('→')), reason: 'a musketeer is worse at nothing');
       expect(archers.all, isTrue);
       // All upgrades together are one of the things the buttons of the map count.
       expect(o.alerts, 2);
+    });
+
+    test('an upgrade names every value that falls, and only those', () {
+      final all = {for (final t in TechTree.standard.technologies) if (t.era <= 5) t.id};
+      final s = drill([...squad(UnitType.machineGunTeam, 2, 5, 5, 'm'), ...squad(UnitType.archer, 2, 5, 5, 'a')])
+          .copyWith(research: {'player': PlayerResearch(completed: all)});
+      final rows = [for (final n in ArmyOverview.of(s).needs) if (n.kind == ArmyNeedKind.upgradeable) n];
+      expect(rows.singleWhere((n) => n.unitIds.contains('m0')).detail, endsWith('Range 4 → 1 · Attack 18 → 15'));
+      expect(rows.singleWhere((n) => n.unitIds.contains('a0')).detail, isNot(contains('→')));
     });
 
     test('with too little for all, the row is about those it pays for, the most experienced first', () {

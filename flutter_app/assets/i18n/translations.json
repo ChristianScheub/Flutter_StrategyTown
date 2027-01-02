@@ -376,7 +376,7 @@
       "machineGunTeam": {
         "name": "Machine-gun Team",
         "name_plural": "Machine-gun Teams",
-        "description": "Cuts down infantry and cavalry, but can do little against armour."
+        "description": "Fires four tiles and cuts down infantry and cavalry, but can do little against armour."
       },
       "antiTankGun": {
         "name": "Anti-tank Gun",
@@ -4866,6 +4866,9 @@
       "needsAirfieldBase": "Needs an airfield within 2 tiles",
       "upgradeUnit": "Upgrade · {{name}}",
       "upgradeRange": "Range {{from}} → {{to}}",
+      "upgradeAttack": "Attack {{from}} → {{to}}",
+      "upgradeDefence": "Defence {{from}} → {{to}}",
+      "upgradeHealth": "HP {{from}} → {{to}}",
       "upgradeHelp": "No discounts. Keeps rank and share of health. Rests this round. Food upkeep {{upkeep}} · walks {{from}} → {{to}}",
       "foundCity": "Found city",
       "harvestGain": "Harvest +{{gain}}",
@@ -9890,7 +9893,7 @@
       "machineGunTeam": {
         "name": "MG-Trupp",
         "name_plural": "MG-Trupps",
-        "description": "Mäht Infanterie und Kavallerie nieder, kann aber wenig gegen Panzerung ausrichten."
+        "description": "Schießt vier Felder weit und mäht Infanterie und Kavallerie nieder, kann aber wenig gegen Panzerung ausrichten."
       },
       "antiTankGun": {
         "name": "Panzerabwehr",
@@ -14380,6 +14383,9 @@
       "needsAirfieldBase": "Braucht Flugplatz bis 2 Felder",
       "upgradeUnit": "Aufwerten · {{name}}",
       "upgradeRange": "Reichweite {{from}} → {{to}}",
+      "upgradeAttack": "Angriff {{from}} → {{to}}",
+      "upgradeDefence": "Abwehr {{from}} → {{to}}",
+      "upgradeHealth": "LP {{from}} → {{to}}",
       "upgradeHelp": "Keine Rabatte. Rang und LP-Anteil bleiben. Ruht diese Runde. Nahrungsunterhalt {{upkeep}} · Laufweite {{from}} → {{to}}",
       "foundCity": "Stadt gründen",
       "harvestGain": "Ernten +{{gain}}",

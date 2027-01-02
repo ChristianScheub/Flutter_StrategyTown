@@ -28,7 +28,7 @@ void main() {
     test('their numbers (attack / defence / health, range, actions): 6.3 of the concept', () {
       const expected = {
         UnitType.pikeman: (6, 9, 90, 1, 3),
-        UnitType.machineGunTeam: (13, 5, 80, 3, 2),
+        UnitType.machineGunTeam: (18, 7, 90, 4, 2),
         UnitType.antiTankGun: (20, 4, 70, 3, 2),
         UnitType.tankDestroyer: (24, 8, 150, 2, 4),
         UnitType.mobileFlak: (8, 7, 110, 3, 4),
@@ -52,14 +52,14 @@ void main() {
       expect(CounterTable.matchup(UnitSpecs.of(UnitType.mobileFlak), UnitSpecs.of(UnitType.fighter)), 2.5);
     });
 
-    test('the barracks trains all five at level 1, each with a price above 0, and the fortress does not (a line soldier, not a machine)', () {
+    test('the barracks trains all five at level 1, each with a price above 0, and the fortress only the machine-gun team, which follows its musketeer', () {
       final barracks = Barracks(id: 'b', position: const Position(x: 0, y: 0), level: 1, ownerID: 'a');
       final fortress = Building.create(BuildingType.fortress, const Position(x: 1, y: 0), ownerID: 'a') as UnitTrainer;
       for (final t in [UnitType.pikeman, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.tankDestroyer, UnitType.mobileFlak]) {
         expect(barracks.trainableUnits, contains(t), reason: t.name);
         expect(barracks.getTrainingCost(t).values.every((v) => v > 0), isTrue, reason: t.name);
         expect(barracks.getTrainingCost(t)[ResourceType.food], UnitSpecs.of(t).foodCost, reason: '${t.name}: the food of the row is the food of the spec');
-        expect(fortress.trainableUnits, isNot(contains(t)), reason: t.name);
+        expect(fortress.trainableUnits.contains(t), t == UnitType.machineGunTeam, reason: t.name);
       }
     });
 
@@ -69,7 +69,7 @@ void main() {
           .values
           .fold(0, (a, b) => a + b);
       expect(cost(UnitType.pikeman), 140); // the mercenary costs 60 food and 80 iron at the city centre
-      expect(cost(UnitType.machineGunTeam), 205); // 170 x 1.2
+      expect(cost(UnitType.machineGunTeam), 220); // 170 x 1.3: stronger in all than the musketeer it follows
       expect(cost(UnitType.antiTankGun), 320); // the cannon costs 330
       expect(cost(UnitType.tankDestroyer), 310); // the tank costs 360
       expect(cost(UnitType.mobileFlak), 400); // the flak cruiser costs 440

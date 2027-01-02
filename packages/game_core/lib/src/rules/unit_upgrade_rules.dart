@@ -65,6 +65,12 @@ class UnitUpgradeRules {
   /// Whether [type] has left the list of [trainer]: its successor is trained there and researched (with
   /// [UnitSpec.retiresWith]: that type as well), and no mission counts [type]. Training it stays legal.
   static bool replacedIn(GameState state, String playerId, UnitTrainer trainer, UnitType type) {
+    if (trainer is CityCenter) {
+      // A city hires along its own list, which leaves out the machine-gun team between musketeer and carrier.
+      final at = CityCenter.hired.indexOf(type);
+      return at >= 0 && CityCenter.hired.skip(at + 1).any((t) => ResearchRules.canTrainAt(state, playerId, trainer, t)) &&
+          !ObjectiveLibrary.needsType(state, type);
+    }
     final spec = UnitSpecs.of(type), next = spec.successor;
     return next != null &&
         trainer.canTrainUnit(next) &&
@@ -84,7 +90,7 @@ class UnitUpgradeRules {
   /// Keep the original preference slot even when several generations are hidden.
   static UnitType trainingChoice(GameState state, String playerId, UnitTrainer trainer, UnitType type) {
     while (replacedIn(state, playerId, trainer, type)) {
-      type = UnitSpecs.of(type).successor!;
+      type = trainer is CityCenter ? CityCenter.hired[CityCenter.hired.indexOf(type) + 1] : UnitSpecs.of(type).successor!;
     }
     return type;
   }

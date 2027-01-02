@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
+import '../army/upgrade_losses.dart';
 import '../../widgets/building_level_text.dart';
 import '../../widgets/upgrade_payback_view.dart';
 import '../../widgets/founding_view.dart';
@@ -525,7 +526,6 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
         UnitDomain.air => 'tileReason:needsAirfieldBase',
       };
       final delta = spec.upkeep - unit.spec.upkeep;
-      final range = unit.combatCapability?.attackRange ?? 0;
       out.add(PanelAction(
         id: 'upgradeUnit',
         emoji: '⬆',
@@ -539,7 +539,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
             'from': unit.maxActions,
             'to': spec.actions,
           }),
-          if (range > spec.range) _tr(context, 'actionCards:upgradeRange', args: {'from': range, 'to': spec.range}),
+          for (final (key, args) in UpgradeLosses.of(unit.type, next)) _tr(context, key, args: args),
         ].join(' · '),
         blocked: error == ActionError.noUpgradeBase ? _tr(context, baseKey)
             : error == ActionError.actionsSpent && tired

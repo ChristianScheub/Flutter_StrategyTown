@@ -11,6 +11,7 @@ import '../../services/auto_harvest/march_service.dart';
 import '../../utils/unit_names.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
+import 'upgrade_losses.dart';
 
 /// What the player wants to be reminded of (the switches of the overview).
 /// Units in danger and stopped marches are always told.
@@ -397,7 +398,6 @@ class ArmyOverview {
       });
     final chosen = ranked.take(paid).toList();
     final cost = price.entries.map((e) => '${e.value * chosen.length} ${e.key.wordIn(null)}').join(tr('armyOverview:costAnd'));
-    final range = old.combatCapability?.attackRange, nextRange = UnitSpecs.of(next).range;
     final need = _group(ArmyNeedKind.upgradeable, chosen,
         tr('armyOverview:upgradeable', args: {
           'count': chosen.length,
@@ -407,7 +407,7 @@ class ArmyOverview {
         [
           cost,
           tr('armyOverview:upgradeRests'),
-          if (range != null && nextRange < range) tr('actionCards:upgradeRange', args: {'from': range, 'to': nextRange}),
+          for (final (key, args) in UpgradeLosses.of(old.type, next)) tr(key, args: args),
         ].join(' · '));
     return ArmyNeed(need.kind, need.title, need.detail, need.focus, need.focusType, need.unitIds, all: paid >= units.length);
   }
