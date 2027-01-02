@@ -30,6 +30,7 @@ import 'unit_counter_lines.dart';
 import 'stealth_lines.dart';
 import 'spy_action.dart';
 import 'foreign_card_3d.dart';
+import 'owner_line.dart';
 import 'building_fall.dart';
 import 'hud_nav.dart' show HudBar;
 import 'hud_style.dart';
@@ -39,7 +40,6 @@ import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
-import '../../l10n/player_names.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
@@ -165,6 +165,13 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   /// someone else's buildings or units (null: not shown).
   final AiDifficulty? Function(String playerId)? aiLevelOf;
 
+  /// Opens diplomacy with a country, from its owner line on a tile card (null: the line cannot be tapped).
+  final ValueChanged<String>? onDiplomacy;
+
+  /// Whether the player has explored the tile ([x], [y]): only there is the owner of the land shown, as on the map
+  /// (null: everywhere).
+  final bool Function(int x, int y)? landSeen;
+
   /// Set while a build button is pressed or hovered: the building, see-
   /// through on the map where it would stand.
   final ValueNotifier<PlacementGhost?>? preview;
@@ -249,6 +256,8 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     this.onAutoRepair,
     this.onDemolish,
     this.aiLevelOf,
+    this.onDiplomacy,
+    this.landSeen,
     this.preview,
     this.extra,
     this.quietTiles = false,
@@ -382,7 +391,6 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     final owner = Territory.of(state).ownerAt(p);
     if (owner == null) return null;
     if (owner == me) return _tr(context, 'actionCards:landYours');
-    final name = playerNameIn(state, owner);
     // What lets the troops in (or not); the rules of the border are TerritoryRules', the words only follow them.
     final key = TerritoryRules.isClosed(state, me, owner)
         ? 'actionCards:landClosed'
@@ -391,7 +399,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
             DiplomaticStatus.alliance => 'actionCards:landAllied',
             _ => 'actionCards:landPassage',
           };
-    return _tr(context, key, args: {'name': name});
+    return _tr(context, key);
   }
 
   /// The actions for [selection], in the order they are shown.
@@ -997,6 +1005,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             onClose: widget.onClose,
             aiLevelOf: widget.aiLevelOf,
             big: ActionPanel3D.touch(context),
+            landOwner: _shownLandOwner(p),
+            openDiplomacy: _openDiplomacy,
           ),
         );
       }
@@ -1452,6 +1462,20 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     );
   }
 
+  /// The other player whose land [p] is, as the player knows the game (null: nobody's or mine).
+  String? _foreignOwner(Position p) {
+    final owner = Territory.of(widget.known ?? widget.gameState).ownerAt(p);
+    return owner == widget.gameState.currentPlayerId ? null : owner;
+  }
+
+  /// [_foreignOwner], but only where the map shows whose land it is: on explored tiles.
+  String? _shownLandOwner(Position p) => (widget.landSeen?.call(p.x, p.y) ?? true) ? _foreignOwner(p) : null;
+
+  VoidCallback? _openDiplomacy(String id) {
+    final open = widget.onDiplomacy;
+    return open != null && OwnerLine.listed(widget.gameState, id) ? () => open(id) : null;
+  }
+
   Widget _tileCard(Tile tile, bool big) {
     final type = tile.resourceType;
     final amount = tile.resourceAmount;
@@ -1459,96 +1483,158 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final share = type == null ? 0.0 : (amount / full).clamp(0.0, 1.0);
     final who = ActionPanel3D.harvesters(tile);
     final portrait = big ? 52.0 : 46.0;
+    // On another player's land nobody builds: the card does not say that one can.
+    final foreign = _foreignOwner(tile.position) != null;
+    final owner = _shownLandOwner(tile.position);
     final hint = type != null && amount > 0
         ? who.isEmpty
             ? context.t('actionPanel:nobodyHarvests')
             : context.t('actionPanel:bringToHarvest', args: {
                 'units': who.map((u) => u.nameIn(context)).join(context.t('common:or'))})
         : (type == ResourceType.stone || type == ResourceType.iron) && tile.canBuildMine()
-            ? context.t('actionPanel:allTaken', args: {'resource': type!.wordIn(context)})
+            ? foreign ? null : context.t('actionPanel:allTaken', args: {'resource': type!.wordIn(context)})
             : type == ResourceType.food && tile.type != TileType.water && tile.canBuildFarm()
-                ? context.t('actionPanel:fieldHarvested')
+                ? foreign ? null : context.t('actionPanel:fieldHarvested')
                 : tile.type == TileType.forest
-                    ? tile.canBuildOn
+                    ? tile.canBuildOn && !foreign
                         ? context.t('actionPanel:noWoodBuild')
                         : context.t('actionPanel:noWood')
                     : tile.canBuildOn
-                        ? context.t('actionPanel:freeLand')
+                        ? foreign ? null : context.t('actionPanel:freeLand')
                         : tile.type == TileType.water
                             ? context.t('actionPanel:boatsSail')
                             : context.t('actionPanel:nothingToHarvest');
+    // What the card says of the tile, under its name.
+    final notes = <Widget>[
+      if (hint != null) ...[
+        const SizedBox(height: 4),
+        Text(hint, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+      ],
+      if (ActionPanel3D.zoneLine(widget.gameState, tile.position, context) case final zone?) ...[
+        const SizedBox(height: 2),
+        Text(zone, key: const ValueKey('zoneLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+      ],
+      if (ActionPanel3D.landLine(widget.known ?? widget.gameState, tile.position, context) case final land?) ...[
+        const SizedBox(height: 2),
+        Text(land, key: const ValueKey('landLine'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+      ],
+    ];
+    final title = type != null && amount > 0
+        ? '${_tileName(context, tile.type)} · ${type.wordIn(context)}'
+        : tile.type == TileType.forest
+            ? context.t('actionPanel:forestWithoutWood')
+            : _tileName(context, tile.type);
+    final titleStyle = TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5);
+    final left = type != null && amount > 0 ? context.t('actionPanel:amountLeft', args: {'amount': amount}) : null;
+    const leftStyle = TextStyle(color: HudStyle.muted, fontSize: 12.5);
+    final heading = <Widget>[
+      // Beside the owner line the name of the tile is never cut.
+      Text(title, maxLines: owner == null ? 1 : null, overflow: owner == null ? TextOverflow.ellipsis : null, style: titleStyle),
+      if (left != null) ...[
+        const SizedBox(height: 5),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: 110,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: share,
+                minHeight: 7,
+                backgroundColor: const Color(0x22FFFFFF),
+                color: HudStyle.gold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(left, style: leftStyle),
+        ]),
+      ],
+    ];
+    final picture = Container(
+      width: portrait,
+      height: portrait,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0x22FFFFFF),
+        border: Border.all(color: HudStyle.rim, width: 2),
+      ),
+      child: type != null && amount > 0
+          ? ResourceIcon(type, size: portrait * 0.6)
+          : Icon(_terrainIcon(tile.type), color: const Color(0xFFB9C7A8), size: portrait * 0.52),
+    );
+    final close = IconButton(
+      tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
+      icon: const Icon(Icons.close, color: HudStyle.text),
+      style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+      onPressed: widget.onClose,
+    );
+    // The picture, the name of the tile and the close button; [line] stands between the last two when there is room.
+    Widget head({Widget? line}) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          picture,
+          const SizedBox(width: 12),
+          if (line == null)
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [...heading, if (owner == null) ...notes]),
+            )
+          else ...[
+            Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: heading),
+            const SizedBox(width: 12),
+            Expanded(child: line),
+            const SizedBox(width: 8),
+          ],
+          close,
+        ]);
+    Widget body() {
+      if (owner == null) return head();
+      final state = widget.known ?? widget.gameState;
+      final line =
+          OwnerLine(state: state, owner: owner, aiLevel: widget.aiLevelOf?.call(owner), onOpen: _openDiplomacy(owner), big: big);
+      return LayoutBuilder(builder: (context, box) {
+        // On a low screen the line stands beside the name, where it fits there: the card must leave the map its room.
+        double width(String text, TextStyle style) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final w = painter.width;
+          painter.dispose();
+          return w;
+        }
+
+        final headingWidth = math.max(width(title, titleStyle), left == null ? 0.0 : 118 + width(left, leftStyle));
+        // Picture, the gaps and the close button take the rest.
+        final room = box.maxWidth - portrait - 12 - headingWidth - 12 - 8 - kMinInteractiveDimension;
+        final beside = MediaQuery.sizeOf(context).height < _lowScreen &&
+            room >= OwnerLine.oneRowWidth(context, state, owner, big: big);
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (beside)
+            head(line: line)
+          else ...[
+            head(),
+            const SizedBox(height: 8),
+            Padding(padding: const EdgeInsets.only(right: 6), child: line),
+          ],
+          const SizedBox(height: 2),
+          ...notes,
+        ]);
+      });
+    }
+
     return Container(
       key: const ValueKey('tileCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
       padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Container(
-          width: portrait,
-          height: portrait,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: const Color(0x22FFFFFF),
-            border: Border.all(color: HudStyle.rim, width: 2),
-          ),
-          child: type != null && amount > 0
-              ? ResourceIcon(type, size: portrait * 0.6)
-              : Icon(_terrainIcon(tile.type), color: const Color(0xFFB9C7A8), size: portrait * 0.52),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              type != null && amount > 0
-                  ? '${_tileName(context, tile.type)} · ${type.wordIn(context)}'
-                  : tile.type == TileType.forest
-                      ? context.t('actionPanel:forestWithoutWood')
-                      : _tileName(context, tile.type),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5),
-            ),
-            if (type != null && amount > 0) ...[
-              const SizedBox(height: 5),
-              Row(children: [
-                SizedBox(
-                  width: 110,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: share,
-                      minHeight: 7,
-                      backgroundColor: const Color(0x22FFFFFF),
-                      color: HudStyle.gold,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(context.t('actionPanel:amountLeft', args: {'amount': amount}),
-                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-              ]),
-            ],
-            const SizedBox(height: 4),
-            Text(hint, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-            if (ActionPanel3D.zoneLine(widget.gameState, tile.position, context) case final zone?) ...[
-              const SizedBox(height: 2),
-              Text(zone, key: const ValueKey('zoneLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
-            ],
-            if (ActionPanel3D.landLine(widget.known ?? widget.gameState, tile.position, context) case final land?) ...[
-              const SizedBox(height: 2),
-              Text(land, key: const ValueKey('landLine'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-            ],
-          ]),
-        ),
-        IconButton(
-          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
-          icon: const Icon(Icons.close, color: HudStyle.text),
-          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-          onPressed: widget.onClose,
-        ),
-      ]),
+      child: body(),
     );
   }
+
+  /// Screens lower than this get the owner line beside the name of the tile.
+  static const double _lowScreen = 500;
 
   /// [a]'s building on the selected unit's tile, or null.
   PlacementGhost? _ghostFor(PanelAction a) {

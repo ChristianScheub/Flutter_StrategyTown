@@ -30,19 +30,22 @@ enum DiplomacyTab { offers, countries, world }
 /// reputation, how the others stand with each other, the rules). Commands go
 /// through the same game controller as the classic screen.
 class Diplomacy3D extends ConsumerStatefulWidget {
-  const Diplomacy3D({super.key});
+  const Diplomacy3D({super.key, this.country});
+
+  /// Opens on "Countries" with this one unfolded (null: as usual).
+  final String? country;
 
   @override
   ConsumerState<Diplomacy3D> createState() => _Diplomacy3DState();
 
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(BuildContext context, {String? country}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, _, _) => Theme(data: theme, child: HudPageFrame(active: HudDoor.diplomacy, child: const Diplomacy3D())),
+      pageBuilder: (_, _, _) => Theme(data: theme, child: HudPageFrame(active: HudDoor.diplomacy, child: Diplomacy3D(country: country))),
       transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -415,7 +418,8 @@ class _Diplomacy3DState extends ConsumerState<Diplomacy3D> {
     super.initState();
     final state = ref.read(gameStateProvider);
     final waiting = state.diplomacy.proposals.any((p) => p.to == state.currentPlayerId);
-    _tab = waiting ? DiplomacyTab.offers : DiplomacyTab.countries;
+    _open = widget.country;
+    _tab = waiting && _open == null ? DiplomacyTab.offers : DiplomacyTab.countries;
   }
 
   void _select(DiplomacyTab tab) => setState(() => _tab = tab);
