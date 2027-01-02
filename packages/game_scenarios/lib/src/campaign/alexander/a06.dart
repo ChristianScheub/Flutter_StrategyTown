@@ -27,7 +27,7 @@ final alexanderGaugamela = mission(
       ...block(UnitType.soldierTroop, 27, 6, 12, tag: 'centre'), ...block(UnitType.archer, 28, 7, 10, tag: 'centre'),
       ...block(UnitType.rider, 25, 19, 10, width: 5, tag: 'left'), ...block(UnitType.rider, 25, 22, 10, width: 5, tag: 'flank'),
       ...block(UnitType.rider, 25, 3, 8, width: 4, tag: 'chariots'), ...block(UnitType.archer, 29, 8, 6, tag: 'centre'),
-      fortress(36, 13), ...block(UnitType.mercenary, 35, 11, 4, tag: 'guard'), ...block(UnitType.mercenary, 37, 11, 4, tag: 'guard'),
+      fortress(36, 13), unit(UnitType.archer, 35, 10, 'guard'), unit(UnitType.archer, 35, 15, 'guard'), ...block(UnitType.mercenary, 35, 11, 4, tag: 'guard'), ...block(UnitType.mercenary, 37, 11, 4, tag: 'guard'),
     ]),
   ],
   wars: const [War([you, 'persians']), War(['parmenion', 'persians'])],
@@ -46,15 +46,15 @@ final alexanderGaugamela = mission(
       Trigger('gap', Units(types: {UnitType.rider}, min: 4, area: Area(16, 1, 26, 4)), []),
       Trigger('break', GroupBroken({'centre', 'left', 'flank', 'chariots'}, fewerThan: 34), [Rout({'centre', 'left', 'flank', 'chariots'})]),
     ],
-    orders: const [
-      Order('persians', Assault(), groups: {'chariots'}, when: RoundReached(3)),
-      Order('persians', Advance(Area(12, 18, 18, 24)), groups: {'left'}, when: RoundReached(4)),
-      Order('persians', Assault(), groups: {'flank'}, when: RoundReached(5)),
+    orders: [
+      const Order('persians', Assault(), groups: {'chariots'}, when: RoundReached(3)),
+      const Order('persians', Advance(Area(12, 18, 18, 24)), groups: {'left'}, when: RoundReached(4)),
+      const Order('persians', Assault(), groups: {'flank'}, when: RoundReached(5)),
       // The centre drifts towards the fighting wing: the gap opens.
-      Order('persians', Advance(Area(20, 18, 28, 24)), groups: {'centre'}, when: Fired('gap')),
+      const Order('persians', Advance(Area(20, 18, 28, 24)), groups: {'centre'}, when: Fired('gap')),
       // No charge before the gap is there.
-      Order('persians', Hold(Area(25, 6, 29, 17)), groups: {'centre'}, id: 'centreWaits', until: AnyOf([GroupStruck({'centre'}), Fired('gap')])),
-      Order('persians', Stand(), groups: {'guard'}),
+      const Order('persians', Hold(Area(25, 6, 29, 17)), groups: {'centre'}, id: 'centreWaits', until: AnyOf([GroupStruck({'centre'}), Fired('gap')])),
+      garrison('persians', const Area(35, 11, 37, 14), groups: {'guard'}, leash: 3),
     ],
     defeat: const [commanderLost, AllOf([Not(Units(side: 'parmenion')), Not(Fired('gap'))]), Not(Units(min: 15))],
     roundLimit: 80,

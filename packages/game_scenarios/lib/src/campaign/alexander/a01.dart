@@ -17,7 +17,7 @@ final alexanderChaeronea = mission(
     player([
       city(5, 10, level: 3), library(4, 10), farm(2, 9), farm(2, 10), farm(3, 9),
       unit(UnitType.commander, 7, 8), ...block(UnitType.pikeman, 11, 5, 6), unit(UnitType.pikeman, 11, 4), unit(UnitType.pikeman, 11, 11), ...block(UnitType.soldierTroop, 10, 5, 4),
-      ...block(UnitType.rider, 9, 5, 4),
+      ...block(UnitType.rider, 9, 5, 4), ...block(UnitType.rider, 8, 5, 2),
     ], techs: macedonTechs, stock: stock(wood: 400, stone: 200, iron: 200, food: 2400)),
     // His father's wing fights from the first round.
     directed('father', "Philip's wing", block(UnitType.pikeman, 11, 12, 6), quietRounds: 0, otherwise: const Assault()),

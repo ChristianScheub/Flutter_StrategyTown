@@ -25,12 +25,17 @@ final alexanderGates = mission(
     // A garrison: it shut the pass and stays at it, at the gate as at Persepolis.
     directed('gates', 'Persian defenders', [
       wall(16, 9), wall(16, 10), wall(16, 11), tower(19, 10),
-      ...block(UnitType.soldierTroop, 18, 9, 3), ...block(UnitType.soldierTroop, 20, 9, 3), ...block(UnitType.archer, 21, 9, 4),
-      city(31, 10, level: 1), ...block(UnitType.soldierTroop, 30, 8, 2), ...block(UnitType.soldierTroop, 30, 12, 2),
-    ], otherwise: const Stand()),
+      ...block(UnitType.soldierTroop, 18, 9, 3, tag: 'gatehouse'), ...block(UnitType.soldierTroop, 20, 9, 3, tag: 'gatehouse'), ...block(UnitType.archer, 21, 9, 4, tag: 'gatehouse'),
+      city(31, 10, level: 1), ...block(UnitType.soldierTroop, 30, 8, 2, tag: 'town'), ...block(UnitType.soldierTroop, 30, 12, 2, tag: 'town'),
+    ]),
   ],
   wars: warWith(['gates']),
   objectives: Objectives(
+    orders: [
+      // The gatehouse garrison stays behind its wall and meets whoever comes to it; the town's covers the town itself.
+      garrison('gates', const Area(18, 9, 21, 12), groups: {'gatehouse'}, leash: 0),
+      garrison('gates', const Area(30, 8, 32, 13), groups: {'town'}, leash: 2),
+    ],
     places: const [
       NamedPlace('behind_gate', 23, 4, stages: {'path'}, hidden: true),
       NamedPlace('shepherd_path', 16, 5, stages: {'path'}, hidden: true),

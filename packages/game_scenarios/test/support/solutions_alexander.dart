@@ -2,14 +2,12 @@ import 'package:game_core/game_core.dart';
 
 import 'army_tactics.dart' as tactics;
 import 'bot.dart';
+import 'sensible.dart';
 import 'solutions.dart';
 import 'solutions_caesar.dart';
 import 'solutions_life.dart';
 
 String _stage(Bot bot) => bot.state.scenario!.objectives!.stage;
-
-/// The army hunts the foe nearest to [from], or marches on [otherwise].
-void _hunt(Bot bot, Position from, Position otherwise) => army(bot, nearestFoe(bot, from) ?? otherwise);
 
 /// The army turns on what is near it, else marches on [place]: shooters stop at their range, the others close in.
 void _volley(Bot bot, Position place, {int radius = 7}) {
@@ -33,13 +31,8 @@ void issusOnHard(Bot bot) =>
     _volley(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9), radius: 3);
 
 final Map<String, Policy Function()> alexanderSolutions = {
-  'alexander_01': () => (bot) {
-        if (_stage(bot) == 'wing') {
-          _hunt(bot, at(18, 14), at(22, 14));
-        } else {
-          army(bot, member(bot, 'band') ?? at(26, 6));
-        }
-      },
+  // Keep the army together, shooters behind, and strike what comes out: the camps meet whoever comes near.
+  'alexander_01': () => sensible,
   'alexander_02': () => (bot) {
         final stage = _stage(bot);
         // Deep over the middle ford, after their horse, then all on the camp.
