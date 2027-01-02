@@ -9516,7 +9516,8 @@
       "savedGame": "This saved game needs the full version. It stays saved.",
       "smallWorld": "Small world ({{side}} × {{side}})",
       "smallWorldName": "Small world",
-      "more": "Larger worlds, more rivals and your own maps: full version"
+      "more": "Larger worlds, more rivals and your own maps: full version",
+      "moreRivals": "Full version: up to {{max}} rivals, each with its own difficulty and playstyle"
     },
     "privacyStore": {
       "de": {
@@ -18962,7 +18963,8 @@
       "savedGame": "Dieser Spielstand braucht die Vollversion. Er bleibt gespeichert.",
       "smallWorld": "Kleine Welt ({{side}} × {{side}})",
       "smallWorldName": "Kleine Welt",
-      "more": "Größere Welten, mehr Gegner und eigene Karten: Vollversion"
+      "more": "Größere Welten, mehr Gegner und eigene Karten: Vollversion",
+      "moreRivals": "Vollversion: bis zu {{max}} Rivalen, jeder mit eigener Stärke und eigenem Spielstil"
     }
   }
 }

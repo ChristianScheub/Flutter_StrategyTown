@@ -142,7 +142,14 @@ Widget optionHelp(String text, {Key? key}) =>
 /// A row of choices, one of them marked. With [onChanged] null the row only shows the value.
 class OptionSeg<T> extends StatelessWidget {
   const OptionSeg(
-      {super.key, required this.keyPrefix, required this.values, required this.id, required this.label, required this.value, required this.onChanged});
+      {super.key,
+      required this.keyPrefix,
+      required this.values,
+      required this.id,
+      required this.label,
+      required this.value,
+      required this.onChanged,
+      this.muted = false});
 
   final String keyPrefix;
   final List<T> values;
@@ -150,12 +157,16 @@ class OptionSeg<T> extends StatelessWidget {
   /// The name of a choice in its widget key: the same in every language.
   final String Function(T) id;
   final String Function(T) label;
-  final T value;
+  /// The marked choice (null: none).
+  final T? value;
   final ValueChanged<T>? onChanged;
+
+  /// A row that only the full version has: greyed in its colours, so that the names stay readable.
+  final bool muted;
 
   @override
   Widget build(BuildContext context) => Opacity(
-        opacity: onChanged == null ? .6 : 1,
+        opacity: onChanged == null && !muted ? .6 : 1,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(HudStyle.radius),
           child: Container(
@@ -169,8 +180,14 @@ class OptionSeg<T> extends StatelessWidget {
                     child: Container(
                       height: 44,
                       alignment: Alignment.center,
-                      color: v == value ? const Color(0x33E3C27E) : const Color(0xFF1D2736),
-                      child: Text(label(v), style: TextStyle(color: v == value ? HudStyle.gold : HudStyle.text)),
+                      color: v == value
+                          ? const Color(0x33E3C27E)
+                          : Color(muted ? 0xFF18212F : 0xFF1D2736),
+                      // With large text a long name gets a little smaller, not cut.
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(label(v),
+                              style: TextStyle(color: v == value ? HudStyle.gold : (muted ? HudStyle.muted : HudStyle.text)))),
                     ),
                   ),
                 ),

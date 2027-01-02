@@ -204,7 +204,10 @@ class _Label extends StatelessWidget {
 class ChallengeMeter extends StatelessWidget {
   final LevelInfo info;
   final bool small;
-  const ChallengeMeter({super.key, required this.info, this.small = false});
+
+  /// The colour of the filled bars.
+  final Color color;
+  const ChallengeMeter({super.key, required this.info, this.small = false, this.color = HudStyle.gold});
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +224,7 @@ class ChallengeMeter extends StatelessWidget {
               height: (small ? 6.0 : 7.0) + i * (small ? 1.5 : 2.0),
               margin: const EdgeInsets.only(right: 2),
               decoration: BoxDecoration(
-                color: i < info.challenge ? HudStyle.gold : (info.different ? Colors.transparent : const Color(0xFF2B3547)),
+                color: i < info.challenge ? color : (info.different ? Colors.transparent : const Color(0xFF2B3547)),
                 border: info.different && i >= info.challenge ? Border.all(color: const Color(0xFF8A93A0)) : null,
                 borderRadius: BorderRadius.circular(1),
               ),
