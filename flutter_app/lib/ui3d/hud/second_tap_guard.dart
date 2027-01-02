@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// Names a button for [SecondTapGuard]: after the game has changed, a second tap still counts where the same name lies.
+/// Names a button for [SecondTapGuard], so that it is still the same button when it was built anew.
 class TapTarget extends StatelessWidget {
   final Object? name;
   final Widget child;
@@ -22,7 +22,7 @@ class _Name {
 
 /// A quick second tap was meant for what it saw the first time. When a tap has changed the game or what the panel is
 /// about ([SecondTapGuardState.gameChanged]) and something else lies under the finger now, that spot takes no tap until the
-/// finger pauses. The same button (train one more) and every other place take their taps at once.
+/// finger pauses. The same button (train one more), the button beside it and every other place take their taps at once.
 class SecondTapGuard extends StatefulWidget {
   final Widget child;
 
@@ -44,15 +44,15 @@ class SecondTapGuard extends StatefulWidget {
 class SecondTapGuardState extends State<SecondTapGuard> {
   /// The last tap, as long as it may still be at work: where, and on what.
   Offset? _tapped;
-  Object? _tappedOn;
+  _Hit? _tappedOn;
 
-  /// The spot that takes no tap now, and the only name it still takes.
+  /// The spot that takes no tap now, and what was tapped there.
   Offset? _held;
-  Object? _heldFor;
+  _Hit? _heldFor;
   Timer? _forget, _release, _cap;
 
   /// What the latest hit test found under the finger.
-  Object? _under;
+  _Hit? _under;
 
   /// The game has changed: after a tap, its spot takes only what was tapped.
   void gameChanged() {
@@ -75,11 +75,15 @@ class SecondTapGuardState extends State<SecondTapGuard> {
     _cap?.cancel();
   }
 
-  bool _near(Offset at, Offset? spot) => spot != null && (at - spot).distance <= SecondTapGuard.reach;
+  /// Whether [at] is the held spot: near the tap, and on what was tapped (a tap on the button beside it was meant).
+  bool _isHeld(Offset at) =>
+      _held != null &&
+      (at - _held!).distance <= SecondTapGuard.reach &&
+      (_heldFor?.area.inflate(6).contains(at) ?? true);
 
   void _down(Offset at) {
     // A tap somewhere else ends the series.
-    if (!_near(at, _held)) _letGo();
+    if (!_isHeld(at)) _letGo();
     _tapped = at;
     _tappedOn = _under;
     _forget?.cancel();
@@ -91,10 +95,10 @@ class SecondTapGuardState extends State<SecondTapGuard> {
     _forget = Timer(SecondTapGuard.pause, () => _tapped = null);
   }
 
-  /// Whether a tap at [at] on [name] does nothing.
-  bool _swallows(Offset at, Object? name) {
-    _under = name;
-    return _near(at, _held) && name != _heldFor;
+  /// Whether a tap at [at] on [under] does nothing.
+  bool _swallows(Offset at, _Hit? under) {
+    _under = under;
+    return _isHeld(at) && under?.what != _heldFor?.what;
   }
 
   @override
@@ -120,7 +124,7 @@ class SecondTapGuardState extends State<SecondTapGuard> {
 
 /// Takes the hit itself where [swallows] says so, so that nothing under it gets the tap.
 class _Guarded extends SingleChildRenderObjectWidget {
-  final bool Function(Offset global, Object? name) swallows;
+  final bool Function(Offset global, _Hit? under) swallows;
   final VoidCallback swallowed;
 
   const _Guarded({required this.swallows, required this.swallowed, required super.child});
@@ -134,6 +138,30 @@ class _Guarded extends SingleChildRenderObjectWidget {
     ..swallowed = swallowed;
 }
 
+/// What a tap hits: the name of its button, else the innermost thing that listens for taps, and where that lies.
+class _Hit {
+  final Object what;
+  final Rect area;
+
+  const _Hit(this.what, this.area);
+
+  static _Hit? of(HitTestResult result) {
+    Object? what;
+    RenderBox? box;
+    for (final entry in result.path) {
+      final target = entry.target;
+      if (target case RenderMetaData(metaData: final _Name found) when found.name != null) {
+        what = found.name;
+        box = target as RenderBox;
+        break;
+      }
+      if (box == null && target is RenderPointerListener) box = target;
+    }
+    if (box == null) return null;
+    return _Hit(what ?? box, box.localToGlobal(Offset.zero) & box.size);
+  }
+}
+
 class _Swallowed extends BoxHitTestEntry {
   _Swallowed(super.target, super.localPosition);
 }
@@ -141,7 +169,7 @@ class _Swallowed extends BoxHitTestEntry {
 class _RenderGuarded extends RenderProxyBox {
   _RenderGuarded(this.swallows, this.swallowed);
 
-  bool Function(Offset global, Object? name) swallows;
+  bool Function(Offset global, _Hit? under) swallows;
   VoidCallback swallowed;
 
   @override
@@ -149,14 +177,7 @@ class _RenderGuarded extends RenderProxyBox {
     if (!size.contains(position)) return false;
     final probe = BoxHitTestResult();
     super.hitTest(probe, position: position);
-    Object? name;
-    for (final entry in probe.path) {
-      if (entry.target case RenderMetaData(metaData: final _Name found)) {
-        name = found.name;
-        break;
-      }
-    }
-    if (swallows(localToGlobal(position), name)) {
+    if (swallows(localToGlobal(position), _Hit.of(probe))) {
       result.add(_Swallowed(this, position));
       return true;
     }

@@ -365,4 +365,41 @@ void main() {
     expect(tester.widget<Icon>(mark.first).semanticLabel, isNotEmpty);
     await done(tester);
   });
+
+  testWidgets('a quick tap on the tile beside counts, also close to the edge', (tester) async {
+    final c = await open(tester, buildings: [city(), building(BuildingType.barracks)], selectBuilding: 'x');
+    final tiles = layout(tester).entries.where((e) => '${e.key}'.contains('train:')).map((e) => e.value).toList()
+      ..sort((a, b) => a.left.compareTo(b.left));
+    final had = trained(c);
+    await tester.tapAt(Offset(tiles[0].right - 14, tiles[0].center.dy));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(Offset(tiles[1].left + 14, tiles[1].center.dy));
+    await frames(tester);
+    expect(trained(c), had + 2);
+    await done(tester);
+  });
+
+  testWidgets('sideways: a second tap on "Attack" does not reach the map behind the card', (tester) async {
+    final c = await open(tester,
+        size: const Size(844, 390),
+        units: [
+          unitAt(UnitType.knight, at.x, at.y, id: 'u'),
+          unitAt(UnitType.archer, at.x + 1, at.y, id: 'e', owner: 'ai_player'),
+        ]);
+    final state = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).updateState(state.copyWith(
+        diplomacy: state.diplomacy.withRelation('player', 'ai_player', const Relation(DiplomaticStatus.war, since: 1))));
+    c.read(gameControllerProvider).selectUnit('u');
+    await frames(tester);
+    await tester.tap(find.byKey(const ValueKey('verdictChip')));
+    await frames(tester);
+    final button = tester.getCenter(find.byKey(const ValueKey('attackButton')));
+    for (var i = 0; i < 6; i++) {
+      await tester.tapAt(button);
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    await frames(tester);
+    expect(c.read(selectionProvider).unitId, 'u');
+    await done(tester);
+  });
 }
