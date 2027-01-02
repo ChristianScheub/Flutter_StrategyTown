@@ -38,14 +38,18 @@ final gergovia = mission(
     ], techs: romanTechs, stock: stock(wood: 300, stone: 200, iron: 300, food: 1500)),
     // They hold the heights.
     directed('heights', 'Arverni on the heights', [
-      tower(22, 10), troop(21, 9), troop(21, 11), bowman(23, 10), city(27, 7, level: 3), troop(26, 8),
-    ], otherwise: const Stand()),
+      tower(22, 10), troop(21, 9, 'outwork'), troop(21, 11, 'outwork'), bowman(23, 10, 'outwork'), city(27, 7, level: 3), troop(26, 8, 'town'),
+    ]),
     // They stand along the short way, friends at first.
     directed('aedui', 'Aedui', [troop(13, 8), troop(13, 12), troop(12, 8), troop(12, 12), bowman(17, 8), bowman(17, 12)], quietRounds: 0, otherwise: const Hold(Area(12, 8, 17, 12), leash: 2)),
   ],
   wars: warWith(['heights']),
   alliances: const [Alliance([you, 'aedui'])],
   objectives: Objectives(
+    orders: [
+      garrison('heights', const Area(21, 9, 23, 11), groups: {'outwork'}, leash: 2),
+      garrison('heights', const Area(26, 7, 28, 8), groups: {'town'}, leash: 2),
+    ],
     cityNames: const [CityName(27, 7, 'Gergovia')],
     places: const [
       NamedPlace('outwork', 22, 10, stages: {'outwork'}),

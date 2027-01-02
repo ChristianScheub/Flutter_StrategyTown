@@ -9,45 +9,39 @@ import 'support/sensible.dart';
 import 'support/solutions.dart';
 import 'support/step_back.dart';
 
-const _open = 'open: pull request 2 of "garrisons react"';
+const _open = 'open: a later pull request of "garrisons react"';
 const _undecided = 'open: found by this test, not decided yet';
 
 /// Missions whose guards can still be shot, or watch what they guard being shot. The list only shrinks: a mission
 /// that no longer fails has to leave it.
 const _known = {
-  'alexander_01': _open,
+  'genghis_08': 'stays: its defenders did not come out from behind the walls of Zhongdu',
+  'caesar_06': 'stays: the small town posts of Italy mostly yielded or slipped away',
+  'foundations_08': 'stays: one islander who guards nothing',
+  'ike_02': 'one man of the airfield guard who has stepped out can be shot from farther than the others reach',
+  'varga_08': 'the tower can be shot once from farther than the guards reach in one turn',
   'alexander_03': _open,
   'alexander_06': _open,
   'alexander_09': _open,
-  'alexander_10': _open,
   'caesar_03': _open,
   'caesar_05': _open,
-  'caesar_07': _open,
-  'caesar_10': _open,
-  'caesar_19': _open,
+  'foch_04': _open,
+  'foch_05': _open,
   'ike_04': _open,
+  'ike_10': _open,
   'hannibal_01': _open,
   'hannibal_04': _open,
   'hannibal_06': _open,
   'napoleon_07': _open,
   'alexander_05': _undecided,
-  'foundations_06': _undecided,
-  'foundations_08': _undecided,
-  'caesar_06': _undecided,
-  'varga_05': _undecided,
-  'varga_08': _undecided,
   'alexander_07': _undecided,
   'caesar_01': _undecided,
   'caesar_02': _undecided,
   'caesar_08': _undecided,
   'foch_03': _undecided,
-  'foch_05': _open,
-  'foch_04': _undecided,
+  'foundations_06': _undecided,
   'genghis_06': _undecided,
-  'genghis_08': _undecided,
-  'ike_02': _undecided,
   'ike_07': _undecided,
-  'ike_10': _undecided,
   'varga_10': _undecided,
 };
 
