@@ -1158,7 +1158,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 // "Info" (and a question, and a hangar) reads from the top and says when there is more below.
                 ? ScrollHint(
                     key: ValueKey(_info ? 'over-info' : (asks ? 'over-asks' : 'over-hangar')),
-                    holdsBottom: true,
+                    holdsBottom: _info, // (a question and a hangar have no tiles below them: their top stays)
                     child: Column(
                         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))
                 : SingleChildScrollView(

@@ -15,8 +15,8 @@ class ScrollHint extends StatefulWidget {
   /// [child] is at least as tall as the room shown, so that it can lay out what is left over.
   final bool fill;
 
-  /// What is shown keeps its distance to the lower edge when only the room changes: over a panel that grows from the
-  /// bottom a button then stays under the finger.
+  /// What is shown keeps its distance to the lower edge when only the room gets smaller: over a bar at the bottom a
+  /// button then stays under the finger. (Not together with [fill].)
   final bool holdsBottom;
 
   const ScrollHint(
@@ -28,6 +28,13 @@ class ScrollHint extends StatefulWidget {
 
 class _ScrollHintState extends State<ScrollHint> {
   bool _more = false, _scrolls = false;
+  late final ScrollController? _holds = widget.holdsBottom ? _HoldsBottom() : null;
+
+  @override
+  void dispose() {
+    _holds?.dispose();
+    super.dispose();
+  }
 
   bool _look(ScrollMetrics m) {
     final more = m.extentAfter > 2, scrolls = m.maxScrollExtent > 0;
@@ -80,7 +87,7 @@ class _ScrollHintState extends State<ScrollHint> {
               })
             : SingleChildScrollView(
                 padding: widget.padding,
-                physics: widget.holdsBottom ? const _HoldsBottom() : null,
+                controller: _holds,
                 child: widget.child),
       ),
     );
@@ -98,23 +105,23 @@ class _ScrollHintState extends State<ScrollHint> {
   }
 }
 
-/// Scrolls on by what the room lost (or back by what it gained) while the content stays as tall as it was.
-class _HoldsBottom extends ScrollPhysics {
-  const _HoldsBottom({super.parent});
+/// Scrolls on by what the room lost while the content stays as tall as it was. (A position and not a [ScrollPhysics]: a
+/// place corrected by physics leaves the dragging switched off where everything fitted before.)
+class _HoldsBottom extends ScrollController {
+  @override
+  ScrollPosition createScrollPosition(ScrollPhysics physics, ScrollContext context, ScrollPosition? oldPosition) =>
+      _HoldsBottomPosition(physics: physics, context: context, oldPosition: oldPosition);
+}
+
+class _HoldsBottomPosition extends ScrollPositionWithSingleContext {
+  _HoldsBottomPosition({required super.physics, required super.context, super.oldPosition});
 
   @override
-  _HoldsBottom applyTo(ScrollPhysics? ancestor) => _HoldsBottom(parent: buildParent(ancestor));
-
-  @override
-  double adjustPositionForNewDimensions(
-      {required ScrollMetrics oldPosition, required ScrollMetrics newPosition, required bool isScrolling, required double velocity}) {
+  bool correctForNewDimensions(ScrollMetrics oldPosition, ScrollMetrics newPosition) {
     final lost = oldPosition.viewportDimension - newPosition.viewportDimension;
     final sameContent = (newPosition.maxScrollExtent - oldPosition.maxScrollExtent - lost).abs() < 1;
-    if (lost == 0 || !sameContent) {
-      return super.adjustPositionForNewDimensions(
-          oldPosition: oldPosition, newPosition: newPosition, isScrolling: isScrolling, velocity: velocity);
-    }
-    // ([oldPosition] is from the last layout and does not know where it was scrolled to since)
-    return (newPosition.pixels + lost).clamp(newPosition.minScrollExtent, newPosition.maxScrollExtent);
+    if (lost <= 0 || !sameContent) return super.correctForNewDimensions(oldPosition, newPosition);
+    correctPixels((pixels + lost).clamp(minScrollExtent, maxScrollExtent));
+    return true;
   }
 }

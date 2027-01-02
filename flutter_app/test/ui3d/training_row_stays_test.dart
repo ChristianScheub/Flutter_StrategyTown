@@ -141,7 +141,7 @@ void main() {
 
   for (final (size, text, what) in const [
     (Size(390, 844), 1.0, 'city'),
-    (Size(390, 844), 1.3, 'trainer'),
+    (Size(412, 915), 1.3, 'trainer'), // (here everything fits until the chips come)
     (Size(360, 640), 1.0, 'trainer'),
   ]) {
     testWidgets('also with "Info" open (${size.width.round()} x ${size.height.round()}, text $text, $what)', (tester) async {
@@ -150,7 +150,14 @@ void main() {
       await frames(tester);
       await tester.ensureVisible(row);
       await frames(tester);
+      final scroll = find.descendant(of: find.byKey(const ValueKey('over-info')), matching: find.byType(Scrollable)).first;
+      ScrollPosition info() => tester.state<ScrollableState>(scroll).position;
       await tapTenTimes(tester, c, unitsInRow(tester).first);
+      // What went out of view at the top can be read again.
+      expect(info().pixels, greaterThan(0));
+      await tester.dragFrom(tester.getRect(scroll).topLeft + const Offset(40, 20), const Offset(0, 300));
+      await frames(tester);
+      expect(info().pixels, 0);
       await done(tester);
     });
   }
