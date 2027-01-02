@@ -124,6 +124,13 @@ const _rivalColors = [
   Color(0xFF7FD1D6), Color(0xFFF2A6C8), Color(0xFFB0C4DE), Color(0xFFD9B38C),
 ];
 
+/// The rivals shown to a player without the full version, behind a lock: the first is the one that plays, the others
+/// only show what there is to buy and never get into the set-up that starts.
+const _exampleRivals = GameSetup(levels: ['easy', 'medium', 'hardRules'], styles: [null, 'rusher', 'turtle']);
+
+/// A colour of something locked: greyed, but still readable.
+Color _mutedColor(Color c) => Color.lerp(c, const Color(0xFF6B7380), .45)!;
+
 class _GameSetupScreenState extends State<GameSetupScreen> {
   late GameSetup _setup = GameSetupScreen.normalize(widget.scenario, widget.initial);
   String _preset = 'last';
@@ -214,7 +221,6 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   }
 
   Future<void> _chooseWorld(bool mine) async {
-    if (mine && _locked) return _unlock();
     if (!mine) {
       setState(() => _switchWorld(false));
     } else if (_map != null) {
@@ -301,28 +307,44 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
         child: Text(t.toUpperCase(), style: const TextStyle(fontSize: 13, color: HudStyle.muted, letterSpacing: .8)),
       );
 
+  /// The worlds without the full version: the small one, and what there is to buy.
+  Widget _lockedWorlds() => EditorChoice<String>(
+        keyPrefix: 'world',
+        values: const ['random', 'endless', 'mine'],
+        id: (world) => world,
+        value: 'random',
+        label: (world) {
+          if (world == 'random') {
+            return Text(context.t('fullVersion:smallWorld', args: {'side': Access.smallWorldSide}), textAlign: TextAlign.center);
+          }
+          return Row(mainAxisSize: MainAxisSize.min, children: [
+            const FullVersionLock(),
+            const SizedBox(width: 6),
+            Flexible(child: Text(context.t(world == 'mine' ? 'editor:worldMine' : 'editor:endless'))),
+          ]);
+        },
+        onChanged: (world) {
+          if (world != 'random') _unlock();
+        },
+      );
+
   /// Where the game is played: a random world or the player's map. The first thing on the screen.
   Widget _worldChoice() {
     final map = _map?.map;
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _title(context.t('editor:worldTitle')),
       const SizedBox(height: 8),
-      EditorChoice<bool>(
-        keyPrefix: 'world',
-        values: const [false, true],
-        id: (mine) => mine ? 'mine' : 'random',
-        value: _mine,
-        label: (mine) {
-          if (!_locked) return Text(context.t(mine ? 'editor:worldMine' : 'editor:worldRandom'));
-          if (!mine) return Text(context.t('fullVersion:smallWorld', args: {'side': Access.smallWorldSide}), textAlign: TextAlign.center);
-          return Row(mainAxisSize: MainAxisSize.min, children: [
-            const FullVersionLock(),
-            const SizedBox(width: 6),
-            Flexible(child: Text(context.t('editor:worldMine'))),
-          ]);
-        },
-        onChanged: _chooseWorld,
-      ),
+      if (_locked)
+        _lockedWorlds()
+      else
+        EditorChoice<bool>(
+          keyPrefix: 'world',
+          values: const [false, true],
+          id: (mine) => mine ? 'mine' : 'random',
+          value: _mine,
+          label: (mine) => Text(context.t(mine ? 'editor:worldMine' : 'editor:worldRandom')),
+          onChanged: _chooseWorld,
+        ),
       if (_mine && map != null) ...[
         const SizedBox(height: 8),
         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
@@ -379,18 +401,18 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title(context.t('setup:computerPlayers')), _difficulty(), options]));
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _title(context.t('setup:yourWorld')),
+      // Without the full version there is one rival and nothing to count.
+      if (!_locked) ...[
       _label(context.t('setup:rivals')),
       Row(children: [
         _RoundButton(key: const ValueKey('fewer'), icon: Icons.remove, onTap: n > GameSetup.minOpponents ? () => _change(_setup.withOpponents(n - 1)) : null),
         SizedBox(width: 44, child: Text('$n', key: const ValueKey('rival-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
-        _RoundButton(
-            key: const ValueKey('more'),
-            icon: _locked ? Icons.lock_outline : Icons.add,
-            label: _locked ? context.t('fullVersion:title') : null,
-            onTap: _locked ? _unlock : (n < _maxRivals ? () => _change(_setup.withOpponents(n + 1)) : null)),
+        _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < _maxRivals ? () => _change(_setup.withOpponents(n + 1)) : null),
         const SizedBox(width: 8),
         Flexible(child: Text(context.t('setup:maxRivals', args: {'max': _maxRivals}), style: const TextStyle(color: HudStyle.muted))),
       ]),
+      ],
+      if (_locked) _lockedDistance(),
       // On the own map the players start on its places, and so they do on the small world.
       if (!_mine && !_locked) ...[
       _label(context.t('setup:startDistance')),
@@ -422,6 +444,55 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       if (!_mine && !_locked) ...[const SizedBox(height: 14), Center(child: _Ring(rivals: n))],
     ]));
   }
+
+  /// The start distance without the full version: shown, with no value chosen (the small world has its own places).
+  Widget _lockedDistance() => MergeSemantics(
+        key: const ValueKey('locked-distance'),
+        child: InkWell(
+          onTap: _unlock,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 16, bottom: 6),
+              child: Row(children: [
+                Flexible(
+                    child: Text(context.t('setup:startDistance').toUpperCase(),
+                        style: const TextStyle(fontSize: 13, color: HudStyle.muted, letterSpacing: .8))),
+                const SizedBox(width: 8),
+                const FullVersionLock(size: 16),
+              ]),
+            ),
+            OptionSeg<StartDistance>(
+              keyPrefix: 'distance',
+              values: StartDistance.values,
+              id: (d) => d.label,
+              label: (d) => d.nameIn(context),
+              value: null,
+              onChanged: null,
+              muted: true,
+            ),
+          ]),
+        ),
+      );
+
+  /// Two rivals as the full version allows them, and what it brings for the rivals.
+  List<Widget> _lockedRivals() => [
+        for (var i = 1; i < _exampleRivals.opponents; i++)
+          // Read out as one thing, with its lock.
+          MergeSemantics(key: ValueKey('rival-example-$i'), child: _RivalRow(index: i, setup: _exampleRivals, onTap: _unlock, locked: true)),
+        InkWell(
+          key: const ValueKey('full-version-rivals'),
+          borderRadius: BorderRadius.circular(10),
+          onTap: _unlock,
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: fullVersionTouch),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            alignment: Alignment.centerLeft,
+            child: Text(context.t('fullVersion:moreRivals', args: {'max': GameSetup.maxOpponents}),
+                style: const TextStyle(fontSize: 14, color: HudStyle.gold)),
+          ),
+        ),
+      ];
 
   /// One level for all the computer players of a scenario.
   Widget _difficulty() {
@@ -488,21 +559,22 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     ]));
   }
 
-  Widget _presetChip(String key, String label, GameSetup? rivals) {
-    final locked = _locked && rivals != null && rivals.opponents > Access.freeRivals;
-    return ChoiceChip(
-      key: ValueKey('preset-$key'),
-      avatar: locked ? const FullVersionLock() : null,
-      label: Text(label),
-      selected: _preset == key,
-      onSelected: rivals == null ? null : (_) => locked ? _unlock() : _apply(key, rivals),
-    );
-  }
+  Widget _presetChip(String key, String label, GameSetup? rivals) => ChoiceChip(
+        key: ValueKey('preset-$key'),
+        label: Text(label),
+        selected: _preset == key,
+        onSelected: rivals == null ? null : (_) => _apply(key, rivals),
+      );
 
   Widget _rivals({required bool scrollList}) {
-    final rows = [for (var i = 0; i < _setup.opponents; i++) _RivalRow(index: i, setup: _setup, onTap: () => _edit(i))];
+    final rows = <Widget>[
+      for (var i = 0; i < _setup.opponents; i++) _RivalRow(index: i, setup: _setup, onTap: () => _edit(i)),
+      if (_locked) ..._lockedRivals(),
+    ];
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title(context.t('setup:rivals'), context.t('setup:rivalCount', args: {'number': _setup.opponents, 'max': _maxRivals})),
+      _title(context.t('setup:rivals'), _locked ? null : context.t('setup:rivalCount', args: {'number': _setup.opponents, 'max': _maxRivals})),
+      // Without the full version there is one rival: nothing to start from and nothing to set for all.
+      if (!_locked) ...[
       const SizedBox(height: 10),
       Text(context.t('setup:startFromSetup'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       const SizedBox(height: 6),
@@ -536,6 +608,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           ),
         ]),
       ),
+      ],
       const SizedBox(height: 10),
       if (scrollList)
         Expanded(child: ListView(key: const ValueKey('rival-list'), children: rows))
@@ -776,35 +849,73 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
 class _Dot extends StatelessWidget {
   final int number;
   final double size;
-  const _Dot(this.number, {this.size = 34});
+  final bool muted;
+  const _Dot(this.number, {this.size = 34, this.muted = false});
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final color = _rivalColors[(number - 1) % _rivalColors.length];
+    return Container(
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: _rivalColors[(number - 1) % _rivalColors.length]),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: muted ? _mutedColor(color) : color),
         child: Text('$number', style: TextStyle(color: const Color(0xFF10151D), fontWeight: FontWeight.w600, fontSize: size * .4)),
       );
+  }
 }
 
 class _RivalRow extends StatelessWidget {
   final int index;
   final GameSetup setup;
   final VoidCallback onTap;
-  const _RivalRow({required this.index, required this.setup, required this.onTap});
 
+  /// An example of what the full version has: greyed, with a lock.
+  final bool locked;
+  const _RivalRow({required this.index, required this.setup, required this.onTap, this.locked = false});
+
+  // By the width of the row and not of the window: the middle of three columns is narrow in a wide window.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) => _row(context, c.maxWidth));
+
+  Widget _row(BuildContext context, double width) {
     final level = AiDifficulty.byName(setup.levels[index]);
     final info = LevelInfo.of(setup.levels[index]);
     final allows = level?.allowsPlaystyle ?? false;
     final style = PlayStyle.of(setup.styleOf(index));
     final lockedText = context.t(info.different ? 'rivalSheet:adapts' : 'rivalSheet:standard');
-    final narrow = MediaQuery.of(context).size.width < 520;
+    final narrow = width < 470;
+    final ink = locked ? HudStyle.muted : null;
+    final stacked = width < 290 || narrow && MediaQuery.textScalerOf(context).scale(100) > 110;
+    final levelBox = Container(
+      constraints: const BoxConstraints(minHeight: 40),
+      padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 8, vertical: 2),
+      decoration: BoxDecoration(color: const Color(0xFF1D2736), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        ChallengeMeter(info: info, small: true, color: locked ? _mutedColor(HudStyle.gold) : HudStyle.gold),
+        const SizedBox(width: 6),
+        Flexible(
+            child: Text(level?.nameIn(context) ?? '',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: narrow ? 13 : 14, color: ink))),
+      ]),
+    );
+    final styleLine = Row(children: [
+      // Not a lock: that would say "to be bought". The level chooses its own playstyle.
+      Icon(allows ? style.icon : Icons.auto_mode, size: 20, color: allows && !locked ? HudStyle.gold : HudStyle.muted),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          allows ? style.nameIn(context) : lockedText,
+          maxLines: stacked ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 14, fontStyle: allows ? FontStyle.normal : FontStyle.italic, color: allows ? ink ?? HudStyle.text : HudStyle.muted),
+        ),
+      ),
+    ]);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: InkWell(
-        key: ValueKey('rival-$index'),
+        // An example is no rival of this game: it has its own key only.
+        key: locked ? null : ValueKey('rival-$index'),
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Container(
@@ -812,37 +923,26 @@ class _RivalRow extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 10, vertical: 4),
           decoration: BoxDecoration(color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
-            _Dot(index + 1, size: 30),
+            _Dot(index + 1, size: 30, muted: locked),
             if (!narrow) ...[const SizedBox(width: 10), SizedBox(
                 width: 66,
                 // A longer word for "Rival" gets smaller, not cut.
-                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(context.t('setup:rivalNumber', args: {'number': index + 1}), style: const TextStyle(fontSize: 14))))],
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(context.t('setup:rivalNumber', args: {'number': index + 1}), style: TextStyle(fontSize: 14, color: ink))))],
             SizedBox(width: narrow ? 6 : 8),
-            Container(
-              height: 40,
-              padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 8),
-              decoration: BoxDecoration(color: const Color(0xFF1D2736), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                ChallengeMeter(info: info, small: true),
-                const SizedBox(width: 6),
-                Text(level?.nameIn(context) ?? '', style: TextStyle(fontWeight: FontWeight.w600, fontSize: narrow ? 13 : 14)),
-              ]),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Row(children: [
-                Icon(allows ? style.icon : Icons.lock_outline, size: 20, color: allows ? HudStyle.gold : HudStyle.muted),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    allows ? style.nameIn(context) : lockedText,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontStyle: allows ? FontStyle.normal : FontStyle.italic, color: allows ? HudStyle.text : HudStyle.muted),
-                  ),
-                ),
-              ]),
-            ),
-            if (!narrow) const Icon(Icons.chevron_right, color: HudStyle.muted),
+            // With large text on a narrow screen the playstyle goes under the level: beside it, its name is cut.
+            if (stacked)
+              Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                levelBox,
+                const SizedBox(height: 4),
+                styleLine,
+              ]))
+            else ...[
+              levelBox,
+              const SizedBox(width: 6),
+              Expanded(child: styleLine),
+            ],
+            if (locked) const FullVersionLock() else if (!narrow) const Icon(Icons.chevron_right, color: HudStyle.muted),
           ]),
         ),
       ),
@@ -853,18 +953,15 @@ class _RivalRow extends StatelessWidget {
 class _RoundButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
-  /// Said by a screen reader in place of the icon.
-  final String? label;
-  const _RoundButton({super.key, required this.icon, this.onTap, this.label});
+  const _RoundButton({super.key, required this.icon, this.onTap});
   @override
   Widget build(BuildContext context) => SizedBox(
-        // A lock is tapped like every other one.
-        width: label == null ? 44 : fullVersionTouch,
-        height: label == null ? 44 : fullVersionTouch,
+        width: 44,
+        height: 44,
         child: OutlinedButton(
           style: OutlinedButton.styleFrom(shape: const CircleBorder(), padding: EdgeInsets.zero),
           onPressed: onTap,
-          child: Icon(icon, size: 20, semanticLabel: label),
+          child: Icon(icon, size: 20),
         ),
       );
 }
