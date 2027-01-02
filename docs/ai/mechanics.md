@@ -71,8 +71,8 @@ Measured with `AiExperiment.offFor['unitUpgrade']`, two players, one with and on
 
 | Level | Games | Won with | Won without | Open | Army with / without | Outdated units with / without |
 |---|---|---|---|---|---|---|
-| Medium | 78 | 17 | 11 | 50 | 9479 / 7783 | 60 / 87 |
-| Hard | 50 | 18 | 18 | 14 | 8807 / 9139 | 35 / 51 |
+| Medium | 158 | 41 | 25 | 92 | 9370 / 7494 | 50 / 88 |
+| Hard | 158 | 55 | 55 | 48 | 7929 / 7909 | 32 / 41 |
 
 Most games on Hard end before the first generation is old. Of the 3 player games on Hard with the seeds 1 to 12, one stays open
 after 250 rounds (three before).
