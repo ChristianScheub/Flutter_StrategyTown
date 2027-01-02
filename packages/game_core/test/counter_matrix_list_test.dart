@@ -43,7 +43,7 @@ void main() {
 
     test('the stats are those of the unit that is made (the hand-written knight, soldier troop and archer included)', () {
       expect((row(UnitType.tank).attack, row(UnitType.tank).defense, row(UnitType.tank).health), (24, 12, 160));
-      expect((row(UnitType.musketeer).attack, row(UnitType.musketeer).range), (14, 2));
+      expect((row(UnitType.musketeer).attack, row(UnitType.musketeer).range), (14, 3));
       expect(row(UnitType.knight).attack, 15, reason: 'the spec row of the knight says 0: the unit made has 15');
       expect(row(UnitType.soldierTroop).attack, 10);
       expect(row(UnitType.archer).attack, 12);
