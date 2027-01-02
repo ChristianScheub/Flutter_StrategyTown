@@ -81,8 +81,9 @@ const _beyondGuns = 8;
 
 /// Whoever guards something: the [groups] of [side] (all of it when null) stay on their [post], come out up to [leash]
 /// tiles to an enemy who comes near or shoots at it, and go back. Draw the post round what is guarded, not only round
-/// the guards. In the open give a [leash] one less than the longest range the player has (2 against archers), so that no
-/// shooter stands where nobody answers; behind walls or on an island 1 does. Give this instead of `Stand()`, which lets a fort be shot down beside them.
+/// the guards. In the open give a [leash] one less than the longest range the player has (2 against archers), so that a guard
+/// on its post answers; behind walls or on an island 1 does. Archers who step back after each shot can still wear down
+/// guards that have no shooters of their own. Give this instead of `Stand()`, which lets a fort be shot down beside them.
 Order garrison(String side, Area post, {Set<String>? groups, int leash = 1}) =>
     Order(side, Hold(post, leash: leash, meets: true), groups: groups);
 

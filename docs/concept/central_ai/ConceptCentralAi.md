@@ -597,7 +597,7 @@ In all three the idle player never wins, and no text changed.
 **The rule (D-60).** Garrisons react. Whoever guards something comes out to who comes near or shoots at it, strikes and goes back:
 `garrison(side, post, groups: ..., leash: ...)` of `mission_kit.dart`, which is `Hold(post, leash, meets: true)`. Draw the post round what is
 guarded, not only round the guards. In the open the leash is one less than the longest range of the player (2 against archers); behind walls or on an
-island 1 does. `Stand()` is no longer the order of a garrison: a fort could be shot down beside it. Where it is still used, the
+island 1 does. Open: archers who step back after each shot can still wear down a garrison of men on foot. `Stand()` is no longer the order of a garrison: a fort could be shot down beside it. Where it is still used, the
 test `garrisons_test.dart` lists the mission with its reason. Everything else, in this order:
 
 1. no order: free, as in the free game;
