@@ -2008,7 +2008,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             gameState: gameState,
             bare: _ending,
             selection: selection,
-            map: _mapWithFlights(gameState, selection),
+            map: TapTarget(name: 'map', child: _mapWithFlights(gameState, selection)),
             picking: pickBar != null,
             verdictAt: _verdictAt,
             moreMenu: _moreMenu(gameState, enemyCity, army?.alerts ?? 0),
@@ -2924,6 +2924,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .toList(),
       onNearWaiting: (place) => _nearWaiting = place,
       onTileTap: (position) {
+        _tapGuard.currentState?.mapTapped();
         final near = _nearWaiting;
         _nearWaiting = null;
         if (_airTargetTapped(position)) return;
@@ -2946,6 +2947,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {
+        _tapGuard.currentState?.mapTapped();
         final at = GameState.unitById(gameState.units, unitId)?.position;
         if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
@@ -2954,6 +2956,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
+        _tapGuard.currentState?.mapTapped();
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
         if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;

@@ -34,6 +34,9 @@ class SecondTapGuard extends StatefulWidget {
   /// A spot never rests longer, also when the player taps on.
   static const Duration longest = Duration(milliseconds: 1500);
 
+  /// How long a spot rests after a tap on the map: nobody has read what opened over it by then.
+  static const Duration unread = Duration(milliseconds: 350);
+
   /// How far from the tap a second one still counts as the same spot.
   static const double reach = 40;
 
@@ -51,20 +54,39 @@ class SecondTapGuardState extends State<SecondTapGuard> {
   _Hit? _heldFor;
   Timer? _forget, _release, _cap;
 
+  /// Whether taps on the held spot make it rest on.
+  bool _prolongs = false;
+
   /// What the latest hit test found under the finger.
   _Hit? _under;
 
   /// The game has changed: after a tap, its spot takes only what was tapped.
   void gameChanged() {
     if (_tapped == null) return;
-    _held = _tapped;
-    _heldFor = _tappedOn;
-    _cap?.cancel();
+    _hold();
+    _prolongs = true;
     _cap = Timer(SecondTapGuard.longest, _letGo);
     _rest();
   }
 
+  /// A tap on the map: a panel or card may open under the finger. The spot takes only the map for a moment, and no
+  /// longer for being tapped again.
+  void mapTapped() {
+    if (_tapped == null) return;
+    _hold();
+    _prolongs = false;
+    _release = Timer(SecondTapGuard.unread, _letGo);
+  }
+
+  void _hold() {
+    _release?.cancel();
+    _cap?.cancel();
+    _held = _tapped;
+    _heldFor = _tappedOn;
+  }
+
   void _rest() {
+    if (!_prolongs) return;
     _release?.cancel();
     _release = Timer(SecondTapGuard.pause, _letGo);
   }

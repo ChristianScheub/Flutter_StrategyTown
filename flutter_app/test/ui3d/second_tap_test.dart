@@ -402,4 +402,59 @@ void main() {
     expect(c.read(selectionProvider).unitId, 'u');
     await done(tester);
   });
+
+  /// A barracks drawn low on the map, where its panel opens over it; nothing is selected. The spot to tap it.
+  Future<(ProviderContainer, Offset)> barracksLow(WidgetTester tester) async {
+    final c = await open(tester);
+    const spot = Offset(70, 600);
+    await tester.tapAt(spot);
+    await frames(tester);
+    final under = c.read(selectionProvider).tile!;
+    c.read(gameControllerProvider).clearSelection();
+    final state = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).updateState(
+        state.copyWith(buildings: [city(), building(BuildingType.barracks, pos: under)]));
+    await frames(tester, 20);
+    return (c, spot);
+  }
+
+  testWidgets('a double tap on a building low on the map trains nobody and keeps it selected', (tester) async {
+    final (c, spot) = await barracksLow(tester);
+    final had = trained(c);
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(spot);
+      await tester.pump(const Duration(milliseconds: 110));
+    }
+    await frames(tester);
+    expect(c.read(selectionProvider).buildingId, 'x');
+    expect(trained(c), had);
+    await done(tester);
+  });
+
+  testWidgets('after a tap on the map the spot takes its tile again after 400 ms, however often tapped', (tester) async {
+    final (c, spot) = await barracksLow(tester);
+    final had = trained(c);
+    await tester.tapAt(spot);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tapAt(spot);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(trained(c), had);
+    await tester.tapAt(spot);
+    await frames(tester);
+    expect(trained(c), had + 1);
+    await done(tester);
+  });
+
+  testWidgets('after a tap on the map a tap at another place counts at once', (tester) async {
+    final (c, spot) = await barracksLow(tester);
+    final had = trained(c);
+    await tester.tapAt(spot);
+    await tester.pump(const Duration(milliseconds: 100));
+    final other = layout(tester).entries.where((e) => '${e.key}'.contains('train:')).map((e) => e.value).firstWhere(
+        (r) => (r.center - spot).distance > 100 && r.left > 0 && r.right < 390);
+    await tester.tapAt(other.center);
+    await frames(tester);
+    expect(trained(c), had + 1);
+    await done(tester);
+  });
 }
