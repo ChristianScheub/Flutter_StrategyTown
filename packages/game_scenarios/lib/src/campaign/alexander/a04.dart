@@ -49,6 +49,6 @@ final alexanderTyre = mission(
     roundLimit: 80,
     stars: const [Goal('ships', LostAtMost(0, units: {UnitType.galley})), Goal('fast', ByRound(45))],
     locks: antiquity,
-    hints: const [Hint('engines', InStage('city'))],
+    hints: const [Hint('fleet', InStage('sea')), Hint('engines', InStage('city'))],
   ),
 );

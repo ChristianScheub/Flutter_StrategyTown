@@ -103,16 +103,20 @@ final class OrderExecutor {
     Position? foe;
     for (final enemy in _view.enemyUnits) {
       final at = enemy.position;
-      if (!reach.contains(at)) continue;
+      // An aircraft in the air is nobody to walk up to.
+      if (enemy.isAir || !reach.contains(at)) continue;
       if (foe == null || at.manhattanDistance(unit.position) < foe.manhattanDistance(unit.position)) foe = at;
     }
     if (foe == null) return false;
     final beside = _around(foe, 1);
     final goal = Area(max(allowed.left, beside.left), max(allowed.top, beside.top), min(allowed.right, beside.right),
         min(allowed.bottom, beside.bottom));
-    if (!goal.contains(unit.position)) _march.into(session, id, goal, near: foe);
-    _strike(id, allowed.contains);
-    return true;
+    final from = unit.position;
+    if (!goal.contains(from)) _march.into(session, id, goal, near: foe);
+    final struck = _strike(id, allowed.contains);
+    // With no way to the enemy it does not wait out there: it goes back.
+    final now = _unit(id);
+    return struck || now == null || now.position != from || goal.contains(from);
   }
 
   /// Marches towards [area]; where a wall is in the way, up to that wall, whose place it returns.

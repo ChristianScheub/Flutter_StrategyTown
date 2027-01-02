@@ -153,11 +153,10 @@ void main() {
           expect(_now(state, _carryOut(state, _at(5), const Hold(post)), _at(5)), _at(5));
         });
 
-        test('a garrison with nobody to meet stays, and goes back from outside', () {
+        test('a garrison with nobody to meet goes back from outside its post', () {
           final state = _start(mine, const [Piece.unit(_soldier, 19, 2)]);
-          const post = Area(4, 2, 5, 2);
-          final after = _carryOut(state, _at(5), const Hold(post, leash: 1));
-          expect(_now(state, after, _at(5)), _at(5));
+          final after = _carryOut(state, _at(5), const Hold(Area(3, 2, 4, 2), leash: 1));
+          expect(_now(state, after, _at(5)).x, lessThan(5));
         });
       });
 

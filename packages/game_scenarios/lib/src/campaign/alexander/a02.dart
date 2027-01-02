@@ -20,7 +20,7 @@ final alexanderGranicus = mission(
     player([
       library(2, 10),
       unit(UnitType.commander, 8, 11), ...block(UnitType.pikeman, 11, 5, 10), ...block(UnitType.rider, 10, 7, 8),
-      ...block(UnitType.archer, 9, 9, 4), ...block(UnitType.archer, 7, 5, 2),
+      ...block(UnitType.archer, 9, 9, 4), ...block(UnitType.archer, 7, 5, 2), ...block(UnitType.pikeman, 6, 5, 4),
     ], techs: macedonTechs, stock: stock(wood: 200, stone: 100, iron: 100, food: 3800)),
     // The horse waits behind the river until it is hit; the camp's guard stays at the camp.
     directed('persians', 'Persian satraps', [

@@ -7191,6 +7191,7 @@
           "fast": "Win by round 45"
         },
         "hint": {
+          "fleet": "Their galleys fight as one. Build more at your harbour and keep yours together.",
           "engines": "Engines hit walls from three tiles away. Keep guards by them."
         },
         "lose": {
@@ -16732,6 +16733,7 @@
           "fast": "Siege bis Runde 45"
         },
         "hint": {
+          "fleet": "Ihre Galeeren kämpfen gemeinsam. Baue im Hafen weitere und halte deine zusammen.",
           "engines": "Belagerungsgeräte treffen Mauern aus drei Feldern Entfernung. Gib ihnen Wachen."
         },
         "lose": {

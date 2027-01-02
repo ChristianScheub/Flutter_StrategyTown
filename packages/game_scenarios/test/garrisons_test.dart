@@ -5,6 +5,8 @@ import 'package:test/test.dart';
 
 import 'support/bot.dart';
 import 'support/garrison_probe.dart';
+import 'support/sensible.dart';
+import 'support/solutions.dart';
 
 const _open = 'open: pull request 2 of "garrisons react"';
 const _undecided = 'open: found by this test, not decided yet';
@@ -32,7 +34,6 @@ const _known = {
   'foundations_06': _undecided,
   'foundations_08': _undecided,
   'caesar_06': _undecided,
-  'ike_09': _undecided,
   'varga_05': _undecided,
   'varga_08': _undecided,
   'alexander_07': _undecided,
@@ -72,15 +73,34 @@ void main() {
     }
   });
 
+  for (final id in const ['alexander_02', 'alexander_04']) {
+    test('$id: all three stars can still be won', () {
+      final verdict = Bot(id).play(solutions[id]!(), rounds: 90);
+      expect((verdict?.won, verdict?.stars), (true, 3));
+    });
+
+    test('$id: a player with common sense wins on the levels up to Medium', () {
+      for (final level in const ['veryEasy', 'easy', 'medium']) {
+        GameRng.seed(5);
+        final bot = Bot(id);
+        bot.state = bot.state.copyWith(aiLevels: {for (final k in bot.state.aiLevels.keys) k: level});
+        expect(bot.play(sensible, rounds: 90)?.won, isTrue, reason: level);
+      }
+    });
+  }
+
   group('alexander_02', () {
     test('the camp strikes whoever shoots at its fort', () {
       final bot = Bot('alexander_02');
       final archer = bot.mine(UnitType.archer).first.id;
       _put(bot, archer, const Position(x: 27, y: 11));
       expect(bot.run(Attack(bot.me, archer, const Position(x: 30, y: 11))), isTrue);
-      final before = bot.unit(archer)!.currentHealth;
+      // (the fort fires back by itself: what counts is that men move)
+      final camp = bot.state.scenario!.objectives!.tags['camp']!.toSet();
+      Set<Position> places() => {for (final u in bot.state.units) if (camp.contains(u.id)) u.position};
+      final before = places();
       bot.play((_) {}, rounds: 1);
-      expect(bot.unit(archer)?.currentHealth ?? 0, lessThan(before));
+      expect(places().difference(before), isNotEmpty);
     });
 
     test('an archer who shoots into the camp from farther than a guard can step is answered', () {

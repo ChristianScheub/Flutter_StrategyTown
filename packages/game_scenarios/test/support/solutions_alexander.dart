@@ -24,13 +24,13 @@ final Map<String, Policy Function()> alexanderSolutions = {
         return (bot) {
           final stage = _stage(bot);
           final radius = tactics.engageRadius;
-          tactics.engageRadius = 6;
+          tactics.engageRadius = 4;
           if (stage != 'camp') {
-            // Over the middle ford, then after their horse.
-            tactics.army(bot, stage == 'cross' ? at(17, 10) : (member(bot, 'horse') ?? at(19, 6)));
+            // Deep over the middle ford, then after their horse.
+            tactics.army(bot, stage == 'cross' ? at(20, 10) : (tactics.nearest(tactics.group(bot, 'horse'), at(19, 6)) ?? at(19, 6)));
           } else {
-            // The army draws up before the north end of their line and then falls on it in one body.
-            const muster = Position(x: 26, y: 4), end = Position(x: 30, y: 5);
+            // The army draws up before the middle of their line and then falls on it in one body.
+            const muster = Position(x: 25, y: 11), end = Position(x: 30, y: 11);
             bot.strike(tactics.fighters(bot));
             final men = tactics.fighters(bot);
             final there = men.where((id) => Bot.distance(bot.unit(id)!.position, muster) <= 4).length;

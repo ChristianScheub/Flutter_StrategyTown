@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 
@@ -51,7 +50,7 @@ List<String> silentHits(String id, {int rounds = 12}) {
   final silent = <String>[];
   for (var round = 0; round < rounds && !bot.state.isGameOver; round++) {
     final hit = <(String, String, Position, int)>[]; // what, owner, where, who watches from how far
-    for (final shooter in ranged) {
+    for (final (turn, shooter) in ranged.indexed) {
       final u = bot.unit(shooter);
       if (u == null || !u.canAct) continue;
       final foes = [for (final f in bot.state.units) if (enemy(f.ownerID) && f.combatCapability != null) f];
@@ -64,27 +63,33 @@ List<String> silentHits(String id, {int rounds = 12}) {
           bot.state.map.getTile(p).isWalkable &&
           !taken.contains(p) &&
           foes.every((f) => Bot.distance(f.position, p) > f.combatCapability!.attackRange);
-      final targets = <(String, String, Position, int)>[
+      final forts = <(String, String, Position, int)>[
         for (final b in bot.state.buildings)
           if (sides.contains(b.ownerID) && (b.type == BuildingType.fortress || b.type == BuildingType.defensiveTower))
             (b.type.name, b.ownerID, b.position, _nearFort),
+      ];
+      final men = <(String, String, Position, int)>[
         for (final f in foes)
           if (watched.contains(f.id)) (f.type.name, f.ownerID, f.position, _near),
       ];
+      // Every other shooter takes the forts first, the rest the guards, so that both are shot at.
+      final targets = turn.isEven ? [...men, ...forts] : [...forts, ...men];
       final range = u.combatCapability!.attackRange;
       (String, String, Position, int)? done;
       for (final target in targets) {
-        for (var dx = -range; dx <= range && done == null; dx++) {
-          for (var dy = -range; dy <= range && done == null; dy++) {
-            final n = dx.abs() + dy.abs();
-            final p = Position(x: target.$3.x + dx, y: target.$3.y + dy);
-            if (n == 0 || n > range || !safe(p)) continue;
+        // From as far as the shot reaches first.
+        for (var n = range; n > 0 && done == null; n--) {
+          for (var dx = -n; dx <= n && done == null; dx++) {
+            final dy = n - dx.abs();
+            for (final p in [Position(x: target.$3.x + dx, y: target.$3.y + dy), Position(x: target.$3.x + dx, y: target.$3.y - dy)]) {
+            if (done != null || !safe(p)) continue;
             final kept = bot.state;
             bot.state = kept.copyWith(units: [for (final x in kept.units) x.id == shooter ? x.copyWith(position: p) : x]);
             if (bot.run(Attack(me, shooter, target.$3))) {
               done = target;
             } else {
               bot.state = kept;
+            }
             }
           }
         }
